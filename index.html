@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orbita AI — нейросеть и ПК-агент. Скачать бесплатно</title>
+<meta name="description" content="Orbita AI — бесплатный ассистент: отвечает на вопросы и пишет код, а в приложении для Windows сама выполняет задачи на вашем компьютере. Скачать для Windows или открыть на телефоне.">
+<meta name="theme-color" content="#10141b">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/favicon-64.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orbita AI">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10141b;--panel:#181c24;--panel2:#1d222c;--border:#2a313d;--text:#eef1f6;--muted:#98a1b0;--primary:#ed9760;--primary-soft:#ed976018;--ok:#7fd09b}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:min(1080px,100%);margin:0 auto;padding:0 20px}
+.top{position:sticky;top:0;z-index:20;background:#10141be6;backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.top .wrap{display:flex;align-items:center;gap:18px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:17px;letter-spacing:-.2px}
+.brand img{width:30px;height:30px;border-radius:8px}
+.brand span{color:var(--primary)}
+.nav{display:flex;gap:18px;margin-left:auto}
+.nav a{text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:600}
+.nav a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:700;font-size:14px;border-radius:12px;padding:12px 18px;border:1px solid var(--border);background:#ffffff05;color:var(--text);cursor:pointer;transition:background .2s,border-color .2s,transform .1s;font-family:inherit}
+.btn:hover{border-color:#ed976066;background:#ed976014}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:#ed97601f;border-color:#ed976070;color:var(--primary)}
+.btn-primary:hover{background:#ed97602e}
+.btn-lg{padding:15px 22px;font-size:15px;border-radius:14px}
+.top .btn{padding:9px 14px;font-size:13px}
+.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--primary);font-weight:800}
+.hero{padding:64px 0 40px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:-160px -120px auto auto;width:520px;height:520px;background:radial-gradient(circle,#ed976026 0,transparent 65%);pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center}
+.hero h1{font-size:clamp(34px,5.2vw,58px);line-height:1.08;letter-spacing:-1.8px;font-weight:800;margin:14px 0 18px}
+.hero h1 span{color:var(--primary)}
+.hero p.lead{color:var(--muted);font-size:16px;line-height:1.7;max-width:560px;margin:0 0 26px}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+.hero-note{margin-top:16px;color:#7b8493;font-size:12.5px}
+.mock{background:linear-gradient(180deg,#1b212b,#151922);border:1px solid var(--border);border-radius:20px;padding:16px;box-shadow:0 30px 70px #0009}
+.mock-bar{display:flex;align-items:center;gap:8px;padding:2px 4px 12px;color:var(--muted);font-size:12px}
+.mock-dot{width:9px;height:9px;border-radius:50%;background:#3a424f}
+.mock-dot:first-child{background:#ed9760}
+.mock-msg{display:flex;gap:10px;margin-top:10px}
+.mock-av{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:12px;font-weight:800;background:#2a313d;color:var(--muted)}
+.mock-msg.ai .mock-av{background:#ed976022;color:var(--primary);border:1px solid #ed976050}
+.mock-bubble{background:#202633;border:1px solid var(--border);border-radius:12px;padding:10px 13px;font-size:13px;line-height:1.5}
+.mock-msg.user .mock-bubble{background:#2a2120;border-color:#ed976040}
+.mock-tag{display:inline-block;margin-top:8px;font-size:11px;color:var(--primary);border:1px solid #ed976050;background:#ed976010;border-radius:999px;padding:3px 9px;font-weight:700}
+section.block{padding:56px 0}
+h2.title{font-size:clamp(24px,3.4vw,36px);letter-spacing:-1px;margin:8px 0 8px;font-weight:800}
+.sub{color:var(--muted);max-width:640px;margin:0 0 28px;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px}
+.card .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:var(--primary-soft);border:1px solid #ed976040;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:16px;font-weight:800;letter-spacing:-.2px}
+.card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dl{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.dl.win{border-color:#ed976050}
+.dl h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.4px;display:flex;align-items:center;gap:10px}
+.dl .platform{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--primary)}
+.dl ol,.dl ul{margin:0;padding-left:20px;color:var(--muted);font-size:13.5px;line-height:1.75}
+.dl .meta{color:#7b8493;font-size:12px}
+.dl .btn{align-self:flex-start}
+.note-box{margin-top:16px;background:#ed97600d;border:1px solid #ed976038;border-radius:14px;padding:14px 16px;color:var(--muted);font-size:13px;line-height:1.65}
+.note-box b{color:var(--text)}
+.acc{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:start}
+.acc-list{display:flex;flex-direction:column;gap:10px}
+.acc-item{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px}
+.acc-item .ic{font-size:18px;flex-shrink:0;width:26px;text-align:center}
+.acc-item b{display:block;font-size:14px;margin-bottom:2px}
+.acc-item span{display:block;color:var(--muted);font-size:13px;line-height:1.6}
+.soon{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#e9c16a;border:1px solid #e9c16a55;background:#e9c16a12;border-radius:999px;padding:3px 9px;margin-left:6px;vertical-align:middle}
+.faq details{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:0 16px;margin-bottom:10px}
+.faq summary{cursor:pointer;padding:15px 0;font-weight:700;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';color:var(--primary);font-size:20px;line-height:1;font-weight:600}
+.faq details[open] summary::after{content:'–'}
+.faq details p{margin:0 0 15px;color:var(--muted);font-size:13.5px;line-height:1.7}
+footer{border-top:1px solid var(--border);padding:26px 0 34px;color:#7b8493;font-size:13px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between}
+footer a{color:var(--muted);text-decoration:none}
+footer a:hover{color:var(--primary)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#232a35;border:1px solid #ed976060;color:var(--text);padding:12px 18px;border-radius:12px;font-size:13.5px;font-weight:600;opacity:0;transition:all .25s;z-index:50;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 12px 30px #0008}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:900px){
+  .hero-grid{grid-template-columns:1fr;gap:30px}
+  .cards{grid-template-columns:1fr 1fr}
+  .dl-grid{grid-template-columns:1fr}
+  .acc{grid-template-columns:1fr}
+  .nav{display:none}
+  .hero{padding:38px 0 26px}
+}
+@media (max-width:560px){
+  .cards{grid-template-columns:1fr}
+  .cta-row .btn{flex:1 1 100%}
+  section.block{padding:42px 0}
+  .top .wrap{gap:10px}
+  .brand{font-size:16px}
+  .hero h1{letter-spacing:-1.2px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="./icons/favicon-64.png" alt="">Orbita <span>AI</span></a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="#features">Возможности</a>
+      <a href="#download">Скачать</a>
+      <a href="#account">Аккаунт</a>
+      <a href="#faq">Вопросы</a>
+      <a href="./app/">Открыть приложение</a>
+    </nav>
+    <a class="btn btn-primary" href="#download">Скачать</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">Бесплатно · Windows и телефон</div>
+        <h1>Нейросеть, которая <span>делает</span>, а не только советует</h1>
+        <p class="lead">Orbita AI отвечает на вопросы, пишет тексты и код, а в приложении для Windows становится ПК-агентом: говорит с вами по-русски и сама делает задачи на компьютере — создаёт файлы и папки, открывает программы, ищет документы и даже пишет и собирает приложения.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" id="hero-download" href="./downloads/orbita-site-desktop.zip" download>⬇ Скачать для Windows</a>
+          <a class="btn btn-lg" href="./app/">Открыть на телефоне или в браузере</a>
+        </div>
+        <div class="hero-note">Windows-приложение — архив ~250 КБ, права администратора не нужны. Веб-версия работает на телефоне и компьютере.</div>
+      </div>
+      <div class="mock" aria-hidden="true">
+        <div class="mock-bar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span><span style="margin-left:6px">Orbita AI · ПК-агент</span></div>
+        <div class="mock-msg user"><div class="mock-av">Р</div><div class="mock-bubble">Сделай на рабочем столе папку «Отчёты» и файл заметка.txt с текстом «План на неделю»</div></div>
+        <div class="mock-msg ai"><div class="mock-av">✦</div><div class="mock-bubble">Готово — создал папку «Отчёты» (Рабочий стол) и сохранил файл «заметка.txt».<br><span class="mock-tag">шаг 1 · mkdir&nbsp;&nbsp;шаг 2 · write_file&nbsp;&nbsp;шаг 3 · done</span></div></div>
+        <div class="mock-msg user"><div class="mock-av">Р</div><div class="mock-bubble">А теперь сделай скриншот экрана</div></div>
+        <div class="mock-msg ai"><div class="mock-av">✦</div><div class="mock-bubble">Готово — скриншот сделан и сохранён: Desktop\Orbita\screenshots\shot-….png</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="features">
+    <div class="wrap">
+      <div class="eyebrow">Возможности</div>
+      <h2 class="title">Что умеет Orbita AI</h2>
+      <p class="sub">Один и тот же ассистент — в приложении для Windows и в браузере на телефоне.</p>
+      <div class="cards">
+        <div class="card"><div class="ic">💬</div><h3>Чат с нейросетью</h3><p>Отвечает на вопросы, пишет тексты, письма и код, разбирает прикреплённые файлы и изображения. Без лимита на длину сообщения и ответа.</p></div>
+        <div class="card"><div class="ic">🤖</div><h3>ПК-агент — только в приложении</h3><p>Скажите словами: «создай папку на рабочем столе», «найди файл договор», «запиши файл идеи.txt с текстом…» — агент выполнит это на вашем ПК.</p></div>
+        <div class="card"><div class="ic">🧩</div><h3>ИИ-агент делает что угодно</h3><p>Режим «Агент»: нейросеть сама решает, что сделать, и работает через PowerShell, файлы и программы — может написать программу и собрать её у вас на ПК.</p></div>
+        <div class="card"><div class="ic">🔓</div><h3>«Разрешать всё»</h3><p>Перед каждым действием — окно подтверждения. Нажали «Разрешать всё» — агент работает без вопросов. Переключатель в панели «ПК-агент».</p></div>
+        <div class="card"><div class="ic">🎙</div><h3>Голосовой ввод</h3><p>Говорите вместо печати — распознавание русской речи (в браузере Edge/Chrome).</p></div>
+        <div class="card"><div class="ic">👤</div><h3>Аккаунт Orbita</h3><p>Свой профиль и история чатов у каждого аккаунта. В Windows-приложении аккаунт мессенджера Orbita привязывается автоматически.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="download">
+    <div class="wrap">
+      <div class="eyebrow">Скачать</div>
+      <h2 class="title">Windows и телефон</h2>
+      <p class="sub">Выберите устройство — приложение одно и то же, возможности различаются (ПК-агент есть только в версии для Windows).</p>
+      <div class="dl-grid">
+        <div class="dl win">
+          <div class="platform">Windows 10 / 11</div>
+          <h3>💻 Orbita AI для Windows</h3>
+          <ol>
+            <li>Нажмите «Скачать архив» и распакуйте его в любую папку.</li>
+            <li>Запустите <b>«Установить Orbita AI.exe»</b>.</li>
+            <li>На рабочем столе и в «Пуск» появится ярлык <b>«Orbita AI»</b>.</li>
+          </ol>
+          <div class="meta">Без прав администратора · установка в папку пользователя · удаление через «Параметры → Приложения».</div>
+          <a class="btn btn-primary btn-lg" href="./downloads/orbita-site-desktop.zip" download>⬇ Скачать архив для Windows</a>
+        </div>
+        <div class="dl">
+          <div class="platform">Android · iPhone · любой браузер</div>
+          <h3>📱 Orbita AI на телефон</h3>
+          <ul>
+            <li>Откройте веб-версию на телефоне — её можно добавить на главный экран и пользоваться как приложением.</li>
+            <li><b>Chrome / Edge (Android):</b> меню ⋮ → «Установить приложение» или «Добавить на главный экран».</li>
+            <li><b>Safari (iPhone):</b> «Поделиться» → «На экран „Домой“».</li>
+            <li>Чат, голосовой ввод, история и аккаунт работают в браузере; <b>ПК-агент</b> — только в версии для Windows.</li>
+          </ul>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <a class="btn btn-primary btn-lg" href="./app/">Открыть приложение</a>
+            <button class="btn btn-lg" id="install-btn" type="button">📲 Установить на телефон</button>
+          </div>
+        </div>
+      </div>
+      <div class="note-box"><b>Уже скачали приложение?</b> Кнопка «Обновить» в приложении не нужна — просто установите новую версию из свежего архива поверх старой, история чатов и аккаунты сохранятся.</div>
+    </div>
+  </section>
+
+  <section class="block" id="account">
+    <div class="wrap">
+      <div class="eyebrow">Аккаунт</div>
+      <h2 class="title">Аккаунт Orbita и привязка мессенджера</h2>
+      <p class="sub">Аккаунт создаётся за минуту прямо в приложении. История чатов у каждого аккаунта своя.</p>
+      <div class="acc">
+        <div class="acc-list">
+          <div class="acc-item"><div class="ic">👤</div><div><b>Регистрация и вход</b><span>Пройти регистрацию или войти по логину и паролю можно, нажав на свой профиль в приложении. Пароль хранится на устройстве в виде хеша.</span></div></div>
+          <div class="acc-item"><div class="ic">🔗</div><div><b>Привязка аккаунта Orbita</b><span>В приложении для Windows привязка происходит автоматически: оно находит ваш профиль в установленном мессенджере Orbita на этом ПК. В браузере и на телефоне — введите логин Orbita вручную в окне «Мой аккаунт».</span></div></div>
+          <div class="acc-item"><div class="ic">🗂</div><div><b>Переключение аккаунтов</b><span>На одном устройстве можно держать несколько аккаунтов и переключаться между ними — у каждого свои чаты. <span class="soon">Облачная синхронизация — скоро</span></span></div></div>
+          <div class="acc-item"><div class="ic">🏠</div><div><b>Где хранятся данные</b><span>Аккаунты, пароли и диалоги хранятся на вашем устройстве. Для входа с других устройств и переключения между ними понадобится сервер — он появится в следующем обновлении.</span></div></div>
+        </div>
+        <div class="dl">
+          <h3>Войти в аккаунт</h3>
+          <p style="margin:0;color:var(--muted);font-size:13.5px;line-height:1.65">Откройте приложение и нажмите на свой профиль внизу боковой панели — там регистрация, вход и привязка аккаунта Orbita.</p>
+          <a class="btn btn-primary btn-lg" href="./app/">Открыть приложение и войти</a>
+          <a class="btn" href="./downloads/orbita-site-desktop.zip" download>⬇ Скачать версию для Windows</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block faq" id="faq">
+    <div class="wrap">
+      <div class="eyebrow">Вопросы</div>
+      <h2 class="title">Частые вопросы</h2>
+      <details open><summary>Это бесплатно?</summary><p>Да. Сайт, веб-версия и приложение для Windows бесплатны, ключи и подписки не нужны. Для ответов нейросети нужен интернет.</p></details>
+      <details><summary>Что именно умеет ПК-агент?</summary><p>В приложении для Windows вы говорите задачу обычными словами, а ИИ-агент сам вызывает инструменты на вашем ПК: выполняет команды PowerShell, читает и записывает файлы, создаёт папки, ищет документы, открывает и запускает программы, делает скриншоты, работает с буфером обмена и вводом текста. Из этого складываются любые задачи — от «создай папку» до «напиши программу и собери её».</p></details>
+      <details><summary>Это безопасно?</summary><p>Каждое действие агента по умолчанию спрашивает разрешение — в окне видно, что именно он собирается сделать. Кнопка «Разрешать всё» отключает подтверждения, если вы доверяете задаче. Удаление файлов — только в корзину. Действия идут только по вашей команде и только в приложении Orbita AI на этом компьютере.</p></details>
+      <details><summary>Можно ли пользоваться на телефоне?</summary><p>Да — откройте веб-версию и добавьте её на главный экран. Чат, голос и аккаунт работают на телефоне. ПК-агент есть только в версии для Windows, потому что ему нужен доступ к компьютеру.</p></details>
+      <details><summary>Где хранятся мои диалоги?</summary><p>На вашем устройстве (в приложении для Windows — в профиле приложения, в браузере — в хранилище браузера). Синхронизация между устройствами появится позже.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Orbita AI — бесплатный ассистент и ПК-агент.</span>
+    <span><a href="./app/">Приложение</a> · <a href="./downloads/orbita-site-desktop.zip">Скачать для Windows</a> · <a href="#top">Наверх ↑</a></span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(text) {
+    if (!toastEl) return;
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 4200);
+  }
+  window.__hubToast = toast;
+
+  var installBtn = document.getElementById('install-btn');
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.textContent = '📲 Установить на телефон';
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    toast('Orbita AI установлено — значок появился на главном экране');
+  });
+  if (installBtn) {
+    installBtn.addEventListener('click', function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function () { deferredPrompt = null; }, function () { deferredPrompt = null; });
+        return;
+      }
+      var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      toast(isIOS ? 'На iPhone: «Поделиться» → «На экран „Домой“». Сейчас открою приложение.' : 'Чтобы установить: откройте приложение и выберите в меню браузера «Установить приложение» или «Добавить на главный экран». Сейчас открою приложение.');
+      setTimeout(function () { location.href = './app/'; }, 1200);
+    });
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
