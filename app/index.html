@@ -43,6 +43,7 @@ a{color:inherit;text-decoration:none}
 .spin{width:26px;height:26px;border-radius:50%;border:2px solid #2b303a;border-top-color:var(--primary);animation:spin 1s linear infinite;margin:0 auto 10px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (max-width:560px){.hide-sm{display:none}.pill{padding:8px 10px}.brand{font-size:14.5px}}
+@media (max-width:700px){.bar{gap:6px}.brand{font-size:0;gap:0}.bar-actions{gap:6px}.acc-pill{max-width:38vw}.pill{padding:8px 9px}}
 
 /* окно аккаунта */
 .acc-overlay{position:fixed;inset:0;background:#070a10c4;z-index:1400;display:none;align-items:center;justify-content:center;padding:16px}
@@ -88,6 +89,7 @@ a{color:inherit;text-decoration:none}
   <a class="brand" href="../"><img src="../icons/favicon-64.png" alt="">Orbita <span>AI</span></a>
   <div class="bar-actions">
     <a class="pill primary" href="../downloads/orbita-site-desktop.zip" download title="Скачать приложение для Windows с ПК-агентом">⬇ <span class="hide-sm">Скачать для Windows</span></a>
+    <button class="pill" id="pc-connect-btn" type="button" title="Подключиться к своему компьютеру с Orbita AI">🖥 <span class="hide-sm">К ПК</span></button>
     <button class="pill acc-pill" id="acc-btn" type="button" title="Аккаунт Orbita">👤 <span class="nm" id="acc-btn-name">Аккаунт</span></button>
   </div>
 </header>
@@ -105,6 +107,20 @@ a{color:inherit;text-decoration:none}
   <div class="acc-card" role="dialog" aria-modal="true" aria-label="Аккаунт Orbita">
     <button class="acc-x" id="acc-x" type="button" aria-label="Закрыть">×</button>
     <div id="acc-body"></div>
+  </div>
+</div>
+
+<div class="acc-overlay" id="pc-conn-overlay" aria-hidden="true">
+  <div class="acc-card" role="dialog" aria-modal="true" aria-label="Подключиться к компьютеру">
+    <button class="acc-x" id="pc-conn-x" type="button" aria-label="Закрыть">×</button>
+    <div class="acc-eyebrow">С телефона на ПК</div>
+    <div class="acc-title">Подключиться к компьютеру</div>
+    <div class="acc-box"><b>Как это работает</b><span>На компьютере откройте приложение Orbita AI → кнопка «⚡ ПК-агент» → раздел «С телефона на этот ПК»: там адрес вида <b style="display:inline">http://192.168.…:47653/?pair=123456</b> и код. Введите адрес и код ниже — телефон откроет приложение этого компьютера с ИИ-агентом, который сможет работать с вашими файлами и программами.</span></div>
+    <div class="acc-field"><span>Адрес компьютера (или ссылка целиком)</span><input type="text" id="pc-conn-addr" placeholder="192.168.1.5:47653" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="acc-field"><span>Код привязки (6 цифр)</span><input type="text" id="pc-conn-code" placeholder="123456" inputmode="numeric" autocomplete="off"></div>
+    <div class="acc-err" id="pc-conn-err"></div>
+    <button class="acc-btn primary block" type="button" id="pc-conn-go">Подключиться</button>
+    <div class="acc-note">Телефон и компьютер должны быть в одной сети Wi‑Fi. Код действует до перезапуска приложения на ПК. Если Windows на компьютере спросит про доступ в сети — нажмите «Разрешить». Для работы через интернет (не в одной сети) нужен сервер — он появится позже.</div>
   </div>
 </div>
 
@@ -308,7 +324,46 @@ a{color:inherit;text-decoration:none}
   $('acc-btn').addEventListener('click', function () { openDialog(); });
   $('acc-x').addEventListener('click', closeDialog);
   $('acc-overlay').addEventListener('click', function (e) { if (e.target === $('acc-overlay')) closeDialog(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDialog(); });
+
+  /* ---------- подключение телефона к компьютеру (та же сеть Wi‑Fi) ---------- */
+  function openPcConn() {
+    var ov = $('pc-conn-overlay');
+    if (!ov) return;
+    ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false');
+    try {
+      var saved = JSON.parse(localStorage.getItem('orbita_pc_conn') || 'null');
+      if (saved) { if ($('pc-conn-addr') && !$('pc-conn-addr').value) $('pc-conn-addr').value = saved.addr || ''; if ($('pc-conn-code') && !$('pc-conn-code').value) $('pc-conn-code').value = saved.code || ''; }
+    } catch (e) {}
+    var err = $('pc-conn-err'); if (err) err.textContent = '';
+    if ($('pc-conn-addr')) setTimeout(function () { $('pc-conn-addr').focus(); }, 80);
+  }
+  function closePcConn() {
+    var ov = $('pc-conn-overlay');
+    if (ov) { ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true'); }
+  }
+  function pcConnGo() {
+    var addr = ($('pc-conn-addr') && $('pc-conn-addr').value || '').trim();
+    var code = ($('pc-conn-code') && $('pc-conn-code').value || '').trim();
+    var err = $('pc-conn-err');
+    if (!addr) { if (err) err.textContent = 'Введите адрес компьютера'; return; }
+    var url;
+    if (/^https?:\/\//i.test(addr)) url = addr;
+    else url = 'http://' + addr;
+    if (url.indexOf('pair=') >= 0) { /* ссылка с кодом целиком */ }
+    else {
+      if (!/^\d{4,8}$/.test(code)) { if (err) err.textContent = 'Введите код привязки из приложения на компьютере (цифры)'; return; }
+      url = url.replace(/\/+$/, '').replace(/\/index\.html$/, '') + '/?pair=' + encodeURIComponent(code);
+    }
+    try { localStorage.setItem('orbita_pc_conn', JSON.stringify({ addr: addr, code: code })); } catch (e) {}
+    location.href = url;
+  }
+  if ($('pc-connect-btn')) $('pc-connect-btn').addEventListener('click', openPcConn);
+  if ($('pc-conn-x')) $('pc-conn-x').addEventListener('click', closePcConn);
+  if ($('pc-conn-overlay')) $('pc-conn-overlay').addEventListener('click', function (e) { if (e.target === $('pc-conn-overlay')) closePcConn(); });
+  if ($('pc-conn-go')) $('pc-conn-go').addEventListener('click', pcConnGo);
+  if ($('pc-conn-code')) $('pc-conn-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') pcConnGo(); });
+  if ($('pc-conn-addr')) $('pc-conn-addr').addEventListener('keydown', function (e) { if (e.key === 'Enter') pcConnGo(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDialog(); closePcConn(); } });
   var noteX = $('note-x');
   if (noteX) noteX.addEventListener('click', function () { try { localStorage.setItem('orbita_hub_note', '0'); } catch (e) {} var n = $('note'); if (n) n.remove(); });
   try { if (localStorage.getItem('orbita_hub_note') === '0') { var nn = $('note'); if (nn) nn.remove(); } } catch (e) {}
