@@ -36,8 +36,14 @@ a{color:inherit;text-decoration:none}
 .note b{color:var(--text);font-weight:700}
 .note a{color:var(--primary);font-weight:700;white-space:nowrap}
 .note .x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:16px;line-height:1;padding:2px 4px}
-.frame-wrap{position:relative;flex:1;min-height:0;background:#181c24}
-.frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#181c24}
+.frame-wrap{position:relative;flex:1;min-height:0;background:#181c24;display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto}
+.offline{max-width:580px;border:1px solid var(--border);background:var(--panel);border-radius:16px;padding:26px 24px}
+.offline .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:#ed97601c;border:1px solid #ed976055;font-size:22px;margin-bottom:12px}
+.offline h2{font-size:21px;font-weight:800;letter-spacing:-.3px;margin:0 0 8px}
+.offline p{font-size:13.5px;line-height:1.65;color:var(--muted);margin:0 0 10px}
+.offline .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.offline .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#ffffff05;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:700;color:var(--text)}
+.offline .btn.primary{color:var(--primary);border-color:#ed976066;background:#ed976014}
 .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;gap:10px;pointer-events:none;transition:opacity .3s}
 .loading.hide{opacity:0}
 .spin{width:26px;height:26px;border-radius:50%;border:2px solid #2b303a;border-top-color:var(--primary);animation:spin 1s linear infinite;margin:0 auto 10px}
@@ -99,8 +105,17 @@ a{color:inherit;text-decoration:none}
   <button class="x" id="note-x" type="button" aria-label="Скрыть подсказку">×</button>
 </div>
 
-<main class="frame-wrap">
-  <iframe id="orbita-chat" src="https://regal-paprenjak-f97b94.netlify.app/" title="Orbita AI — чат с нейросетью" allow="microphone; clipboard-write; clipboard-read; autoplay" referrerpolicy="no-referrer"></iframe>
+<main class="frame-wrap" id="app-main">
+  <section class="offline" aria-live="polite">
+    <div class="ic">⚡</div>
+    <h2>Чат с нейросетью временно недоступен</h2>
+    <p>Бесплатный облачный сервер (Netlify), через который отвечала нейросеть Orbita AI, исчерпал лимит и был остановлен. Это не связано с вашим устройством: аккаунт, кнопка «К ПК» и приложение для Windows работают.</p>
+    <p>Чат вернётся, когда будет подключён новый бесплатный сервер с нейросетью. Пока ответы нейросети недоступны и в приложении для Windows — оно использует тот же облачный сервер; при этом интерфейс и быстрые ПК-команды в нём работают.</p>
+    <div class="row">
+      <a class="btn primary" href="../downloads/orbita-site-desktop.zip" download>⬇ Скачать для Windows</a>
+      <a class="btn" href="../">На главную</a>
+    </div>
+  </section>
 </main>
 
 <div class="acc-overlay" id="acc-overlay" aria-hidden="true">
