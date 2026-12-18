@@ -461,7 +461,7 @@ a{color:inherit;text-decoration:none}
     var list = history.concat([{ role: 'user', content: userText }]);
     var payload = {
       prompt: buildPrompt(list),
-      params: { max_length: 400, max_context_length: 4096, temperature: 0.7, top_p: 0.9, top_k: 40, repetition_penalty: 1.05, stop_sequence: STOP },
+      params: { max_length: 1024, max_context_length: 4096, temperature: 0.7, top_p: 0.9, top_k: 40, repetition_penalty: 1.05, stop_sequence: STOP },
       models: ['Qwen/Qwen3.8-Flash-Next', 'Qwen/Qwen4-35B-A3B'],
       nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true
     };
