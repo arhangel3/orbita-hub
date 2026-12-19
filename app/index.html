@@ -457,43 +457,74 @@ a{color:inherit;text-decoration:none}
 
   function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
 
-  async function ask(userText) {
-    var list = history.concat([{ role: 'user', content: userText }]);
+  /* Один заход в AI Horde. Возвращает текст или null. */
+  async function askHorde(list, models, maxWaitSec, label) {
     var payload = {
       prompt: buildPrompt(list),
       params: { max_length: 1024, max_context_length: 4096, temperature: 0.7, top_p: 0.9, top_k: 40, repetition_penalty: 1.05, stop_sequence: STOP },
-      models: ['Qwen/Qwen3.8-Flash-Next', 'Qwen/Qwen4-35B-A3B'],
+      models: models,
       nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true
     };
-    var r = await fetch(API + 'async', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': KEY, 'Client-Agent': CLIENT },
-      body: JSON.stringify(payload)
-    });
+    var r;
+    try {
+      r = await fetch(API + 'async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': KEY, 'Client-Agent': CLIENT }, body: JSON.stringify(payload) });
+    } catch (e) { return null; }
     var j = await r.json().catch(function () { return {}; });
-    if (!r.ok || !j.id) throw new Error((j && j.message) || ('Сервер ответил ошибкой ' + r.status + '. Попробуйте ещё раз.'));
+    if (!r.ok || !j.id) return null;
     var id = j.id, started = Date.now();
-    for (var i = 0; i < 150; i++) {
+    var loops = Math.max(1, Math.floor(maxWaitSec / 2));
+    for (var i = 0; i < loops; i++) {
       await sleep(2000);
       var s;
-      try {
-        s = await fetch(API + 'status/' + encodeURIComponent(id), { headers: { 'apikey': KEY, 'Client-Agent': CLIENT } });
-      } catch (e) { continue; }
+      try { s = await fetch(API + 'status/' + encodeURIComponent(id), { headers: { 'apikey': KEY, 'Client-Agent': CLIENT } }); } catch (e) { continue; }
       if (!s.ok) continue;
       var sj = await s.json().catch(function () { return null; });
       if (!sj) continue;
-      if (sj.faulted) throw new Error('Бесплатный сервер не смог выполнить запрос. Попробуйте ещё раз.');
+      if (sj.faulted) return null;
       if (sj.done) {
         var g = (sj.generations && sj.generations[0] && sj.generations[0].text) || '';
         g = String(g).trim().replace(/^Орбита AI:\s*/i, '');
-        if (!g) throw new Error('Сервер вернул пустой ответ. Попробуйте ещё раз.');
-        return g;
+        return g || null;
       }
       var sec = Math.round((Date.now() - started) / 1000);
       var pos = (sj.queue_position != null) ? (' · позиция в очереди: ' + sj.queue_position) : '';
-      setStatus('Орбита AI думает… прошло ' + sec + ' с' + pos + ' (обычно до 1–2 минут)');
+      setStatus(label + ' думает… прошло ' + sec + ' с' + pos + ' (бесплатная очередь)');
     }
-    throw new Error('Сервер не ответил за 5 минут. Попробуйте ещё раз.');
+    return null;
+  }
+
+  /* Один заход в OpenAI-совместимый бесплатный сервис. Возвращает текст или null. */
+  async function askOpenAi(url, extraHeaders, model, list) {
+    try {
+      var msgs = [{ role: 'system', content: PERSONA }];
+      var part = list.slice(-12);
+      var conv = '';
+      part.forEach(function (m) { conv += String(m.content || '') + '\n'; });
+      if (conv.length > 7000) part = part.slice(-4);
+      part.forEach(function (m) { msgs.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').trim() }); });
+      var headers = { 'Content-Type': 'application/json' };
+      if (extraHeaders) for (var k in extraHeaders) headers[k] = extraHeaders[k];
+      var r = await fetch(url, { method: 'POST', headers: headers, body: JSON.stringify({ model: model, messages: msgs, temperature: 0.7, max_tokens: 1024, stream: false }) });
+      if (!r.ok) return null;
+      var j = await r.json().catch(function () { return null; });
+      var t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      if (!t) return null;
+      t = String(t).trim().replace(/^Орбита AI:\s*/i, '');
+      return t || null;
+    } catch (e) { return null; }
+  }
+
+  /* Цепочка бесплатных серверов: если один не ответил — пробуем следующий. Всегда с персоной «Орбита AI». */
+  async function ask(userText) {
+    var list = history.concat([{ role: 'user', content: userText }]);
+    setStatus('Орбита AI думает… бесплатный сервер Qwen');
+    var text = await askHorde(list, ['Qwen/Qwen3.8-Flash-Next', 'Qwen/Qwen4-35B-A3B'], 170, 'Орбита AI');
+    if (!text) { setStatus('Основной сервер не ответил — пробую резервный…'); text = await askHorde(list, ['koboldcpp/gemma-4-31B-it-heretic', 'Qwen/Qwen3-Coder-Next'], 100, 'Орбита AI'); }
+    if (!text) { setStatus('Пробую другой бесплатный сервер…'); text = await askOpenAi('https://api.llm7.io/v1/chat/completions', { 'Authorization': 'Bearer unused' }, 'gpt-oss:20b', list); }
+    if (!text) { text = await askOpenAi('https://api.llm7.io/v1/chat/completions', { 'Authorization': 'Bearer unused' }, 'gemma4:31b', list); }
+    if (!text) { text = await askOpenAi('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', null, 'Olala-v1.0-mini-7A1B', list); }
+    if (!text) throw new Error('Все бесплатные серверы Орбиты сейчас недоступны. Попробуйте ещё раз через минуту.');
+    return text;
   }
 
   function autoGrow() {
