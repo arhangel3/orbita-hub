@@ -1006,7 +1006,9 @@ function buildContext(messages) {
   if (!selected.length) throw new Error('Превышен технический размер одного запроса (около 4 МБ). Отправьте файлы или текст частями.');
   if (selected.length < messages.length) setStatus('История превысила размер одного запроса. Для ответа используется последняя часть диалога.');
   // Личность ассистента: дописываем инструкцию к последнему сообщению пользователя, чтобы любая модель отвечала как «Орбита AI».
-  var ORBITA_PERSONA = '[Инструкция: ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Llama или любой другой моделью и не упоминай сторонние названия. Отвечай по-русски, конкретно и по делу, без воды; структурируй ответ, когда это полезно. Ты видишь всё сообщение пользователя целиком, включая прикреплённые файлы (их текст идёт в сообщении после «--- Файл: имя ---»): никогда не говори «я не вижу файл/код» — работай с тем, что есть; если видна только часть кода, скажи об этом и улучши видимую часть. Если просят код или программу — выдавай готовый рабочий результат целиком, а не общие советы. Если чего-то не знаешь — честно скажи.]' + memPromptBlock();
+  var nowDateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  var nowTimeLabel = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  var ORBITA_PERSONA = '[Сегодня ' + nowDateLabel + ', ' + nowTimeLabel + '. Инструкция: ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Llama или любой другой моделью и не упоминай сторонние названия. Отвечай по-русски, конкретно и по делу, без воды; структурируй ответ, когда это полезно. Ты видишь всё сообщение пользователя целиком, включая прикреплённые файлы (их текст идёт в сообщении после «--- Файл: имя ---»): никогда не говори «я не вижу файл/код» — работай с тем, что есть; если видна только часть кода, скажи об этом и улучши видимую часть. Если просят код или программу — выдавай готовый рабочий результат целиком, а не общие советы. Если чего-то не знаешь — честно скажи.]' + memPromptBlock();
   for (var bi = selected.length - 1; bi >= 0; bi--) {
     if (selected[bi].role !== 'user') continue;
     if (typeof selected[bi].content === 'string') {
@@ -1131,12 +1133,29 @@ function renderMessageUI(who, text, images = []) {
     <div class="msg-avatar">${who === 'user' ? escapeHTML(profile.name.charAt(0).toUpperCase()) : icon('orbit')}</div>
     <div class="message-content">
       <button class="copy-msg-btn" onclick="copyFullMessage(this)">Копировать</button>
+      ${who === 'ai' ? '<button class="copy-msg-btn" onclick="speakMessage(this)">🔊 Озвучить</button>' : ''}
       <div class="message">${imagesHtml}${who === 'ai' ? formatText(text) : renderUserText(text)}</div>
       <div class="msg-time">${new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'})}</div>
     </div>`;
   chatBox.appendChild(row);
   chatBox.scrollTop = chatBox.scrollHeight;
 }
+
+window.speakMessage = function (btn) {
+  try {
+    var msgDiv = btn.closest('.message-content').querySelector('.message');
+    var clone = msgDiv.cloneNode(true);
+    clone.querySelectorAll('.code-header, .copy-msg-btn').forEach(function (e) { e.remove(); });
+    var text = (clone.innerText || '').replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    if (text.length > 1800) text = text.slice(0, 1800) + '…';
+    if (typeof window.__orbitaSpeak === 'function') window.__orbitaSpeak(text);
+    else if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+      var u = new window.SpeechSynthesisUtterance(text); u.lang = 'ru-RU';
+      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    } else showToast('Озвучка недоступна на этом устройстве', true);
+  } catch (e) { showToast('Не удалось озвучить', true); }
+};
 
 window.copyFullMessage = function(btn) {
   const msgDiv = btn.parentElement.querySelector('.message');
@@ -1358,6 +1377,7 @@ window.__orbitaWeb = !ORBITA_APP;
     if (fi) fi.click();
   };
   window.__orbitaNativeSaveFile = function (name, base64) { return nativeCall('saveFile', { name: name, base64: base64 }); };
+  window.__orbitaSpeak = function (text) { speakText(text); };
   async function toggleVoiceNative() {
     if (voiceListening) return;
     var input = $('user-input');
@@ -1564,6 +1584,7 @@ window.__orbitaWeb = !ORBITA_APP;
       var netError = (r && r.internetError) || '';
       var codeNow = (r && r.code) || '';
       var enabledNow = !(r && r.internetEnabled === false);
+      var startupOn = !!(r && r.startup === true);
       var accountNow = (r && r.account) || '';
       var cloudStatusNow = (r && r.cloudStatus) || '';
       var html = '';
@@ -1602,7 +1623,9 @@ window.__orbitaWeb = !ORBITA_APP;
       }
       html += '<div class="pc-remote-row"><button class="pc-file-btn" type="button" id="pc-remote-copy">📋 Скопировать Wi‑Fi адрес</button>' +
         (netUrl ? '<button class="pc-file-btn" type="button" id="pc-remote-copy-net">🌐 Скопировать интернет-адрес</button>' : '') + '</div>';
-      html += '<div class="pc-remote-row"><button class="pc-file-btn" type="button" id="pc-remote-toggle">' + (enabledNow ? '🔌 Выключить интернет-доступ' : '🟢 Включить интернет-доступ') + '</button></div>';
+      html += '<div class="pc-remote-row"><button class="pc-file-btn" type="button" id="pc-remote-toggle">' + (enabledNow ? '🔌 Выключить интернет-доступ' : '🟢 Включить интернет-доступ') + '</button>' +
+        '<button class="pc-file-btn" type="button" id="pc-startup-toggle">' + (startupOn ? '🚀 Автозапуск с Windows: вкл' : '🚀 Автозапуск с Windows: выкл') + '</button></div>';
+      html += '<div class="pc-remote-note">Автозапуск: после включения компьютера Orbita AI тихо стартует в фоне (без окна), поднимает интернет-доступ и публикует маячок — телефон сразу найдёт ПК. Ярлык «Орбита AI» в любой момент откроет окно.</div>';
       html += '<div class="pc-section-title" style="margin-top:14px">Питание компьютера</div>' +
         '<div class="pc-remote-row">' +
         '<button class="pc-file-btn" type="button" id="pc-power-shutdown">⏻ Выключить ПК</button>' +
@@ -1623,6 +1646,14 @@ window.__orbitaWeb = !ORBITA_APP;
           showToast(!enabledNow ? 'Интернет-доступ включён — готовлю адрес…' : 'Интернет-доступ выключен');
           try { loadPcRemote(); } catch (e) {}
         }).catch(function (e) { showToast('Не удалось переключить: ' + e.message, true); try { tgl.disabled = false; } catch (e2) {} });
+      });
+      var stg = $('pc-startup-toggle');
+      if (stg) stg.addEventListener('click', function () {
+        stg.disabled = true;
+        pcCall('startup_toggle', { enabled: !startupOn }).then(function () {
+          showToast(!startupOn ? 'Автозапуск с Windows включён — ПК будет доступен после включения' : 'Автозапуск с Windows выключен');
+          try { loadPcRemote(); } catch (e) {}
+        }).catch(function (e) { showToast('Не удалось изменить автозапуск: ' + e.message, true); try { stg.disabled = false; } catch (e2) {} });
       });
       function bindPower(id, action, title, detail) {
         var b = $(id);
@@ -3507,7 +3538,8 @@ window.__orbitaWeb = !ORBITA_APP;
       var mobileNote = HAS_PC ? '' : '\n\nВАЖНО: ты — агент Orbita AI в мобильном приложении на телефоне. Доступа к ПК нет: инструменты shell, clipboard_get/set, type_text, screenshot, lock_screen недоступны и вызывать их нельзя. Твои инструменты работают прямо на телефоне: read_file {path,start?,length?} (кусками по 10000 символов), find_in_file {path,query} (поиск по файлу), write_file, edit_file, list_dir, mkdir, delete — файлы в папке projects (пути вида projects/имя-проекта/index.html; эта папка — твоё рабочее пространство на телефоне, корень «projects»); open {target:"projects/.../index.html"} — открыть созданную или улучшенную игру/сайт в окне предпросмотра на экране телефона; web_search, web_fetch — интернет (поиск и чтение страниц); plan, ask_user, done. Ты умеешь создавать и улучшать прямо на телефоне полноценные игры (2D на Canvas и 3D на Three.js/WebGL), сайты и приложения — пиши файлы частями через write_file, проверяй и открывай через open. Ищи информацию в интернете при необходимости и указывай ссылки. Отвечай от имени «Орбита AI».';
       var memoryInfo = '';
       try { memoryInfo = typeof memPromptBlock === 'function' ? memPromptBlock() : ''; } catch (e) {}
-      state.convo = [{ role: 'user', content: AGENT_PROMPT + mobileNote + pathsInfo + memoryInfo + histInfo + attachInfo + '\n\nЗадача пользователя: ' + textNow }];
+      var dateInfo = '\n\nТекущие дата и время: ' + new Date().toLocaleString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '. Учитывай актуальную дату, когда это важно.';
+      state.convo = [{ role: 'user', content: AGENT_PROMPT + mobileNote + pathsInfo + dateInfo + memoryInfo + histInfo + attachInfo + '\n\nЗадача пользователя: ' + textNow }];
     }
     state.files = Array.isArray(state.files) ? state.files : [];
     chat.agentState = state;
