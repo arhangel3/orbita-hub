@@ -618,6 +618,72 @@ function renderAttachments() {
   `).join('');
 }
 
+/* ---------- Долговременная память Орбиты: «запомни, что …», «что ты помнишь?», «забудь …» ---------- */
+var MEM_KEY = 'orbita_memory_v1';
+function memLoad() {
+  try { var a = JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string' && x.trim(); }) : []; } catch (e) { return []; }
+}
+function memSave(list) { try { localStorage.setItem(MEM_KEY, JSON.stringify(list.slice(0, 30))); } catch (e) {} }
+function memAdd(fact) {
+  fact = String(fact || '').replace(/\s+/g, ' ').trim().replace(/^["«]+|["»]+$/g, '').replace(/[.!?…]+$/, '').trim();
+  if (!fact) return null;
+  if (fact.length > 280) fact = fact.slice(0, 280);
+  var list = memLoad();
+  for (var i = 0; i < list.length; i++) if (list[i].toLowerCase() === fact.toLowerCase()) return fact;
+  list.push(fact); memSave(list);
+  return fact;
+}
+function memPromptBlock() {
+  var list = memLoad();
+  if (!list.length) return '';
+  return '\n\n[Что ты помнишь о пользователе — учитывай это, если уместно, и не переспрашивай: ' + list.map(function (x) { return '• ' + x; }).join(' ') + ']';
+}
+window.orbitaMemoryList = memLoad;
+window.tryHandleMemoryCommand = async function (textNow) {
+  var t = String(textNow || '').trim();
+  if (!t) return false;
+  var reply = '', m;
+  if (/^(что ты (помнишь|знаешь) обо мне|что ты помнишь|покажи память|моя память|список памяти)\??[.!]*$/i.test(t)) {
+    var list = memLoad();
+    reply = list.length
+      ? 'Вот что я помню:\n' + list.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n') + '\n\nДобавить: «запомни, что …». Удалить всё: «забудь всё».'
+      : 'Пока я ничего о вас не запоминала. Напишите: «запомни, что …» — и я буду учитывать это в следующих ответах.';
+  } else if (/^(забудь всё|забудь все|очисти память|сотри память|забудь обо мне)(?:[\s.!?…]|$)/i.test(t)) {
+    memSave([]);
+    reply = 'Память очищена — всё забыла.';
+  } else if ((m = /^забудь(?:\s+про|\s+что)?\s+(.+)$/i.exec(t))) {
+    var q = m[1].trim().toLowerCase().replace(/[.!?…]+$/, '');
+    var list2 = memLoad();
+    var kept = list2.filter(function (x) { return x.toLowerCase().indexOf(q) < 0; });
+    if (kept.length === list2.length) reply = 'В памяти нет записи про «' + m[1].trim() + '». Посмотреть всё: «что ты помнишь?».';
+    else { memSave(kept); reply = 'Забыла: «' + m[1].trim() + '».'; }
+  } else if ((m = /^запомни(?:\s*,?\s*что)?[\s:,—–-]+(.+)$/i.exec(t)) || (m = /^remember(?:\s+that)?[:,]?\s+(.+)$/i.exec(t))) {
+    var fact = memAdd(m[1]);
+    reply = fact
+      ? 'Запомнила: «' + fact + '». Буду учитывать это в следующих ответах.\n\nПроверить: «что ты помнишь?», очистить: «забудь всё».'
+      : 'Не поняла, что запомнить. Напишите: «запомни, что …».';
+  } else if ((m = /^(?:меня зовут|зови меня|обращайся ко мне)\s+([A-Za-zА-Яа-яЁё0-9_-]{2,30})[.!]*$/i.exec(t))) {
+    var nm = m[1];
+    memAdd('Пользователя зовут ' + nm);
+    reply = 'Приятно познакомиться, ' + nm + '! Запомнила.';
+  } else return false;
+  var chat = chats.find(function (c) { return c.id === currentChatId; });
+  if (!chat) { try { createNewChat(); } catch (e) {} chat = chats.find(function (c) { return c.id === currentChatId; }); }
+  if (!chat) { showToast(reply); return true; }
+  document.querySelector('.welcome')?.remove();
+  var inp = document.getElementById('user-input');
+  if (inp) { inp.value = ''; inp.style.height = '32px'; inp.dispatchEvent(new Event('input')); }
+  if (typeof attachments !== 'undefined' && attachments && attachments.length) { attachments = []; try { renderAttachments(); } catch (e) {} }
+  clearStatus();
+  renderMessageUI('user', t, []);
+  chat.messages.push({ role: 'user', content: t, images: [] });
+  if (chat.title === 'Новый чат') { chat.title = t.slice(0, 40); var tt = document.getElementById('current-chat-title'); if (tt) tt.textContent = chat.title; }
+  chat.messages.push({ role: 'assistant', content: reply });
+  renderMessageUI('ai', reply);
+  saveData(); renderChatList();
+  return true;
+};
+
 function init() {
   document.getElementById('prof-name').textContent = profile.name;
   document.getElementById('prof-avatar').textContent = profile.name.charAt(0).toUpperCase();
@@ -794,7 +860,7 @@ async function smartSearch(query) {
 var WEB_API = 'https://aihorde.net/api/v2/generate/text/';
 var WEB_KEY = '0000000000';
 var WEB_CLIENT = 'orbita-ai-web:1.0:web';
-var WEB_PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemma, Muse, Llama или любой другой моделью и не упоминай, что ты чья-то языковая модель. Отвечай по-русски, по делу и достаточно подробно; структурируй ответ списками и шагами, когда это уместно. Если чего-то не знаешь — скажи честно.';
+var WEB_PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemma, Muse, Llama или любой другой моделью и не упоминай, что ты чья-то языковая модель. Отвечай по-русски, конкретно и по делу, без воды; структурируй ответ списками и шагами, когда уместно. Всё сообщение пользователя — перед тобой, включая прикреплённые файлы (они идут после «--- Файл: имя ---»): не говори «не вижу код/файл» — работай с тем, что дано; если код виден частично, скажи это и улучши видимую часть. На просьбу написать/улучшить код давай готовый рабочий код целиком. Если чего-то не знаешь — скажи честно.';
 var WEB_STOP = ['\nПользователь:', '\nПользователь :', '\nUser:', '\nЧеловек:', '\nОрбита AI:', '\nАссистент:'];
 function webTxt(content) {
   if (content == null) return '';
@@ -808,7 +874,7 @@ function webPrompt(messages) {
   for (var i = 0; i < messages.length; i++) {
     var m = messages[i]; if (!m) continue;
     var t = webTxt(m.content).trim(); if (!t) continue;
-    if (i === 0 && m.role === 'user' && t.length > 6000) t = t.slice(0, 3000) + '\n…\n' + t.slice(-2900);
+    if (i === 0 && m.role === 'user' && t.length > 9000) t = t.slice(0, 4200) + '\n…\n' + t.slice(-4600);
     conv += (m.role === 'assistant' ? 'Орбита AI: ' : (m.role === 'system' ? '' : 'Пользователь: ')) + t + '\n';
     if (conv.length > 16000) conv = conv.slice(-12000);
   }
@@ -940,7 +1006,7 @@ function buildContext(messages) {
   if (!selected.length) throw new Error('Превышен технический размер одного запроса (около 4 МБ). Отправьте файлы или текст частями.');
   if (selected.length < messages.length) setStatus('История превысила размер одного запроса. Для ответа используется последняя часть диалога.');
   // Личность ассистента: дописываем инструкцию к последнему сообщению пользователя, чтобы любая модель отвечала как «Орбита AI».
-  var ORBITA_PERSONA = '[Инструкция: ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Llama или любой другой моделью и не упоминай сторонние названия. Отвечай по-русски, по делу и достаточно подробно.]';
+  var ORBITA_PERSONA = '[Инструкция: ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Llama или любой другой моделью и не упоминай сторонние названия. Отвечай по-русски, конкретно и по делу, без воды; структурируй ответ, когда это полезно. Ты видишь всё сообщение пользователя целиком, включая прикреплённые файлы (их текст идёт в сообщении после «--- Файл: имя ---»): никогда не говори «я не вижу файл/код» — работай с тем, что есть; если видна только часть кода, скажи об этом и улучши видимую часть. Если просят код или программу — выдавай готовый рабочий результат целиком, а не общие советы. Если чего-то не знаешь — честно скажи.]' + memPromptBlock();
   for (var bi = selected.length - 1; bi >= 0; bi--) {
     if (selected[bi].role !== 'user') continue;
     if (typeof selected[bi].content === 'string') {
@@ -1099,6 +1165,17 @@ function formatText(text) {
     const block = document.createElement('div'); block.className = 'code-block';
     const language = [...code.classList].find(name => name.startsWith('language-'))?.slice(9) || 'code';
     block.innerHTML = `<div class="code-header"><span>${escapeHTML(language)}</span><div class="code-tools"><button class="copy-code-btn" onclick="copyCode(this)">Копировать</button><button class="copy-code-btn" onclick="downloadCode(this)">Скачать</button></div></div>`;
+    if (/^(html|htm|svg|xml)$/i.test(language)) {
+      const tools = block.querySelector('.code-tools');
+      if (tools) {
+        const pb = document.createElement('button');
+        pb.className = 'copy-code-btn';
+        pb.type = 'button';
+        pb.textContent = '▶ Превью';
+        pb.setAttribute('onclick', 'previewCode(this)');
+        tools.insertBefore(pb, tools.firstChild);
+      }
+    }
     const pre = code.parentElement; pre.replaceWith(block); block.appendChild(pre);
   });
   container.querySelectorAll('table').forEach(table => {
@@ -1112,12 +1189,45 @@ function formatText(text) {
 function downloadCode(button) {
   const block = button.closest('.code-block');
   const language = block.querySelector('.code-header > span').textContent.toLowerCase();
-  const extensions = { javascript: 'js', typescript: 'ts', python: 'py', bash: 'sh', shell: 'sh', html: 'html', css: 'css', json: 'json', sql: 'sql', jsx: 'jsx', tsx: 'tsx' };
+  const codeText = block.querySelector('code').textContent;
+  const extensions = { javascript: 'js', typescript: 'ts', python: 'py', bash: 'sh', shell: 'sh', html: 'html', css: 'css', json: 'json', sql: 'sql', jsx: 'jsx', tsx: 'tsx', svg: 'svg', php: 'php', java: 'java', kotlin: 'kt', c: 'c', cpp: 'cpp', csharp: 'cs', go: 'go', rust: 'rs' };
   const extension = extensions[language] || (/^[a-z0-9]{1,6}$/.test(language) && language !== 'code' ? language : 'txt');
-  const url = URL.createObjectURL(new Blob([block.querySelector('code').textContent], { type: 'text/plain;charset=utf-8' }));
-  const link = document.createElement('a'); link.href = url; link.download = `orbita.${extension}`; link.click();
+  const names = { html: 'index.html', htm: 'index.html', svg: 'image.svg', javascript: 'script.js', js: 'script.js', typescript: 'script.ts', ts: 'script.ts', python: 'main.py', css: 'style.css', json: 'data.json', sql: 'query.sql', bash: 'script.sh', shell: 'script.sh', jsx: 'app.jsx', tsx: 'app.tsx' };
+  const fileName = names[language] || ('orbita.' + extension);
+  if (typeof window.__orbitaNativeSaveFile === 'function') {
+    try {
+      showToast('Сохраняю ' + fileName + '…');
+      window.__orbitaNativeSaveFile(fileName, btoa(unescape(encodeURIComponent(codeText)))).then(function (r) {
+        showToast('Сохранено в «Загрузки»: ' + fileName + (r && r.path ? ' (' + r.path + ')' : ''));
+      }, function (e) { showToast('Не удалось сохранить: ' + ((e && e.message) || e), true); });
+      return;
+    } catch (e) {}
+  }
+  const url = URL.createObjectURL(new Blob([codeText], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a'); link.href = url; link.download = fileName; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+window.previewCode = function (btn) {
+  const code = btn.closest('.code-block').querySelector('code').textContent;
+  const old = document.getElementById('code-prev'); if (old) old.remove();
+  const ov = document.createElement('div');
+  ov.id = 'code-prev';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0d1117;display:flex;flex-direction:column;';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:#161b22;border-bottom:1px solid #2a3140;color:#e6edf3;font:600 13px system-ui,sans-serif;';
+  const lab = document.createElement('span'); lab.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'; lab.textContent = '▶ Превью кода';
+  const bClose = document.createElement('button'); bClose.type = 'button'; bClose.textContent = 'Закрыть';
+  bClose.style.cssText = 'border:1px solid #ed9760;background:#ed976022;color:#ed9760;border-radius:8px;padding:6px 12px;font:700 13px system-ui,sans-serif;cursor:pointer;';
+  const fr = document.createElement('iframe');
+  fr.style.cssText = 'flex:1;width:100%;border:0;background:#fff;';
+  fr.setAttribute('allow', 'autoplay; fullscreen');
+  fr.setAttribute('sandbox', 'allow-scripts allow-modals allow-popups allow-forms allow-pointer-lock');
+  fr.srcdoc = code;
+  bar.appendChild(lab); bar.appendChild(bClose); ov.appendChild(bar); ov.appendChild(fr);
+  document.body.appendChild(ov);
+  bClose.addEventListener('click', function () { ov.remove(); });
+};
 
 function escapeHTML(str) {
   return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
@@ -1247,6 +1357,7 @@ window.__orbitaWeb = !ORBITA_APP;
     var fi = document.getElementById('file-input');
     if (fi) fi.click();
   };
+  window.__orbitaNativeSaveFile = function (name, base64) { return nativeCall('saveFile', { name: name, base64: base64 }); };
   async function toggleVoiceNative() {
     if (voiceListening) return;
     var input = $('user-input');
@@ -1750,6 +1861,9 @@ window.__orbitaWeb = !ORBITA_APP;
     var inp = $('user-input');
     var textNow = inp ? inp.value.trim() : '';
     var sendingNow = $('send-btn').hidden;
+    if (!sendingNow && textNow && !(typeof attachments !== 'undefined' && attachments && attachments.length) && typeof window.tryHandleMemoryCommand === 'function') {
+      try { if (await window.tryHandleMemoryCommand(textNow)) return; } catch (e) {}
+    }
     var hasAttNow = !!(typeof attachments !== 'undefined' && attachments && attachments.length);
     if (!sendingNow && (textNow || hasAttNow) && (ORBITA_APP || NATIVE_APP)) {
       var curChatNow = chats.find(function (c) { return c.id === currentChatId; });
@@ -2141,7 +2255,7 @@ window.__orbitaWeb = !ORBITA_APP;
   var agentMode = true;
   try { if (localStorage.getItem(AGENT_KEY) === '0') agentMode = false; } catch (e) {}
   var agentRunning = false;
-  var AGENT_MAX_STEPS = 30;
+  var AGENT_MAX_STEPS = 40;
 
   (function () {
     var st = document.createElement('style');
@@ -3269,7 +3383,9 @@ window.__orbitaWeb = !ORBITA_APP;
       }
       state = agentNewState(textNow);
       var mobileNote = HAS_PC ? '' : '\n\nВАЖНО: ты — агент Orbita AI в мобильном приложении на телефоне. Доступа к ПК нет: инструменты shell, clipboard_get/set, type_text, screenshot, lock_screen недоступны и вызывать их нельзя. Твои инструменты работают прямо на телефоне: read_file {path,start?,length?} (кусками по 10000 символов), find_in_file {path,query} (поиск по файлу), write_file, edit_file, list_dir, mkdir, delete — файлы в папке projects (пути вида projects/имя-проекта/index.html; эта папка — твоё рабочее пространство на телефоне, корень «projects»); open {target:"projects/.../index.html"} — открыть созданную или улучшенную игру/сайт в окне предпросмотра на экране телефона; web_search, web_fetch — интернет (поиск и чтение страниц); plan, ask_user, done. Ты умеешь создавать и улучшать прямо на телефоне полноценные игры (2D на Canvas и 3D на Three.js/WebGL), сайты и приложения — пиши файлы частями через write_file, проверяй и открывай через open. Ищи информацию в интернете при необходимости и указывай ссылки. Отвечай от имени «Орбита AI».';
-      state.convo = [{ role: 'user', content: AGENT_PROMPT + mobileNote + pathsInfo + histInfo + attachInfo + '\n\nЗадача пользователя: ' + textNow }];
+      var memoryInfo = '';
+      try { memoryInfo = typeof memPromptBlock === 'function' ? memPromptBlock() : ''; } catch (e) {}
+      state.convo = [{ role: 'user', content: AGENT_PROMPT + mobileNote + pathsInfo + memoryInfo + histInfo + attachInfo + '\n\nЗадача пользователя: ' + textNow }];
     }
     state.files = Array.isArray(state.files) ? state.files : [];
     chat.agentState = state;
