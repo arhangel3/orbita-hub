@@ -170,6 +170,7 @@ a{color:inherit}
 .mail-address-input{display:flex;align-items:stretch;background:var(--bg-soft);border:1px solid var(--border);border-radius:11px;overflow:hidden}
 .mail-address-input:focus-within{border-color:#ed976090;box-shadow:0 0 0 3px #ed97601f}
 .mail-address-input .input{border:0;border-radius:0;background:transparent;box-shadow:none !important;min-width:0;flex:1}
+  .mail-address-input .input[readonly]{cursor:default;color:var(--text-2,#9aa3ad);opacity:.95}
 .mail-domain{display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--dim);border-left:1px solid var(--border-soft);background:#ffffff04;white-space:nowrap}
 .mail-address-input.invalid{border-color:#ff8b8b99}
 .privacy-card h3{margin:0 0 8px;font-size:15.5px;font-weight:800}
@@ -404,12 +405,12 @@ body.modal-open{overflow:hidden}
               <div class="field">
                 <label for="profile-username">Адрес почты</label>
                 <div class="mail-address-input" id="mail-address-box">
-                  <input class="input" id="profile-username" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="profile-username-error">
+                  <input class="input" id="profile-username" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="profile-username-hint" readonly>
                   <span class="mail-domain">@orbita.local</span>
                 </div>
               </div>
               <p class="field-error" id="profile-username-error" role="alert" hidden></p>
-              <p class="hint">Имя и адрес используются в письмах и отображаются в приложении. Домен @orbita.local — адрес внутри приложения; настоящие письма на внешние адреса отправляются через «Настоящую почту» ниже.</p>
+              <p class="hint" id="profile-username-hint">Этот адрес постоянный: он выдаётся при первом запуске и его нельзя изменить. Настоящие письма на внешние адреса отправляются через «Настоящую почту» ниже.</p>
               <button class="btn btn-primary" type="submit">Сохранить профиль</button>
             </form>
             <div class="panel privacy-card" id="mail-dl-card">
@@ -610,6 +611,15 @@ body.modal-open{overflow:hidden}
   }
   function cleanUsername(u) { return String(u || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._-]/g, '').slice(0, 24); }
   function mailAddress() { return (state.username || 'user') + '@orbita.local'; }
+  function ensureMailAddress() {
+    var cur = cleanUsername(state.username);
+    if (cur && cur !== 'user') return;
+    var base = cleanUsername(readAIAccount());
+    if (!base || base === 'user') base = 'user';
+    var suffix = String(Math.floor(1000 + Math.random() * 9000));
+    state.username = (base + '-' + suffix).slice(0, 24);
+    saveState();
+  }
 
   /* ===== Настоящая почта: SMTP-настройки и отправка через приложения Windows/Android ===== */
   function smtpEmptyCfg() { return { provider: '', email: '', name: '', host: '', port: 465, secure: 'ssl', imapHost: '', imapPort: 993, imapSecure: 'ssl', login: '', pass: '' }; }
@@ -1562,14 +1572,13 @@ body.modal-open{overflow:hidden}
 
     $('#profile-form').addEventListener('submit', function (e) {
       e.preventDefault();
-      var nameInp = $('#profile-name'), userInp = $('#profile-username'), box = $('#mail-address-box');
-      var name = nameInp.value.trim(), uname = userInp.value.trim().toLowerCase();
+      var nameInp = $('#profile-name'), box = $('#mail-address-box');
+      var name = nameInp.value.trim();
       setFieldError('#profile-name-error', '#profile-name', '');
       setFieldError('#profile-username-error', '#profile-username', '');
       box.classList.remove('invalid');
       if (!name) { setFieldError('#profile-name-error', '#profile-name', 'Введите имя — оно показывается в письмах и в профиле.'); nameInp.focus(); return; }
-      if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(uname)) { setFieldError('#profile-username-error', '#profile-username', 'Адрес почты: 3–24 символа — латиница, цифры, точка, дефис или подчёркивание.'); box.classList.add('invalid'); userInp.focus(); return; }
-      state.profile.name = name.slice(0, 60); state.username = uname;
+      state.profile.name = name.slice(0, 60);
       saveState(); syncAIProfile(state.profile.name);
       renderAll(); fillProfileForm();
       showToast('Профиль сохранён');
@@ -1609,6 +1618,7 @@ body.modal-open{overflow:hidden}
   function init() {
     state = loadState();
     if (!state) state = defaultState();
+    ensureMailAddress();
     var td = $('#topbar-date');
     if (td) td.textContent = cap(WEEKDAYS[new Date().getDay()]) + ', ' + new Date().getDate() + ' ' + MONTHS_GEN[new Date().getMonth()];
     bindEvents();
