@@ -856,12 +856,16 @@ async function smartSearch(query) {
   } catch { return null; }
 }
 
-/* Веб-версия (GitHub Pages): чат идёт напрямую в бесплатные облачные сервисы из браузера — без /api/chat. */
-var WEB_API = 'https://aihorde.net/api/v2/generate/text/';
+/* Веб-версия и мобильное приложение: быстрые бесплатные каналы + умный подбор свободных моделей AI Horde (без ключей и сервера). */
+var WEB_API = 'https://aihorde.net/api/v2/generate/text';
 var WEB_KEY = '0000000000';
-var WEB_CLIENT = 'orbita-ai-web:1.0:web';
-var WEB_PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Gemma, Muse, Llama или любой другой моделью и не упоминай, что ты чья-то языковая модель. Отвечай по-русски, как один из лучших мировых ассистентов: сначала суть и прямой ответ, затем подробности; сложные задачи разбирай по шагам и проверяй себя; структурируй ответ заголовками, списками и таблицами, когда это полезно; не используй LaTeX; не выдумывай факты, числа и ссылки — если не уверен, честно скажи. Всё сообщение пользователя — перед тобой, включая прикреплённые файлы (они идут после «--- Файл: имя ---»): не говори «не вижу код/файл» — работай с тем, что дано; если код виден частично, скажи это и улучши видимую часть. На просьбу написать/улучшить код давай готовый рабочий код целиком. Если чего-то не знаешь — скажи честно.';
+var WEB_CLIENT = 'orbita-ai-web:2.0:web';
+var WEB_PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Gemma, Muse, Llama или любой другой моделью и не упоминай, что ты чья-то языковая модель. Отвечай по-русски, как один из лучших мировых ассистентов: сначала суть и прямой ответ, затем подробности; сложные задачи разбирай по шагам и проверяй себя; в вычислениях перепроверяй результат; структурируй ответ заголовками, списками и таблицами, когда это полезно; код давай в блоках ``` с указанием языка, готовый и рабочий целиком; не используй LaTeX. Не выдумывай факты, числа и ссылки: если не уверен — честно скажи и подскажи, как проверить. Всё сообщение пользователя — перед тобой, включая прикреплённые файлы (они идут после «--- Файл: имя ---»): не говори «не вижу код/файл» — работай с тем, что дано; если видна только часть кода, скажи об этом и улучши видимую часть. Пиши живо и по делу, без воды и канцелярита.';
 var WEB_STOP = ['\nПользователь:', '\nПользователь :', '\nUser:', '\nЧеловек:', '\nОрбита AI:', '\nАссистент:'];
+var WEB_FAST = { pollUntil: 0, llm7Until: 0 };
+var WEB_CATALOG = null;
+var WEB_CATALOG_AT = 0;
+var WEB_STATIC_BEST = ['koboldcpp/gemma-4-31B-it-heretic', 'Qwen/Qwen3.8-Flash-Next', 'koboldcpp/RPBizkit-Gemma4-v2-26B-A4B', 'aphrodite/TheDrummer/Skyfall-31B-v4.2', 'Qwen/Qwen4-35B-A3B', 'GLM-Steam-320B-A18B-v2-3.14bpw-h6-sc-exl3', 'koboldcpp/gemma-4-12B-it', 'koboldcpp/Qwen3-Coder-Next', 'koboldcpp/Mistral-Small-24B-Instruct-2501-IQ4_XS', 'koboldcpp/gemma-4-E4B-it'];
 function webTxt(content) {
   if (content == null) return '';
   if (typeof content === 'string') return content;
@@ -869,77 +873,307 @@ function webTxt(content) {
   if (typeof content === 'object' && content.text) return content.text;
   return String(content);
 }
-function webPrompt(messages) {
+function webNowLabel() {
+  var now = new Date();
+  return now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+function webPrompt(messages, thinking, kind) {
   var conv = '';
-  for (var i = 0; i < messages.length; i++) {
+  for (var i = 0; i < (messages || []).length; i++) {
     var m = messages[i]; if (!m) continue;
     var t = webTxt(m.content).trim(); if (!t) continue;
     if (i === 0 && m.role === 'user' && t.length > 9000) t = t.slice(0, 4200) + '\n…\n' + t.slice(-4600);
     conv += (m.role === 'assistant' ? 'Орбита AI: ' : (m.role === 'system' ? '' : 'Пользователь: ')) + t + '\n';
     if (conv.length > 16000) conv = conv.slice(-12000);
   }
-  return WEB_PERSONA + '\n' + conv + 'Орбита AI:';
+  var hints = '';
+  if (thinking) hints += '[Режим углублённого анализа: продумай решение по шагам, проверь ключевые факты и вычисления, затем дай чёткий структурированный ответ.]\n';
+  if (kind === 'code') hints += '[Задача по программированию: дай готовый рабочий результат целиком, без сокращений и заглушек; код — в блоках с указанием языка.]\n';
+  if (kind === 'creative') hints += '[Творческая задача: пиши живо, образно и без канцелярита, соблюдай форму и объём, которые просит пользователь.]\n';
+  return '[Сейчас ' + webNowLabel() + '.]\n' + WEB_PERSONA + '\n' + conv + hints + 'Орбита AI:';
+}
+function webOpenAiMessages(messages, thinking, kind) {
+  var sys = WEB_PERSONA + '\n[Сейчас ' + webNowLabel() + '.]';
+  if (thinking) sys += '\n[Режим углублённого анализа: думай по шагам, проверяй вычисления и факты.]';
+  if (kind === 'code') sys += '\n[Дай готовый рабочий код целиком, в блоках ``` с языком.]';
+  if (kind === 'creative') sys += '\n[Пиши живо, образно, без канцелярита.]';
+  var mm = [{ role: 'system', content: sys }];
+  var hist = (messages || []).filter(function (m) { return m && (m.role === 'user' || m.role === 'assistant'); });
+  var len = 0;
+  hist.forEach(function (m) { len += webTxt(m.content).length; });
+  while (hist.length > 2 && len > 11000) { len -= webTxt(hist[0].content).length; hist.shift(); }
+  hist.slice(-24).forEach(function (m) { mm.push({ role: m.role, content: webTxt(m.content).slice(0, 6000) }); });
+  return mm;
 }
 function webSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function webClean(s) {
-  return String(s || '').trim().replace(/^Орбита AI:\s*/i, '').replace(/^\s*<\|channel>[^<]*<channel\|>\s*/, '').replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
+  var t = String(s == null ? '' : s).replace(/\r\n/g, '\n').trim();
+  t = t.replace(/^Орбита AI:\s*/i, '').replace(/^\s*<\|channel>[^<]*<channel\|>\s*/, '');
+  t = t.replace(/<think>[\s\S]*?<\/think>\s*/g, '');
+  var cut = t.search(/\n\s*(Пользователь|User|Человек)\s*:/);
+  if (cut > 0) t = t.slice(0, cut);
+  return t.trim();
 }
-async function webHorde(prompt, models, maxWaitSec, onStatus, temperature, maxLength) {
+
+/* ===== Оценка и выбор моделей AI Horde ===== */
+function webModelScore(name) {
+  var n = String(name || '').toLowerCase();
+  var s = 22;
+  if (n.indexOf('qwen4') >= 0) s += 66;
+  else if (/qwen3\.[5-9]/.test(n)) s += 62;
+  else if (n.indexOf('deepseek') >= 0) s += 60;
+  else if (n.indexOf('glm') >= 0) s += 62;
+  else if (n.indexOf('gemma-4') >= 0 || n.indexOf('gemma4') >= 0) s += 56;
+  else if (/llama-?3\.3|llama-?4/.test(n)) s += 52;
+  else if (n.indexOf('mistral') >= 0) s += 46;
+  else if (n.indexOf('skyfall') >= 0) s += 50;
+  else if (n.indexOf('qwen') >= 0) s += 42;
+  else if (/command|gemma|phi-|yi-/.test(n)) s += 30;
+  var m = /(\d{1,3}(?:\.\d+)?)b(?=[-_.]|$)/.exec(n);
+  var b = m ? parseFloat(m[1]) : 0;
+  if (b >= 100) s += 26; else if (b >= 30) s += 22; else if (b >= 12) s += 15; else if (b >= 7) s += 8;
+  if (b > 0 && b < 7) s -= 40;
+  if (/(^|[\/_.-])(e2b|e4b|1b|1\.5b|3b|270m|minimagnum|mini-magnum|mini)([\/_.-]|$)/.test(n)) s -= 22;
+  if (/(coder|code)/.test(n)) s += 6;
+  if (/(lumimaid|stheno|lunaris|rocinante|magnum|goliath|demigod|uncensored|heretic|roleplay|lewd|nsfw)/.test(n)) s -= 10;
+  return s;
+}
+async function webCatalog() {
+  var now = Date.now();
+  if (WEB_CATALOG && now - WEB_CATALOG_AT < 10 * 60 * 1000) return WEB_CATALOG;
   try {
-    var r = await fetch(WEB_API + 'async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: maxLength || 2048, max_context_length: 8192, temperature: temperature || 0.7, top_p: 0.92, top_k: 50, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
-    if (!r.ok) return null;
-    var j = await r.json().catch(function () { return null; });
-    if (!j || !j.id) return null;
-    var loops = Math.max(1, Math.floor(maxWaitSec * 10 / 8));
+    var ctrl = new AbortController();
+    var tm = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 7000);
+    var r = await fetch('https://aihorde.net/api/v2/status/models?type=text', { headers: { 'Client-Agent': WEB_CLIENT }, signal: ctrl.signal });
+    clearTimeout(tm);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var arr = await r.json();
+    var scored = [];
+    if (Array.isArray(arr)) {
+      for (var i = 0; i < arr.length; i++) {
+        var o = arr[i] || {};
+        var nm = String(o.name || '');
+        var cnt = Number(o.count) || 0;
+        var eta = Number(o.eta) || 0;
+        if (!nm || cnt <= 0) continue;
+        var sc = webModelScore(nm) + Math.min(cnt, 10) * 0.8 - Math.min(eta, 600) / 25;
+        scored.push([nm, sc]);
+      }
+    }
+    if (scored.length) { WEB_CATALOG = scored; WEB_CATALOG_AT = now; return scored; }
+  } catch (e) {}
+  return WEB_CATALOG || [];
+}
+async function webRankModels(kind) {
+  var cat = await webCatalog();
+  var scored = [];
+  for (var i = 0; i < cat.length; i++) {
+    var nm = cat[i][0]; var sc = cat[i][1];
+    if (kind === 'code' && /(coder|qwen|deepseek|glm)/i.test(nm)) sc += 7;
+    if (kind === 'creative' && /(gemma|qwen|mistral|skyfall)/i.test(nm)) sc += 3;
+    scored.push([nm, sc]);
+  }
+  scored.sort(function (a, b) { return b[1] - a[1]; });
+  var out = [];
+  for (var j = 0; j < scored.length && out.length < 16; j++) if (out.indexOf(scored[j][0]) < 0) out.push(scored[j][0]);
+  for (var k = 0; k < WEB_STATIC_BEST.length; k++) if (out.indexOf(WEB_STATIC_BEST[k]) < 0) out.push(WEB_STATIC_BEST[k]);
+  return out;
+}
+
+/* ===== Быстрые бесплатные каналы (Pollinations, llm7.io): отвечают за 1–3 с, когда не исчерпан лимит ===== */
+async function webFastText(url, headers, model, mm, temperature, maxTokens, timeoutMs, signal) {
+  var ctrl = new AbortController();
+  var onAbort = function () { try { ctrl.abort(); } catch (e) {} };
+  if (signal) { if (signal.aborted) onAbort(); else signal.addEventListener('abort', onAbort); }
+  var tm = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, timeoutMs || 8000);
+  try {
+    var r = await fetch(url, { method: 'POST', headers: headers, body: JSON.stringify({ model: model, messages: mm, temperature: temperature, max_tokens: maxTokens, stream: false, private: true }), signal: ctrl.signal });
+    var txt = await r.text();
+    if (!r.ok) {
+      var retry = 0;
+      var m = /retry (?:in|after)\s+(\d+)/i.exec(txt) || /Retry after\s+(\d+)/i.exec(txt);
+      if (m) retry = parseInt(m[1], 10) || 0;
+      return { ok: false, status: r.status, retry: retry };
+    }
+    var j = null; try { j = JSON.parse(txt); } catch (e) {}
+    var t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    var c = webClean(t);
+    return c ? { ok: true, text: c } : { ok: false, status: 0, retry: 0 };
+  } catch (e) {
+    return { ok: false, status: -1, retry: 0 };
+  } finally {
+    clearTimeout(tm);
+    if (signal) { try { signal.removeEventListener('abort', onAbort); } catch (e) {} }
+  }
+}
+async function webFastLanes(messages, kind, thinking, temperature, signal) {
+  var mm = webOpenAiMessages(messages, thinking, kind);
+  var now = Date.now();
+  var maxTokens = kind === 'code' ? 3000 : kind === 'creative' ? 2200 : thinking ? 2500 : 1600;
+  var jobs = [];
+  if (now >= WEB_FAST.pollUntil) {
+    jobs.push((async function () {
+      var res = await webFastText('https://text.pollinations.ai/openai', { 'Content-Type': 'application/json' }, 'openai-fast', mm, temperature, maxTokens, 9000, signal);
+      if (!res.ok) {
+        if (res.status === 402) WEB_FAST.pollUntil = Date.now() + Math.max(res.retry || 40, 40) * 1000;
+        else if (res.status === 429 || res.status === -1 || res.status >= 500) WEB_FAST.pollUntil = Date.now() + 15000;
+        return null;
+      }
+      return res.text;
+    })());
+  }
+  if (now >= WEB_FAST.llm7Until) {
+    jobs.push((async function () {
+      var res = await webFastText('https://api.llm7.io/v1/chat/completions', { 'Content-Type': 'application/json', 'Authorization': 'Bearer unused' }, 'gpt-oss:20b', mm, temperature, maxTokens, 9000, signal);
+      if (!res.ok) {
+        if (res.status === 429) WEB_FAST.llm7Until = Date.now() + Math.max(res.retry || 60, 30) * 1000;
+        else if (res.status === 400) WEB_FAST.llm7Until = Date.now() + 300000;
+        else if (res.status === -1 || res.status >= 500) WEB_FAST.llm7Until = Date.now() + 20000;
+        return null;
+      }
+      return res.text;
+    })());
+  }
+  if (!jobs.length) return null;
+  return new Promise(function (resolve) {
+    var pending = jobs.length, done = false;
+    jobs.forEach(function (p) {
+      p.then(function (t) {
+        if (done) return;
+        if (t) { done = true; resolve(t); } else { pending--; if (pending <= 0) { done = true; resolve(null); } }
+      }, function () { pending--; if (!done && pending <= 0) { done = true; resolve(null); } });
+    });
+  });
+}
+
+/* ===== AI Horde: два пула моделей одновременно, побеждает первый ответивший ===== */
+async function webHordeJob(prompt, models, maxWaitSec, onStatus, temperature, maxLength, job) {
+  var id = '';
+  try {
+    var sub = await fetch(WEB_API + '/async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: maxLength || 2048, max_context_length: 8192, temperature: temperature || 0.7, top_p: 0.92, top_k: 50, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
+    if (!sub.ok) return null;
+    var j = await sub.json().catch(function () { return null; });
+    id = j && j.id ? String(j.id) : '';
+    if (!id) return null;
+    job.id = id;
+    if (job.cancelled) { webCancelHordeJob(job); return null; }
+    var loops = Math.max(1, Math.floor(maxWaitSec * 10 / 7));
     var last = '';
+    var stuck = 0;
     for (var i = 0; i < loops; i++) {
-      await webSleep(800);
-      var s; try { s = await fetch(WEB_API + 'status/' + encodeURIComponent(j.id), { headers: { 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT } }); } catch (e) { continue; }
-      if (!s.ok) continue;
-      var sj = await s.json().catch(function () { return null; });
-      if (!sj) continue;
+      if (job.cancelled) return null;
+      await webSleep(700);
+      if (job.cancelled) return null;
+      var sj = null;
+      try {
+        var sr = await fetch(WEB_API + '/status/' + encodeURIComponent(id), { headers: { 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT } });
+        if (sr.ok) sj = await sr.json().catch(function () { return null; });
+      } catch (e) {}
+      if (!sj) { stuck++; if (stuck > 12) return null; continue; }
+      stuck = 0;
       if (sj.faulted) return null;
-      if (sj.done) { var g = sj.generations && sj.generations[0] && sj.generations[0].text; var c = webClean(g); return c || null; }
+      if (sj.is_possible === false) return null;
+      if (sj.done) {
+        var g = sj.generations && sj.generations[0] && sj.generations[0].text;
+        var c = webClean(g);
+        return c || null;
+      }
       if (onStatus && i % 3 === 0) {
-        var msg = (sj.processing > 0) ? ('Нейросеть пишет ответ… (' + Math.round((i + 1) * 0.8) + ' с)') : (sj.queue_position > 0 ? ('В очереди на сервере: позиция ' + sj.queue_position + (sj.wait_time > 0 ? ', около ' + sj.wait_time + ' с' : '') + '…') : 'Нейросеть готовит ответ…');
+        var sec = Math.round((i + 1) * 0.7);
+        var msg;
+        if (sj.processing > 0) msg = 'Нейросеть пишет ответ… (' + sec + ' с)';
+        else if (sj.queue_position > 0) msg = 'В очереди на сервере: позиция ' + sj.queue_position + (sj.wait_time > 0 ? ', около ' + sj.wait_time + ' с' : '') + '…';
+        else if (sec >= 15) msg = 'Сильные модели думают дольше обычного — пробую резервные… (' + sec + ' с)';
+        else msg = 'Нейросеть готовит ответ… (' + sec + ' с)';
         if (msg !== last) { last = msg; try { onStatus(msg); } catch (e) {} }
       }
     }
     return null;
   } catch (e) { return null; }
 }
-async function webOpenAi(url, headers, model, messages) {
-  try {
-    var mm = [{ role: 'system', content: WEB_PERSONA }];
-    var hist = (messages || []).filter(function (m) { return m && (m.role === 'user' || m.role === 'assistant'); }).slice(-30);
-    var len = 0; hist.forEach(function (m) { len += webTxt(m.content).length; });
-    if (len > 12000) hist = hist.slice(-10);
-    hist.forEach(function (m) { mm.push({ role: m.role, content: webTxt(m.content).slice(0, 6000) }); });
-    var h = { 'Content-Type': 'application/json' }; if (headers) for (var k in headers) h[k] = headers[k];
-    var r = await fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ model: model, messages: mm, temperature: 0.7, max_tokens: 2048, stream: false }) });
-    if (!r.ok) return null;
-    var j = await r.json().catch(function () { return null; });
-    var t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-    var c = webClean(t); return c || null;
-  } catch (e) { return null; }
+function webStartHordeJob(prompt, models, maxWaitSec, onStatus, temperature, maxLength) {
+  var job = { id: '', cancelled: false, done: false };
+  job.promise = webHordeJob(prompt, models, maxWaitSec, onStatus, temperature, maxLength, job);
+  job.promise.then(function () { job.done = true; }, function () { job.done = true; });
+  return job;
 }
+function webCancelHordeJob(job) {
+  job.cancelled = true;
+  if (job.id && !job.done) {
+    try { fetch(WEB_API + '/status/' + encodeURIComponent(job.id), { method: 'DELETE', headers: { 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT } }).catch(function () {}); } catch (e) {}
+  }
+}
+async function webHordeRace(messages, kind, thinking, temp, maxLen, onStatus, signal) {
+  var prompt = webPrompt(messages, thinking, kind);
+  var ranked = await webRankModels(kind);
+  if (signal && signal.aborted) return null;
+  var pools = [];
+  var jobs = [];
+  var settled = false, pending = 0, resolveFn = null;
+  var timer = null;
+  function cancelJobs() { jobs.forEach(function (j) { try { webCancelHordeJob(j); } catch (e) {} }); }
+  function finish(v) { if (settled) return; settled = true; if (timer) { clearTimeout(timer); timer = null; } if (resolveFn) resolveFn(v || null); }
+  function start(models, waitSec) {
+    if (settled || !models.length) return;
+    var key = models.slice().sort().join('|');
+    if (pools.indexOf(key) >= 0) return;
+    pools.push(key);
+    var job = webStartHordeJob(prompt, models, waitSec, onStatus, temp, maxLen);
+    jobs.push(job);
+    pending++;
+    job.promise.then(function (t) {
+      if (settled) return;
+      if (t) { settled = true; jobs.forEach(function (j) { if (j !== job) { try { webCancelHordeJob(j); } catch (e) {} } }); if (timer) { clearTimeout(timer); timer = null; } if (resolveFn) resolveFn(t); }
+      else { pending--; if (pending <= 0) finish(null); }
+    }, function () { if (settled) return; pending--; if (pending <= 0) finish(null); });
+  }
+  var onAbort = function () { cancelJobs(); finish(null); };
+  if (signal) signal.addEventListener('abort', onAbort);
+  try {
+    return await new Promise(function (resolve) {
+      resolveFn = resolve;
+      var poolB = ranked.slice(4, 8);
+      if (!poolB.length) poolB = ranked.slice(0, 4);
+      start(ranked.slice(0, 4), 70);
+      start(poolB, 70);
+      /* Если через 25 с никто не ответил — параллельно запускаем третий пул, чтобы не ждать очередь 70–80 с. */
+      timer = setTimeout(function () {
+        timer = null;
+        if (settled || (signal && signal.aborted)) return;
+        if (onStatus) { try { onStatus('Сильные модели думают дольше обычного — пробую резервные…'); } catch (e) {} }
+        var poolC = ranked.slice(8, 14);
+        if (!poolC.length) poolC = ranked.slice(0, 6);
+        start(poolC, 65);
+      }, 25000);
+    });
+  } finally {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (signal) { try { signal.removeEventListener('abort', onAbort); } catch (e) {} }
+  }
+}
+
 async function fetchAIWeb(messages, thinking, onText, onStatus) {
-  var prompt = webPrompt(messages || []);
   var userText = '';
   for (var i = (messages || []).length - 1; i >= 0; i--) { if (messages[i] && messages[i].role === 'user') { userText = webTxt(messages[i].content); break; } }
   var low = userText.toLowerCase();
-  var kind = /```|код|программ|питон|python|javascript|html|css|сайт|игр[ауы]|функци|скрипт|ошибк|баг|debug|рефактор|sql|api/.test(low) ? 'code' : (/стих|рассказ|сказк|поэм|поздрав|сценар|придумай|сочини|шутк|анекдот/.test(low) ? 'creative' : 'chat');
+  var kind = /```|код|программ|питон|python|javascript|html|css|сайт|игр[ауы]|функци|скрипт|ошибк|баг|debug|рефактор|sql|api|верстк|регулярк/.test(low) ? 'code' : (/стих|рассказ|сказк|поэм|поздрав|сценар|придумай|сочини|фантаз|шутк|анекдот|песн/.test(low) ? 'creative' : 'chat');
   var temp = kind === 'code' ? 0.25 : kind === 'creative' ? 0.85 : thinking ? 0.45 : 0.7;
   var maxLen = kind === 'code' ? 3072 : kind === 'creative' ? 2560 : thinking ? 3072 : 2048;
   if (onStatus) { try { onStatus('Подбираю лучшую свободную нейросеть…'); } catch (e) {} }
-  var best = ['Qwen/Qwen4-35B-A3B', 'koboldcpp/gemma-4-31B-it-heretic', 'GLM-Steam-320B-A18B-v2-3.14bpw-h6-sc-exl3', 'Qwen/Qwen3.8-Flash-Next'];
-  if (kind === 'code') best = ['Qwen/Qwen4-35B-A3B', 'koboldcpp/Qwen3-Coder-Next', 'koboldcpp/gemma-4-31B-it-heretic', 'Qwen/Qwen3.8-Flash-Next'];
-  var text = await webHorde(prompt, best, 150, onStatus, temp, maxLen);
-  if (!text) {
-    if (onStatus) { try { onStatus('Сильные модели заняты — пробую резервные…'); } catch (e) {} }
-    text = await webHorde(prompt, ['koboldcpp/gemma-4-12B-it', 'koboldcpp/Mistral-Small-24B-Instruct-2501-IQ4_XS', 'koboldcpp/Qwen3-Coder-Next', 'Qwen/Qwen3.8-Flash-Next'], 90, onStatus, temp, maxLen);
-  }
-  if (!text) text = await webOpenAi('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', null, 'Olala-v1.0-mini-7A1B', messages);
+
+  var fastAbort = new AbortController();
+  var hordeAbort = new AbortController();
+  var fastPromise = webFastLanes(messages || [], kind, thinking, temp, fastAbort.signal).catch(function () { return null; });
+  var hordePromise = webHordeRace(messages || [], kind, thinking, temp, maxLen, onStatus, hordeAbort.signal).catch(function () { return null; });
+  var winner = '';
+  var text = await new Promise(function (resolve) {
+    var pending = 2, done = false;
+    function finish(v) { if (done) return; done = true; resolve(v || null); }
+    fastPromise.then(function (t) { if (t) { if (!done) winner = 'fast'; finish(t); } else { pending--; if (pending <= 0) finish(null); } }, function () { pending--; if (pending <= 0) finish(null); });
+    hordePromise.then(function (t) { if (t) { if (!done) winner = 'horde'; finish(t); } else { pending--; if (pending <= 0) finish(null); } }, function () { pending--; if (pending <= 0) finish(null); });
+  });
+  if (winner === 'fast') { try { hordeAbort.abort(); } catch (e) {} }
+  else if (winner === 'horde') { try { fastAbort.abort(); } catch (e) {} }
   if (!text) throw new Error('Все бесплатные серверы Орбиты сейчас недоступны. Попробуйте ещё раз через минуту.');
   if (onText) onText(text);
   return text;
@@ -1527,6 +1761,42 @@ window.__orbitaWeb = !ORBITA_APP;
     '.pc-shot-wrap img{display:block;width:100%;height:auto;max-height:190px;object-fit:cover;}',
     '.pc-shot-cap{padding:7px 10px;font-size:11px;color:var(--text-muted);}',
     '.pc-files-wrap{margin-top:4px;}',
+    '.pc-ctl{border:1px solid var(--border);border-radius:12px;background:#141922;overflow:hidden;margin-bottom:6px;}',
+    '.pc-tabs{display:flex;gap:4px;padding:8px;overflow-x:auto;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch;}',
+    '.pc-tab{flex:0 0 auto;border:1px solid transparent;background:none;color:var(--text-muted);font-size:12px;font-weight:700;padding:7px 10px;border-radius:8px;white-space:nowrap;}',
+    '.pc-tab.active{background:#ed976018;border-color:#ed976055;color:var(--primary);}',
+    '.pc-pane{display:none;padding:12px 12px 14px;}',
+    '.pc-pane.active{display:block;}',
+    '.pc-screen-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center;}',
+    '.pc-select{background:var(--bg-chat);border:1px solid var(--border);border-radius:8px;color:var(--text-main);font:inherit;font-size:11.5px;padding:6px 8px;}',
+    '.pc-screen-img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border);background:#000;cursor:crosshair;min-height:110px;}',
+    '.pc-screen-hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;}',
+    '.pc-keys{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;}',
+    '.pc-key{border:1px solid var(--border);background:#181d26;border-radius:7px;color:var(--text-main);font-size:11px;font-weight:600;padding:6px 9px;min-width:34px;}',
+    '.pc-key:active{border-color:var(--primary);color:var(--primary);}',
+    '.pc-line{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;}',
+    '.pc-input{flex:1;min-width:110px;background:var(--bg-chat);border:1px solid var(--border);border-radius:9px;padding:8px 10px;color:var(--text-main);font:inherit;font-size:12.5px;outline:none;}',
+    '.pc-input:focus{border-color:#ed976088;}',
+    '.pc-textarea{width:100%;background:var(--bg-chat);border:1px solid var(--border);border-radius:9px;padding:9px 10px;color:var(--text-main);font:inherit;font-size:12.5px;resize:vertical;outline:none;box-sizing:border-box;}',
+    '.pc-btn-sm{border:1px solid var(--border);background:#181d26;border-radius:8px;padding:7px 10px;font-size:11.5px;color:var(--text-main);font-weight:600;white-space:nowrap;cursor:pointer;}',
+    '.pc-btn-sm:hover{border-color:var(--primary);color:var(--primary);}',
+    '.pc-btn-sm.primary{background:#ed976018;border-color:#ed976066;color:var(--primary);}',
+    '.pc-btn-sm.danger:hover{border-color:#f5a6a6;color:#f5a6a6;}',
+    '.pc-btn-sm:disabled{opacity:.5;cursor:wait;}',
+    '.pc-fs-path{font-size:11px;color:var(--muted);margin:6px 0 4px;overflow-wrap:anywhere;line-height:1.45;}',
+    '.pc-fs-list{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow:auto;margin-top:8px;}',
+    '.pc-fs-row{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid var(--border);border-radius:9px;background:#181d26;font-size:12px;}',
+    '.pc-fs-name2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;text-align:left;background:none;border:none;color:var(--text-main);font:inherit;padding:0;}',
+    '.pc-fs-name2:hover{color:var(--primary);}',
+    '.pc-fs-size{color:#737c8b;font-size:10.5px;white-space:nowrap;}',
+    '.pc-pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#0f1319;border:1px solid var(--border);border-radius:9px;padding:9px 10px;font:11.5px/1.5 Consolas,ui-monospace,monospace;color:#cfd6e2;margin:8px 0 0;}',
+    '.pc-sub{font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#737c8b;margin:12px 0 6px;}',
+    '.pc-sub:first-child{margin-top:0;}',
+    '.pc-list{display:flex;flex-direction:column;gap:5px;max-height:260px;overflow:auto;}',
+    '.pc-list-row{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid var(--border);border-radius:9px;background:#181d26;font-size:12px;}',
+    '.pc-list-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+    '.pc-badge{font-size:10.5px;color:#7fd09b;font-weight:700;}',
+    '.pc-wraprow{flex-wrap:wrap;}',
     '@media (max-width:720px){.pc-drawer{width:100vw;}.pc-grid{grid-template-columns:1fr;}}'
   ].join('\n');
   document.head.appendChild(style);
@@ -1573,8 +1843,79 @@ window.__orbitaWeb = !ORBITA_APP;
       '<div class="pc-scroll">' +
         '<div class="pc-hint">Пишите команды прямо в чат: <b>«сделай скриншот»</b>, <b>«открой папку Загрузки»</b>, <b>«создай папку Отчёты на рабочем столе»</b>, <b>«запиши файл идеи.txt с текстом …»</b>, <b>«прочитай файл …»</b>, <b>«найди файл договор»</b>, <b>«скопируй в буфер …»</b>, <b>«заблокируй экран»</b>. Агент выполнит это на вашем ПК и ответит в чате.</div>' +
         '<div class="pc-section-title">С телефона на этот ПК</div>' +
-        '<div class="pc-remote" id="pc-remote"><div class="pc-empty">Получаю адрес…</div></div>' +
-        '<div class="pc-section-title">Быстрые действия</div>' +
+'<div class="pc-remote" id="pc-remote"><div class="pc-empty">Получаю адрес…</div></div>' +
+'<div class="pc-section-title">Пульт управления ПК</div>' +
+'<div class="pc-ctl" id="pc-ctl">' +
+  '<div class="pc-tabs" role="tablist">' +
+    '<button class="pc-tab active" type="button" data-pctab="screen">🖥 Экран</button>' +
+    '<button class="pc-tab" type="button" data-pctab="files">📁 Файлы</button>' +
+    '<button class="pc-tab" type="button" data-pctab="apps">🚀 Программы</button>' +
+    '<button class="pc-tab" type="button" data-pctab="shell">⌨ Команды</button>' +
+    '<button class="pc-tab" type="button" data-pctab="clip">📋 Буфер</button>' +
+  '</div>' +
+  '<div class="pc-pane active" id="pc-pane-screen">' +
+    '<div class="pc-screen-tools">' +
+      '<button class="pc-btn-sm primary" type="button" id="pc-scr-refresh">↻ Обновить</button>' +
+      '<button class="pc-btn-sm" type="button" id="pc-scr-auto">Авто: выкл</button>' +
+      '<select class="pc-select" id="pc-scr-mode" aria-label="Действие по нажатию на экран">' +
+        '<option value="click">Клик</option><option value="double">Двойной клик</option><option value="right">ПКМ</option><option value="scrollup">Прокрутка вверх</option><option value="scrolldown">Прокрутка вниз</option><option value="move">Навести курсор</option>' +
+      '</select>' +
+    '</div>' +
+    '<img class="pc-screen-img" id="pc-screen-img" alt="Экран компьютера">' +
+    '<div class="pc-screen-hint">Нажмите на экран — клик на ПК в это место. Выберите действие в списке выше. Текст ниже печатается в активное окно ПК.</div>' +
+    '<div class="pc-keys" id="pc-keys"></div>' +
+    '<div class="pc-line"><input class="pc-input" id="pc-type-text" type="text" placeholder="Текст для ввода на ПК…" autocomplete="off"><button class="pc-btn-sm primary" type="button" id="pc-type-send">Напечатать</button></div>' +
+  '</div>' +
+  '<div class="pc-pane" id="pc-pane-files">' +
+    '<div class="pc-line" style="margin-top:0">' +
+      '<select class="pc-select" id="pc-fs-drive" aria-label="Диск"><option value="">Диск…</option></select>' +
+      '<button class="pc-btn-sm" type="button" id="pc-fs-up">↑ Вверх</button>' +
+      '<button class="pc-btn-sm" type="button" id="pc-fs-refresh">↻</button>' +
+    '</div>' +
+    '<div class="pc-line">' +
+      '<button class="pc-btn-sm" type="button" data-fsgo="desktop">Стол</button>' +
+      '<button class="pc-btn-sm" type="button" data-fsgo="documents">Документы</button>' +
+      '<button class="pc-btn-sm" type="button" data-fsgo="downloads">Загрузки</button>' +
+      '<button class="pc-btn-sm" type="button" data-fsgo="home">Профиль</button>' +
+    '</div>' +
+    '<div class="pc-fs-path" id="pc-fs-path">Папка не выбрана</div>' +
+    '<div class="pc-line" style="margin-top:0"><input class="pc-input" id="pc-fs-newname" type="text" placeholder="Имя нового файла или папки" autocomplete="off"><button class="pc-btn-sm" type="button" id="pc-fs-mkdir">＋ Папка</button><button class="pc-btn-sm" type="button" id="pc-fs-newfile">＋ Файл</button></div>' +
+    '<div class="pc-fs-list" id="pc-fs-list"><div class="pc-empty">Выберите папку выше или диск.</div></div>' +
+    '<div id="pc-fs-editor-wrap" hidden style="margin-top:10px">' +
+      '<div class="pc-sub" id="pc-fs-editor-title">Редактор файла</div>' +
+      '<textarea class="pc-textarea" id="pc-fs-editor" rows="8" spellcheck="false" placeholder="Текст файла…"></textarea>' +
+      '<div class="pc-line"><button class="pc-btn-sm primary" type="button" id="pc-fs-save">💾 Сохранить</button><button class="pc-btn-sm" type="button" id="pc-fs-cancel">Закрыть</button></div>' +
+    '</div>' +
+  '</div>' +
+  '<div class="pc-pane" id="pc-pane-apps">' +
+    '<div class="pc-sub">Запустить программу</div>' +
+    '<div class="pc-line" style="margin-top:0"><input class="pc-input" id="pc-apps-q" type="text" placeholder="Поиск: блокнот, браузер, игра…" autocomplete="off"><button class="pc-btn-sm" type="button" id="pc-apps-refresh">↻</button></div>' +
+    '<div class="pc-list" id="pc-apps-list" style="margin-top:8px"><div class="pc-empty">Нажмите ↻, чтобы загрузить программы с ПК.</div></div>' +
+    '<div class="pc-sub">Открытые окна на ПК <button class="pc-btn-sm" type="button" id="pc-wins-refresh" style="text-transform:none;letter-spacing:0;margin-left:6px">↻</button></div>' +
+    '<div class="pc-list" id="pc-wins-list"><div class="pc-empty">Нажмите ↻</div></div>' +
+    '<div class="pc-sub">Процессы <button class="pc-btn-sm" type="button" id="pc-procs-refresh" style="text-transform:none;letter-spacing:0;margin-left:6px">↻</button></div>' +
+    '<div class="pc-list" id="pc-procs-list"><div class="pc-empty">Нажмите ↻</div></div>' +
+  '</div>' +
+  '<div class="pc-pane" id="pc-pane-shell">' +
+    '<div class="pc-sub">Команда PowerShell на ПК</div>' +
+    '<div class="pc-line pc-wraprow" style="margin-top:0">' +
+      '<button class="pc-btn-sm" type="button" data-cmd="ipconfig">ipconfig</button>' +
+      '<button class="pc-btn-sm" type="button" data-cmd="Get-Date">Дата и время</button>' +
+      '<button class="pc-btn-sm" type="button" data-cmd="Get-PSDrive -PSProvider FileSystem | Format-Table Name,Used,Free">Диски</button>' +
+      '<button class="pc-btn-sm" type="button" data-cmd="Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,LastBootUpTime">Система</button>' +
+      '<button class="pc-btn-sm" type="button" data-cmd="Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name,Id,CPU">Нагрузка</button>' +
+    '</div>' +
+    '<textarea class="pc-textarea" id="pc-cmd-input" rows="2" spellcheck="false" placeholder="Например: Get-ChildItem $env:USERPROFILE" style="margin-top:8px"></textarea>' +
+    '<div class="pc-line"><button class="pc-btn-sm primary" type="button" id="pc-cmd-run">▶ Выполнить на ПК</button></div>' +
+    '<pre class="pc-pre" id="pc-cmd-out" hidden></pre>' +
+  '</div>' +
+  '<div class="pc-pane" id="pc-pane-clip">' +
+    '<div class="pc-sub">Буфер обмена на ПК</div>' +
+    '<textarea class="pc-textarea" id="pc-clip-text" rows="5" placeholder="Текст в буфере обмена ПК…"></textarea>' +
+    '<div class="pc-line"><button class="pc-btn-sm primary" type="button" id="pc-clip-get">📥 Получить с ПК</button><button class="pc-btn-sm" type="button" id="pc-clip-set">📤 Отправить на ПК</button></div>' +
+  '</div>' +
+'</div>' +
+'<div class="pc-section-title">Быстрые действия</div>' +
         '<div class="pc-grid">' +
           '<button class="pc-btn" type="button" data-act="screenshot"><span class="pc-btn-ic">📸</span>Скриншот экрана</button>' +
           '<button class="pc-btn" type="button" data-act="downloads"><span class="pc-btn-ic">📂</span>Открыть Загрузки</button>' +
@@ -1622,7 +1963,7 @@ window.__orbitaWeb = !ORBITA_APP;
     d.classList.toggle('open', open);
     d.setAttribute('aria-hidden', open ? 'false' : 'true');
     pcBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) { try { loadPcRemote(); } catch (e) {} }
+    if (open) { try { loadPcRemote(); } catch (e) {} try { if (window.__pcConsoleOnOpen) window.__pcConsoleOnOpen(); } catch (e2) {} }
   }
 
   /* Адрес и код для подключения с телефона: Wi‑Fi и интернет-туннель (работает с любого Wi‑Fi). */
@@ -1647,10 +1988,11 @@ window.__orbitaWeb = !ORBITA_APP;
       var startupOn = !!(r && r.startup === true);
       var accountNow = (r && r.account) || '';
       var cloudStatusNow = (r && r.cloudStatus) || '';
+      var portalNow = (r && r.portalUrl) || ('https://arhangel3.github.io/orbita-hub/pc/?account=' + encodeURIComponent(accountNow || 'rooma'));
       var html = '';
       if (urls.length) {
         urls.forEach(function (u, i) { html += '<div class="pc-remote-url"' + (i > 0 ? ' style="margin-top:4px"' : '') + '>' + esc(u) + '</div>'; });
-        html += '<div class="pc-remote-note">Wi‑Fi: откройте адрес на телефоне в той же сети Wi‑Fi — телефон получит всё приложение Orbita AI с доступом к этому ПК. Код действует до перезапуска приложения. Если Windows спросит про доступ в сети — нажмите «Разрешить».</div>';
+        html += '<div class="pc-remote-note">Wi‑Fi: откройте адрес на телефоне в той же сети Wi‑Fi — телефон получит всё приложение Orbita AI с доступом к этому ПК. Код привязки постоянный на этом ПК. Если Windows спросит про доступ в сети — нажмите «Разрешить».</div>';
       } else {
         html += '<div class="pc-empty">Адрес в Wi‑Fi определить не удалось — проверьте подключение к сети.</div>';
       }
@@ -1659,7 +2001,7 @@ window.__orbitaWeb = !ORBITA_APP;
         html += '<div class="pc-empty">⛔ Интернет-доступ выключен. Телефон сможет подключиться только по Wi‑Fi. Включите кнопкой ниже — появится адрес для подключения с мобильного интернета.</div>';
       } else if (netUrl) {
         html += '<div class="pc-remote-url">' + esc(netUrl) + '</div>';
-        html += '<div class="pc-remote-note">Работает за километры: телефон может быть на мобильном интернете или другом Wi‑Fi. Откройте ссылку на телефоне или вставьте её в приложении Orbita AI в поле «🖥 К ПК». Ссылка живёт, пока открыто приложение на ПК.</div>';
+        html += '<div class="pc-remote-note">Работает за километры: телефон может быть на мобильном интернете или другом Wi‑Fi. Это внутренний адрес ПК — он может смениться после перезапуска. Пользуйтесь постоянной ссылкой ниже: она всегда приведёт на этот ПК.</div>';
       } else if (netStatus === 'downloading') {
         html += '<div class="pc-empty">Готовлю интернет-доступ: первый раз скачивается компонент (~56 МБ)… Это может занять до пары минут. Адрес появится сам.</div>';
       } else if (netStatus === 'starting' || netStatus === 'restarting') {
@@ -1669,6 +2011,10 @@ window.__orbitaWeb = !ORBITA_APP;
       } else {
         html += '<div class="pc-empty">Интернет-адрес появится через несколько секунд…</div>';
       }
+      html += '<div class="pc-section-title" style="margin-top:14px">Постоянная ссылка для телефона</div>' +
+        '<div class="pc-remote-url">' + esc(portalNow) + '</div>' +
+        '<div class="pc-remote-note">Эта ссылка <b>никогда не меняется</b>: сохраните её в закладках телефона или отправьте себе в мессенджер. Страница сама находит этот ПК по аккаунту и открывает его — даже если внутренний адрес сменился после перезапуска.</div>' +
+        '<div class="pc-remote-row"><button class="pc-file-btn" type="button" id="pc-remote-copy-portal">🔗 Скопировать постоянную ссылку</button></div>';
       if (accountNow) {
         var csText = '';
         if (!enabledNow) csText = 'доступ выключен — ПК не виден телефону через интернет';
@@ -1679,7 +2025,7 @@ window.__orbitaWeb = !ORBITA_APP;
         html += '<div class="pc-remote-note" style="margin-top:10px">Привязан к аккаунту <b style="color:var(--primary)">@' + esc(accountNow) + '</b> · маячок: ' + esc(csText) + '.<br>На телефоне: «🖥 К ПК» → «Найти мой ПК по аккаунту» — телефон сам получит свежий адрес, даже если он изменился после перезапуска ПК.</div>';
       }
       if (codeNow) {
-        html += '<div class="pc-remote-note" style="margin-top:10px">Код привязки: <b style="color:var(--primary);font-size:15px;letter-spacing:2px">' + esc(String(codeNow).split('').join(' ')) + '</b> — это цифры после <b>pair=</b> в конце ссылки. <button class="pc-file-btn" type="button" id="pc-remote-speak">🔊 Озвучить код</button></div>';
+        html += '<div class="pc-remote-note" style="margin-top:10px">Код привязки: <b style="color:var(--primary);font-size:15px;letter-spacing:2px">' + esc(String(codeNow).split('').join(' ')) + '</b> — это цифры после <b>pair=</b> в конце ссылки. Код постоянный на этом ПК. <button class="pc-file-btn" type="button" id="pc-remote-speak">🔊 Озвучить код</button></div>';
       }
       html += '<div class="pc-remote-row"><button class="pc-file-btn" type="button" id="pc-remote-copy">📋 Скопировать Wi‑Fi адрес</button>' +
         (netUrl ? '<button class="pc-file-btn" type="button" id="pc-remote-copy-net">🌐 Скопировать интернет-адрес</button>' : '') + '</div>';
@@ -1697,6 +2043,8 @@ window.__orbitaWeb = !ORBITA_APP;
       if (cp) cp.addEventListener('click', function () { copyRemote(urls[0]); });
       var cpn = $('pc-remote-copy-net');
       if (cpn) cpn.addEventListener('click', function () { copyRemote(netUrl); });
+      var cpp = $('pc-remote-copy-portal');
+      if (cpp) cpp.addEventListener('click', function () { copyRemote(portalNow); });
       var spk = $('pc-remote-speak');
       if (spk) spk.addEventListener('click', function () { speakText('Код привязки ' + String(codeNow).split('').join(' ')); showToast('Код привязки: ' + codeNow + ' (цифры после pair= в конце ссылки)'); });
       var tgl = $('pc-remote-toggle');
@@ -2518,6 +2866,7 @@ window.__orbitaWeb = !ORBITA_APP;
     ov.innerHTML = '<div class="acc-card" role="dialog" aria-modal="true" aria-label="Подключиться к компьютеру">' +
       '<button class="acc-x" type="button" id="pc-link-x" aria-label="Закрыть">×</button>' +
       '<div class="acc-eyebrow">С телефона на ПК</div><div class="acc-title">Подключиться к компьютеру</div>' +
+      '<div class="acc-box"><b>Постоянная ссылка — она не меняется</b><span>Сохраните эту ссылку в закладках телефона или отправьте себе. Страница сама находит ваш ПК по аккаунту и открывает его, даже если внутренний адрес изменился после перезапуска.</span><div id="pc-link-portal" style="margin-top:8px;font-size:12px;font-weight:700;color:var(--primary);overflow-wrap:anywhere;user-select:all"></div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="acc-btn" type="button" id="pc-link-portal-copy" style="flex:1;min-width:130px;padding:9px 11px;font-size:12px">📋 Скопировать ссылку</button><button class="acc-btn primary" type="button" id="pc-link-portal-open" style="flex:1;min-width:130px;padding:9px 11px;font-size:12px">🔗 Открыть постоянную ссылку</button></div></div>' +
       '<div class="acc-box"><b>Ваш ПК по аккаунту Orbita — с любого интернета, даже за 10 км</b><span>Компьютер включён, на нём запущено приложение Orbita AI с включённым «Интернет-доступом». Введите тот же аккаунт, что показан на ПК в разделе «С телефона на этот ПК» (например, rooma). Телефон запомнит ПК: дальше — одно нажатие, даже если адрес ПК сменился после перезапуска.</span></div>' +
       '<div class="acc-field"><span>Аккаунт Orbita (как на ПК, без @)</span><input type="text" id="pc-link-account" placeholder="rooma" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
       '<button class="acc-btn primary block" type="button" id="pc-link-find">🔎 Найти мой ПК</button>' +
@@ -2530,7 +2879,7 @@ window.__orbitaWeb = !ORBITA_APP;
       '<button class="acc-btn primary block" type="button" id="pc-link-go">Подключиться</button>' +
       '<div class="acc-section-title" id="pc-link-saved-title" style="display:none;margin:14px 0 6px;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#737c8b;">Мои компьютеры</div>' +
       '<div id="pc-link-saved" style="display:flex;flex-direction:column;gap:6px;"></div>' +
-      '<div class="acc-note">Код привязки меняется при каждом запуске приложения на ПК (6 цифр). Если Windows на компьютере спросит про доступ в сети — нажмите «Разрешить». После подключения появится приложение этого компьютера с ИИ-агентом и доступом к файлам ПК.</div></div>';
+      '<div class="acc-note">Код привязки постоянный на этом ПК, а постоянная ссылка сама находит компьютер, даже если его внутренний адрес изменился. В поле «Адрес» можно вставить и постоянную ссылку, и просто аккаунт (например, rooma). Если Windows на компьютере спросит про доступ в сети — нажмите «Разрешить». После подключения появится приложение этого компьютера с ИИ-агентом, пультом управления и доступом к файлам ПК.</div></div>';
     document.body.appendChild(ov);
     var addrEl = ov.querySelector('#pc-link-addr');
     var codeEl = ov.querySelector('#pc-link-code');
@@ -2544,7 +2893,47 @@ window.__orbitaWeb = !ORBITA_APP;
     var speakTimer = null;
 
     function normalizeAccount(a) {
-      return String(a || '').trim().replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '');
+      return String(a || '').trim().replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '').slice(0, 26);
+    }
+    var PORTAL_BASE = 'https://arhangel3.github.io/orbita-hub/pc/';
+    var portalEl = ov.querySelector('#pc-link-portal');
+    function updatePortal() {
+      var a = normalizeAccount(accountEl.value) || 'rooma';
+      var link = PORTAL_BASE + '?account=' + encodeURIComponent(a);
+      if (portalEl) { portalEl.textContent = link; portalEl.setAttribute('data-url', link); }
+    }
+    function decodeMarkerHex(hex) {
+      var bytes = new Uint8Array(hex.length / 2);
+      for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+    function markerFromHtml(html, account) {
+      var m = /ORBITA_PC_BEGIN\s*([0-9a-fA-F]+)\s*ORBITA_PC_END/.exec(html);
+      if (!m) return { ok: true, online: false, notFound: true, account: account };
+      try {
+        var rec = JSON.parse(decodeMarkerHex(m[1]));
+        var ts = Number(rec.ts) || 0, ageMs = Date.now() - ts, url = String(rec.url || ''), enabled = rec.enabled === true;
+        var online = enabled && !!url && ts > 0 && ageMs > -600000 && ageMs < 12 * 60 * 1000;
+        return { ok: true, online: online, account: account, record: { pc: String(rec.pc || ''), url: url, enabled: enabled, ts: ts, ageSec: Math.floor(ageMs / 1000) } };
+      } catch (e) { return { ok: false, error: 'Повреждённые данные маячка' }; }
+    }
+    /* Прямое чтение облачного маячка (rentry.co / rentry.org отдают CORS) — работает и в браузере, без сервера приложения. */
+    function resolveMarker(account) {
+      var urls = ['https://rentry.co/orbita-ai-pc-' + account, 'https://rentry.org/orbita-ai-pc-' + account];
+      function direct(i) {
+        if (i >= urls.length) return Promise.reject(new Error('облако недоступно'));
+        return fetch(urls[i], { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.text();
+        }).then(function (html) { return markerFromHtml(html, account); })
+          .catch(function () { return direct(i + 1); });
+      }
+      return direct(0).catch(function () {
+        return fetch('/api/cloud/pc?account=' + encodeURIComponent(account)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+          if (!d || !d.ok) throw new Error((d && d.error) || 'облако недоступно');
+          return d;
+        });
+      });
     }
     function connectViaAccount(account, rec) {
       if (!rec || !rec.url) { foundEl.textContent = 'Адрес ПК не получен.'; return; }
@@ -2565,12 +2954,13 @@ window.__orbitaWeb = !ORBITA_APP;
       var account = normalizeAccount(rawAccount);
       if (!account) { if (!silent) foundEl.textContent = 'Введите аккаунт Orbita — он показан на компьютере в панели «⚡ ПК-агент» (например, rooma).'; return Promise.resolve(null); }
       accountEl.value = account;
+      updatePortal();
       try { localStorage.setItem('orbita_link_account', account); } catch (e) {}
       foundEl.textContent = 'Ищу ваш ПК в облаке…';
-      return fetch('/api/cloud/pc?account=' + encodeURIComponent(account)).then(function (r) { return r.json(); }).then(function (d) {
+      return resolveMarker(account).then(function (d) {
         if (!d || !d.ok) { foundEl.textContent = 'Не удалось найти ПК: ' + ((d && d.error) || 'ошибка'); return null; }
         if (!d.online || !d.record || !d.record.url) {
-          foundEl.innerHTML = 'ПК для аккаунта <b>@' + esc(account) + '</b> сейчас не в сети. Проверьте: компьютер включён, на нём открыто приложение Orbita AI, включён «Интернет-доступ» и аккаунт совпадает.';
+          foundEl.innerHTML = 'ПК для аккаунта <b>@' + esc(account) + '</b> сейчас не в сети. Компьютер включён, на нём открыто приложение Orbita AI, включён «Интернет-доступ» и аккаунт совпадает? Можно открыть постоянную ссылку — она сама подключится, как только ПК появится в сети.';
           return null;
         }
         var rec = d.record || {};
@@ -2585,7 +2975,7 @@ window.__orbitaWeb = !ORBITA_APP;
       var account = normalizeAccount(entry && entry.account);
       if (!account) return;
       foundEl.textContent = 'Ищу ваш ПК «' + (entry.name || account) + '» в облаке…';
-      fetch('/api/cloud/pc?account=' + encodeURIComponent(account)).then(function (r) { return r.json(); }).then(function (d) {
+      resolveMarker(account).then(function (d) {
         if (!d || !d.ok) { foundEl.textContent = 'Не удалось найти ПК: ' + ((d && d.error) || 'ошибка'); return; }
         if (!d.online || !d.record || !d.record.url) { foundEl.innerHTML = 'ПК «' + esc(entry.name || account) + '» сейчас не в сети — включите компьютер с приложением Orbita AI и «Интернет-доступом».'; return; }
         connectViaAccount(account, d.record);
@@ -2661,6 +3051,10 @@ window.__orbitaWeb = !ORBITA_APP;
       var addr = (addrEl.value || '').trim();
       var code = (codeEl.value || '').trim();
       if (!addr) { errEl.textContent = 'Введите адрес компьютера или ссылку'; return; }
+      /* Постоянная ссылка на страницу подключения или просто аккаунт — ищем ПК по аккаунту. */
+      var portalM = /\/orbita-hub\/pc\/?(?:\?(?:.*&)?account=([a-z0-9_-]+))?/i.exec(addr);
+      if (portalM) { errEl.textContent = ''; resolveAccount(portalM[1] || accountEl.value || 'rooma', false); return; }
+      if (/^@?[a-z0-9_-]{2,26}$/i.test(addr)) { errEl.textContent = ''; resolveAccount(addr, false); return; }
       var url = /^https?:\/\//i.test(addr) ? addr : ('http://' + addr);
       var linkCode = parsePair(url);
       if (linkCode) code = linkCode;
@@ -2697,6 +3091,12 @@ window.__orbitaWeb = !ORBITA_APP;
     ov.querySelector('#pc-link-go').addEventListener('click', go);
     ov.querySelector('#pc-link-find').addEventListener('click', function () { resolveAccount(accountEl.value, false); });
     accountEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') resolveAccount(accountEl.value, false); });
+    accountEl.addEventListener('input', updatePortal);
+    var portalCopy = ov.querySelector('#pc-link-portal-copy');
+    if (portalCopy) portalCopy.addEventListener('click', function () { var u = portalEl ? portalEl.getAttribute('data-url') : ''; if (u) copyText(u); });
+    var portalOpen = ov.querySelector('#pc-link-portal-open');
+    if (portalOpen) portalOpen.addEventListener('click', function () { var u = portalEl ? portalEl.getAttribute('data-url') : ''; if (u) location.href = u; });
+    updatePortal();
     try {
       var saved = JSON.parse(localStorage.getItem('orbita_pc_link') || 'null');
       if (saved && !(saved.account && !saved.code)) {
@@ -2720,6 +3120,7 @@ window.__orbitaWeb = !ORBITA_APP;
       }
       if (savedAcc) {
         accountEl.value = normalizeAccount(savedAcc);
+        updatePortal();
         if (accountEl.value) setTimeout(function () { if (document.getElementById('pc-link-ov')) resolveAccount(accountEl.value, true); }, 250);
       }
     } catch (e) {}
@@ -4214,8 +4615,322 @@ window.__orbitaWeb = !ORBITA_APP;
 
   window.changeProfile = function () { openAccDialog(); };
 
-  /* ---------- чаты всегда сохраняются в текущем аккаунте ---------- */
-  var nativeSaveData = window.saveData;
+/* ---------- Пульт управления ПК: экран (клики, клавиши, ввод), файлы, программы, окна, процессы, команды, буфер ---------- */
+(function initPcConsole() {
+  var ctl = $('pc-ctl');
+  if (!ctl) return;
+  var fsCur = '', fsItems = [], fsEditing = '';
+  var scrAutoTimer = null;
+  var appsCache = null;
+  function toast(t, err) { try { showToast(t, err); } catch (e) {} }
+  function pcall(path, body) { return pcCall(path, body); }
+
+  /* Вкладки */
+  ctl.querySelectorAll('.pc-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var name = tab.getAttribute('data-pctab');
+      ctl.querySelectorAll('.pc-tab').forEach(function (t) { t.classList.toggle('active', t === tab); });
+      ctl.querySelectorAll('.pc-pane').forEach(function (p) { p.classList.toggle('active', p.id === 'pc-pane-' + name); });
+      if (name === 'screen') refreshScreen();
+      if (name === 'files') { loadDrives(); if (!fsCur) loadDir('desktop'); else loadDir(fsCur); }
+      if (name === 'apps') { if (!appsCache) loadApps(); }
+    });
+  });
+
+  /* ===== Экран ===== */
+  var screenImg = $('pc-screen-img');
+  function refreshScreen() { if (screenImg) screenImg.src = '/api/pc/screen?t=' + Date.now(); }
+  window.__pcConsoleOnOpen = function () { refreshScreen(); };
+  function stopScrAuto() {
+    if (scrAutoTimer) { clearInterval(scrAutoTimer); scrAutoTimer = null; }
+    var b = $('pc-scr-auto'); if (b) { b.textContent = 'Авто: выкл'; b.classList.remove('primary'); }
+  }
+  function startScrAuto() {
+    stopScrAuto();
+    scrAutoTimer = setInterval(function () { if (!document.hidden) refreshScreen(); }, 2500);
+    var b = $('pc-scr-auto'); if (b) { b.textContent = 'Авто: вкл (2,5 с)'; b.classList.add('primary'); }
+    refreshScreen();
+  }
+  if (screenImg) {
+    screenImg.addEventListener('click', function (ev) {
+      if (!screenImg.naturalWidth || !screenImg.naturalHeight) return;
+      var r = screenImg.getBoundingClientRect();
+      var nx = Math.round((ev.clientX - r.left) / r.width * screenImg.naturalWidth);
+      var ny = Math.round((ev.clientY - r.top) / r.height * screenImg.naturalHeight);
+      nx = Math.max(0, Math.min(screenImg.naturalWidth - 1, nx));
+      ny = Math.max(0, Math.min(screenImg.naturalHeight - 1, ny));
+      var mode = ($('pc-scr-mode') && $('pc-scr-mode').value) || 'click';
+      pcall('mouse', { x: nx, y: ny, type: mode }).then(function () {
+        if (mode !== 'move') toast('На ПК: ' + mode + ' (' + nx + ', ' + ny + ')');
+        if (mode === 'click' || mode === 'double' || mode === 'right' || mode === 'scrollup' || mode === 'scrolldown') setTimeout(refreshScreen, 500);
+      }).catch(function (e) { toast('Действие не отправлено: ' + e.message, true); });
+    });
+  }
+  $('pc-scr-refresh').addEventListener('click', function () { refreshScreen(); });
+  $('pc-scr-auto').addEventListener('click', function () { if (scrAutoTimer) stopScrAuto(); else startScrAuto(); });
+
+  var KEYS = [['Enter', 'enter'], ['Esc', 'esc'], ['Tab', 'tab'], ['⌫', 'backspace'], ['Del', 'delete'], ['←', 'left'], ['↑', 'up'], ['↓', 'down'], ['→', 'right'], ['Win', 'win'], ['Alt+Tab', 'alt-tab'], ['Ctrl+C', 'ctrl-c'], ['Ctrl+V', 'ctrl-v'], ['Ctrl+Z', 'ctrl-z'], ['F5', 'f5'], ['F11', 'f11'], ['🔉', 'volumedown'], ['🔊', 'volumeup'], ['🔇', 'mute'], ['⏯', 'play']];
+  var keysBox = $('pc-keys');
+  KEYS.forEach(function (k) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pc-key'; b.textContent = k[0]; b.title = 'Отправить клавишу ' + k[0] + ' на ПК';
+    b.addEventListener('click', function () {
+      pcall('keys', { key: k[1] }).then(function () { toast('Клавиша ' + k[0] + ' отправлена на ПК'); setTimeout(refreshScreen, 350); }).catch(function (e) { toast('Клавиша не отправлена: ' + e.message, true); });
+    });
+    keysBox.appendChild(b);
+  });
+  $('pc-type-send').addEventListener('click', function () {
+    var inp = $('pc-type-text'); var txt = inp.value;
+    if (!txt) { toast('Введите текст для ввода на ПК', true); inp.focus(); return; }
+    pcall('type', { text: txt }).then(function () { toast('Текст напечатан на ПК'); inp.value = ''; setTimeout(refreshScreen, 600); }).catch(function (e) { toast('Не удалось напечатать: ' + e.message, true); });
+  });
+  $('pc-type-text').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('pc-type-send').click(); } });
+
+  /* ===== Файлы ===== */
+  var driveSel = $('pc-fs-drive');
+  function loadDrives() {
+    pcall('drives').then(function (r) {
+      var cur = driveSel.value;
+      var html = '<option value="">Диск…</option>';
+      (r.drives || []).forEach(function (d) {
+        var label = (d.name || '') + (d.label ? ' · ' + d.label : '') + (d.ready && d.total ? ' · ' + fmtSize(d.free) + ' свободно' : '');
+        html += '<option value="' + esc(d.name) + '">' + esc(label) + '</option>';
+      });
+      driveSel.innerHTML = html;
+      if (cur) driveSel.value = cur;
+    }).catch(function () {});
+  }
+  driveSel.addEventListener('change', function () { if (driveSel.value) loadDir(driveSel.value); });
+  function loadDir(path) {
+    var id = logActivity('pc', 'Файлы ПК: ' + path, 'Читаю папку…', 'run');
+    return pcall('list?path=' + encodeURIComponent(path)).then(function (r) {
+      fsCur = r.dir || path; fsItems = r.items || [];
+      updateActivity(id, { state: 'done', detail: fsCur + ' · объектов: ' + fsItems.length });
+      $('pc-fs-path').textContent = fsCur;
+      renderFs();
+    }).catch(function (e) { updateActivity(id, { state: 'error', detail: e.message }); toast('Папка не открыта: ' + e.message, true); });
+  }
+  function parentOf(p) {
+    var s = String(p || '').replace(/[\\/]+$/, '');
+    if (/^[a-zA-Z]:$/.test(s)) return '';
+    var i = Math.max(s.lastIndexOf('\\'), s.lastIndexOf('/'));
+    if (i < 0) return '';
+    var par = s.slice(0, i);
+    if (/^[a-zA-Z]:$/.test(par)) return par + '\\';
+    return par || '';
+  }
+  function renderFs() {
+    var box = $('pc-fs-list'); box.innerHTML = '';
+    if (!fsItems.length) { box.innerHTML = '<div class="pc-empty">Папка пуста</div>'; return; }
+    fsItems.slice(0, 150).forEach(function (it) {
+      var row = document.createElement('div'); row.className = 'pc-fs-row';
+      var nm = document.createElement('button'); nm.type = 'button'; nm.className = 'pc-fs-name2';
+      nm.textContent = (it.isDir ? '📁 ' : '📄 ') + it.name; nm.title = it.path;
+      nm.addEventListener('click', function () {
+        if (it.isDir) loadDir(it.path);
+        else if (/\.(txt|md|csv|json|js|ts|jsx|tsx|html|css|py|sql|log|xml|yml|yaml|ini|bat|ps1)$/i.test(it.name)) openEditor(it.path, it.name);
+        else if (it.size < 300000) openEditor(it.path, it.name);
+        else toast('Файл большой или двоичный — нажмите «Открыть на ПК» или «Скачать»');
+      });
+      var sz = document.createElement('span'); sz.className = 'pc-fs-size'; sz.textContent = it.isDir ? 'папка' : fmtSize(it.size);
+      row.appendChild(nm); row.appendChild(sz);
+      function addBtn(label, title, fn, cls) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'pc-btn-sm' + (cls ? ' ' + cls : ''); b.textContent = label; b.title = title || label;
+        b.addEventListener('click', fn); row.appendChild(b);
+      }
+      if (!it.isDir) {
+        addBtn('📥', 'Скачать на телефон', function () { downloadFs(it); });
+        addBtn('✏', 'Редактировать текст', function () { openEditor(it.path, it.name); });
+      }
+      addBtn('↻', 'Открыть на ПК', function () { pcall('open', { path: it.path }).then(function (r) { toast(r.message || 'Открыто на ПК'); }).catch(function (e) { toast(e.message, true); }); });
+      addBtn('✎', 'Переименовать', function () { renameFs(it); });
+      addBtn('🗑', 'Удалить в корзину', function () { deleteFs(it); }, 'danger');
+      box.appendChild(row);
+    });
+  }
+  $('pc-fs-up').addEventListener('click', function () { var p = parentOf(fsCur); if (p) loadDir(p); else toast('Выше папки нет'); });
+  $('pc-fs-refresh').addEventListener('click', function () { if (fsCur) loadDir(fsCur); });
+  ctl.querySelectorAll('[data-fsgo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var kind = b.getAttribute('data-fsgo');
+      pcall('health').then(function (h) {
+        var map = { desktop: h.desktop, documents: h.documents, downloads: h.downloads, home: h.home };
+        if (map[kind]) loadDir(map[kind]); else toast('Папка не найдена', true);
+      }).catch(function (e) { toast(e.message, true); });
+    });
+  });
+  function fsJoin(dir, name) { return String(dir || '').replace(/[\\/]+$/, '') + '\\' + name; }
+  $('pc-fs-mkdir').addEventListener('click', function () {
+    var inp = $('pc-fs-newname'); var name = (inp.value || '').trim();
+    if (!fsCur) { toast('Сначала выберите папку', true); return; }
+    if (!name) { toast('Введите имя папки', true); inp.focus(); return; }
+    pcall('mkdir', { path: fsJoin(fsCur, name) }).then(function () { toast('Папка создана на ПК'); inp.value = ''; loadDir(fsCur); }).catch(function (e) { toast(e.message, true); });
+  });
+  $('pc-fs-newfile').addEventListener('click', function () {
+    var inp = $('pc-fs-newname'); var name = (inp.value || '').trim();
+    if (!fsCur) { toast('Сначала выберите папку', true); return; }
+    if (!name) { toast('Введите имя файла', true); inp.focus(); return; }
+    var full = fsJoin(fsCur, name);
+    pcall('write', { path: full, content: '' }).then(function () { toast('Файл создан на ПК'); inp.value = ''; loadDir(fsCur).then(function () { openEditor(full, name); }); }).catch(function (e) { toast(e.message, true); });
+  });
+  function openEditor(path, name) {
+    var id = logActivity('file', 'Читаю файл на ПК: ' + name, path, 'run');
+    pcall('read', { path: path }).then(function (r) {
+      updateActivity(id, { state: 'done', detail: r.content.length + ' символов' });
+      fsEditing = path;
+      $('pc-fs-editor-title').textContent = 'Редактор: ' + name;
+      $('pc-fs-editor').value = r.content;
+      $('pc-fs-editor-wrap').hidden = false;
+      try { $('pc-fs-editor-wrap').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    }).catch(function (e) { updateActivity(id, { state: 'error', detail: e.message }); toast('Не удалось открыть файл: ' + e.message, true); });
+  }
+  $('pc-fs-save').addEventListener('click', function () {
+    if (!fsEditing) return;
+    var content = $('pc-fs-editor').value;
+    pcall('write', { path: fsEditing, content: content }).then(function () { toast('Сохранено на ПК: ' + fsEditing); fsEditing = ''; $('pc-fs-editor-wrap').hidden = true; if (fsCur) loadDir(fsCur); }).catch(function (e) { toast('Не сохранено: ' + e.message, true); });
+  });
+  $('pc-fs-cancel').addEventListener('click', function () { $('pc-fs-editor-wrap').hidden = true; fsEditing = ''; });
+  function downloadFs(it) {
+    var id = logActivity('file', 'Скачиваю с ПК: ' + it.name, it.path, 'run');
+    fetch('/api/pc/download?path=' + encodeURIComponent(it.path), { headers: { 'X-Orbita-PC': '1' } }).then(function (r) {
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.error || ('Ошибка ' + r.status)); });
+      return r.blob();
+    }).then(function (blob) {
+      var u = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = u; a.download = it.name; document.body.appendChild(a); a.click();
+      setTimeout(function () { try { a.remove(); URL.revokeObjectURL(u); } catch (e) {} }, 1500);
+      updateActivity(id, { state: 'done', detail: 'Скачано: ' + fmtSize(blob.size) });
+      toast('Файл скачан на телефон: ' + it.name);
+    }).catch(function (e) { updateActivity(id, { state: 'error', detail: e.message }); toast('Не скачано: ' + e.message, true); });
+  }
+  function askPcText(title, detail, value, placeholder) {
+    return new Promise(function (resolve) {
+      var ov = document.createElement('div'); ov.className = 'acc-overlay open';
+      ov.innerHTML = '<div class="acc-card" role="dialog" aria-modal="true">' +
+        '<div class="acc-eyebrow">ПК-агент</div><div class="acc-title" style="font-size:18px"></div>' +
+        '<div class="acc-box"><b>Что будет сделано</b><span class="pc-dlg-detail" style="white-space:pre-wrap"></span></div>' +
+        '<div class="acc-field"><span class="pc-dlg-label">Значение</span><input type="text" class="pc-dlg-input" autocomplete="off" spellcheck="false"></div>' +
+        '<div class="acc-row" style="margin-top:12px;justify-content:flex-start"><button class="acc-btn primary" type="button" data-dlg-ok>Применить</button><button class="acc-btn" type="button" data-dlg-cancel>Отменить</button></div></div>';
+      ov.querySelector('.acc-title').textContent = title;
+      ov.querySelector('.pc-dlg-detail').textContent = detail || '';
+      if (placeholder) ov.querySelector('.pc-dlg-label').textContent = placeholder;
+      var inp = ov.querySelector('.pc-dlg-input'); inp.value = value || '';
+      function done(v) { try { ov.remove(); } catch (e) {} resolve(v); }
+      ov.querySelector('[data-dlg-ok]').addEventListener('click', function () { var v = inp.value.trim(); if (!v) { toast('Введите значение', true); return; } done(v); });
+      ov.querySelector('[data-dlg-cancel]').addEventListener('click', function () { done(null); });
+      ov.addEventListener('click', function (e) { if (e.target === ov) done(null); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ov.querySelector('[data-dlg-ok]').click(); } });
+      document.body.appendChild(ov);
+      setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
+    });
+  }
+  function renameFs(it) {
+    askPcText('Переименовать ' + (it.isDir ? 'папку' : 'файл'), 'Новое имя для «' + it.name + '». Объект останется в той же папке.', it.name, 'Новое имя').then(function (name) {
+      if (!name) return;
+      var id = logActivity('file', 'Переименовать: ' + it.name, it.path, 'run');
+      pcall('rename', { path: it.path, name: name }).then(function (r) { updateActivity(id, { state: 'done', detail: r.path || 'Готово' }); toast('Переименовано на ПК'); if (fsCur) loadDir(fsCur); }).catch(function (e) { updateActivity(id, { state: 'error', detail: e.message }); toast(e.message, true); });
+    });
+  }
+  function deleteFs(it) {
+    askPcConfirm('Удалить в корзину', (it.isDir ? 'Папка' : 'Файл') + ' «' + it.name + '» будет перемещён(а) в корзину на ПК — можно восстановить.').then(function (ans) {
+      if (ans === 'cancel') return;
+      var id = logActivity('delete', 'Удаляю на ПК: ' + it.name, it.path, 'run');
+      pcall('delete', { path: it.path }).then(function () { updateActivity(id, { state: 'done', detail: 'В корзине' }); toast('Перемещено в корзину на ПК'); if (fsCur) loadDir(fsCur); }).catch(function (e) { updateActivity(id, { state: 'error', detail: e.message }); toast(e.message, true); });
+    });
+  }
+
+  /* ===== Программы, окна, процессы ===== */
+  function loadApps() {
+    var box = $('pc-apps-list'); box.innerHTML = '<div class="pc-empty">Загружаю программы с ПК…</div>';
+    pcall('apps').then(function (r) { appsCache = r.items || []; renderApps(); }).catch(function (e) { box.innerHTML = '<div class="pc-empty">Не удалось: ' + esc(e.message) + '</div>'; });
+  }
+  function renderApps() {
+    var box = $('pc-apps-list'); box.innerHTML = '';
+    var q = (($('pc-apps-q') && $('pc-apps-q').value) || '').trim().toLowerCase();
+    var items = (appsCache || []).filter(function (a) { return !q || String(a.name || '').toLowerCase().indexOf(q) >= 0 || String(a.group || '').toLowerCase().indexOf(q) >= 0; });
+    if (!items.length) { box.innerHTML = '<div class="pc-empty">Ничего не найдено</div>'; return; }
+    items.slice(0, 80).forEach(function (a) {
+      var row = document.createElement('div'); row.className = 'pc-list-row';
+      var t = document.createElement('span'); t.className = 'pc-list-t'; t.textContent = '🚀 ' + a.name + (a.group ? ' · ' + a.group : ''); t.title = (a.group ? a.group + ' · ' : '') + (a.path || a.target || a.name);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pc-btn-sm primary'; b.textContent = 'Запустить';
+      b.addEventListener('click', function () {
+        var id = logActivity('open', 'Запуск на ПК: ' + a.name, a.path || a.target, 'run');
+        var req = a.path ? pcall('open', { path: a.path }) : pcall('open', { target: a.target });
+        req.then(function (r) { updateActivity(id, { state: 'done', detail: (r && r.message) || 'Запущено' }); toast('Запускаю на ПК: ' + a.name); setTimeout(loadWindows, 1500); }).catch(function (e) { updateActivity(id, { state: 'error', detail: e.message }); toast(e.message, true); });
+      });
+      row.appendChild(t); row.appendChild(b); box.appendChild(row);
+    });
+  }
+  $('pc-apps-q').addEventListener('input', renderApps);
+  $('pc-apps-refresh').addEventListener('click', loadApps);
+  function loadWindows() {
+    var box = $('pc-wins-list'); box.innerHTML = '<div class="pc-empty">Смотрю окна…</div>';
+    pcall('windows').then(function (r) {
+      var items = r.items || []; box.innerHTML = '';
+      if (!items.length) { box.innerHTML = '<div class="pc-empty">Открытых окон нет</div>'; return; }
+      items.forEach(function (w) {
+        var row = document.createElement('div'); row.className = 'pc-list-row';
+        var t = document.createElement('span'); t.className = 'pc-list-t'; t.textContent = '🪟 ' + w.title; t.title = w.title + ' (' + w.name + ')';
+        var bf = document.createElement('button'); bf.type = 'button'; bf.className = 'pc-btn-sm'; bf.textContent = 'Активно'; bf.title = 'Переключиться на окно';
+        bf.addEventListener('click', function () { pcall('window_focus', { pid: w.pid }).then(function () { toast('Окно активировано на ПК'); setTimeout(refreshScreen, 400); }).catch(function (e) { toast(e.message, true); }); });
+        var bc = document.createElement('button'); bc.type = 'button'; bc.className = 'pc-btn-sm danger'; bc.textContent = '✕'; bc.title = 'Закрыть окно';
+        bc.addEventListener('click', function () { pcall('window_close', { pid: w.pid }).then(function () { toast('Закрываю окно на ПК'); setTimeout(loadWindows, 900); }).catch(function (e) { toast(e.message, true); }); });
+        row.appendChild(t); row.appendChild(bf); row.appendChild(bc); box.appendChild(row);
+      });
+    }).catch(function (e) { box.innerHTML = '<div class="pc-empty">Не удалось: ' + esc(e.message) + '</div>'; });
+  }
+  $('pc-wins-refresh').addEventListener('click', loadWindows);
+  function loadProcs() {
+    var box = $('pc-procs-list'); box.innerHTML = '<div class="pc-empty">Загружаю процессы…</div>';
+    pcall('processes').then(function (r) {
+      var items = (r.items || []).slice(0, 30); box.innerHTML = '';
+      items.forEach(function (p) {
+        var row = document.createElement('div'); row.className = 'pc-list-row';
+        var t = document.createElement('span'); t.className = 'pc-list-t'; t.textContent = p.name + ' · PID ' + p.pid; t.title = p.name;
+        var m = document.createElement('span'); m.className = 'pc-fs-size'; m.textContent = fmtSize(p.mem);
+        var bk = document.createElement('button'); bk.type = 'button'; bk.className = 'pc-btn-sm danger'; bk.textContent = 'Завершить';
+        bk.addEventListener('click', function () {
+          askPcConfirm('Завершить процесс ' + p.name, 'Процесс ' + p.name + ' (PID ' + p.pid + ') будет принудительно завершён. Несохранённые данные программы могут потеряться.').then(function (ans) {
+            if (ans === 'cancel') return;
+            pcall('kill', { pid: p.pid }).then(function () { toast('Процесс завершён'); setTimeout(loadProcs, 800); }).catch(function (e) { toast(e.message, true); });
+          });
+        });
+        row.appendChild(t); row.appendChild(m); row.appendChild(bk); box.appendChild(row);
+      });
+    }).catch(function (e) { box.innerHTML = '<div class="pc-empty">Не удалось: ' + esc(e.message) + '</div>'; });
+  }
+  $('pc-procs-refresh').addEventListener('click', loadProcs);
+
+  /* ===== Команды ===== */
+  function runCmd(cmd) {
+    cmd = String(cmd || '').trim();
+    if (!cmd) { toast('Введите команду', true); return; }
+    var out = $('pc-cmd-out'); out.hidden = false; out.textContent = 'Выполняю на ПК: ' + cmd + '…';
+    var id = logActivity('shell', 'Команда на ПК', cmd, 'run');
+    pcall('shell', { command: cmd, shell: 'powershell', timeout: 90 }).then(function (r) {
+      var res = '';
+      if (r.stdout) res += r.stdout;
+      if (r.stderr) res += (res ? '\n' : '') + 'Ошибки:\n' + r.stderr;
+      if (r.timedOut) res += '\n⏱ Превышено время ожидания (90 с)';
+      res += '\n\nКод выхода: ' + r.exitCode;
+      out.textContent = res.trim() || '(команда выполнена, вывода нет)';
+      updateActivity(id, { state: r.ok ? 'done' : 'error', detail: 'Код выхода: ' + r.exitCode + (r.stdout ? ' · ' + r.stdout.slice(0, 160) : '') });
+    }).catch(function (e) { out.textContent = 'Ошибка: ' + e.message; updateActivity(id, { state: 'error', detail: e.message }); toast(e.message, true); });
+  }
+  $('pc-cmd-run').addEventListener('click', function () { runCmd($('pc-cmd-input').value); });
+  ctl.querySelectorAll('[data-cmd]').forEach(function (b) { b.addEventListener('click', function () { $('pc-cmd-input').value = b.getAttribute('data-cmd'); runCmd(b.getAttribute('data-cmd')); }); });
+  $('pc-cmd-input').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCmd($('pc-cmd-input').value); } });
+
+  /* ===== Буфер обмена ===== */
+  $('pc-clip-get').addEventListener('click', function () {
+    pcall('clipboard').then(function (r) { $('pc-clip-text').value = r.text || ''; toast('Буфер обмена получен с ПК'); }).catch(function (e) { toast(e.message, true); });
+  });
+  $('pc-clip-set').addEventListener('click', function () {
+    pcall('clipboard', { text: $('pc-clip-text').value }).then(function (r) { toast((r && r.message) || 'Отправлено в буфер обмена ПК'); }).catch(function (e) { toast(e.message, true); });
+  });
+})();
+
+/* ---------- чаты всегда сохраняются в текущем аккаунте ---------- */
+var nativeSaveData = window.saveData;
   window.saveData = function () {
     var r = nativeSaveData.apply(this, arguments);
     try {

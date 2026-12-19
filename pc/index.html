@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Orbita AI — подключение к ПК</title>
+<meta name="description" content="Постоянная ссылка для подключения телефона к приложению Orbita AI на вашем компьютере.">
+<meta name="theme-color" content="#0f1319">
+<link rel="icon" href="../icons/favicon-64.png">
+<style>
+:root{--bg:#0f1319;--panel:#181d26;--panel2:#12161d;--border:#262b35;--text:#eceef2;--muted:#9aa3b2;--primary:#ed9760;--ok:#7fd09b;--err:#f5a6a6}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(900px 520px at 12% -10%,#ed976026,transparent 60%),radial-gradient(700px 480px at 100% 0,#6d8dff14,transparent 55%),var(--bg);color:var(--text);font-family:Manrope,'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;display:flex;align-items:flex-start;justify-content:center;padding:28px 14px 44px;-webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:460px;background:linear-gradient(180deg,#1a2029,#151a22);border:1px solid var(--border);border-radius:22px;padding:24px 20px 18px;box-shadow:0 24px 60px #0009}
+.orb{width:56px;height:56px;border-radius:18px;margin-bottom:14px;position:relative;background:radial-gradient(circle at 32% 30%,#ffd3a8,#ed9760 46%,#b85b2a 100%);box-shadow:0 8px 24px #ed976055}
+.orb:after{content:'';position:absolute;inset:-9px -16px;border-radius:50%;border:2px solid #ed976066;transform:rotate(-22deg);border-left-color:transparent;border-right-color:transparent}
+.eyebrow{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--primary);font-weight:800}
+h1{font-size:24px;line-height:1.2;letter-spacing:-.5px;margin:6px 0 8px;font-weight:800}
+.sub{font-size:13.5px;line-height:1.62;color:var(--muted);margin:0 0 18px}
+.fld{display:block;margin:0 0 12px}
+.fld span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.row{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--border);border-radius:11px;padding:11px 13px;color:var(--text);font:inherit;font-size:14px;outline:none}
+input[type=text]:focus{border-color:#ed976088}
+button{font:inherit;font-weight:700;cursor:pointer;border-radius:11px;border:1px solid #ed976066;background:#ed976018;color:var(--primary);padding:11px 16px;font-size:13.5px;transition:background .2s}
+button:hover{background:#ed97602b}button:disabled{opacity:.55;cursor:wait}
+.status{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px 13px;font-size:13px;line-height:1.5;color:var(--muted);margin-top:4px}
+.status.ok{border-color:#7fd09b55;color:#c9efd6;background:#7fd09b10}
+.status.err{border-color:#f5a6a655;color:#f7cfcf;background:#f5a6a610}
+.spinner{width:16px;height:16px;flex-shrink:0;border-radius:50%;border:2px solid #ed976033;border-top-color:var(--primary);animation:spin .9s linear infinite}
+.status.ok .spinner{border:none;animation:none;width:auto;height:auto}
+.status.ok .spinner:after{content:'✓';color:var(--ok);font-weight:800}
+.status.err .spinner{border:none;animation:none;width:auto;height:auto}
+.status.err .spinner:after{content:'!';color:var(--err);font-weight:800}
+@keyframes spin{to{transform:rotate(360deg)}}
+.result{margin-top:12px;border:1px solid var(--border);border-radius:13px;padding:13px 14px;background:var(--panel)}
+.pc-name{font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pc-name small{font-size:11.5px;color:var(--ok);font-weight:700;white-space:nowrap}
+.pc-meta{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.55;overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1;min-width:140px}
+.actions .ghost{background:var(--panel2);border-color:var(--border);color:var(--muted)}
+.help{margin-top:12px;font-size:12.5px;color:var(--muted);line-height:1.6;border-top:1px solid var(--border);padding-top:12px}
+.help b{color:var(--text)}
+.help ol{margin:6px 0 0;padding-left:18px}
+.help li{margin:3px 0}
+.foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:12px}
+.foot a{color:var(--muted);text-decoration:none}
+.foot a:hover{color:var(--primary)}
+.count{font-size:12px;color:var(--muted);margin-top:8px;text-align:center;min-height:16px}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="orb" aria-hidden="true"></div>
+  <div class="eyebrow">С телефона на ПК</div>
+  <h1>Подключение к компьютеру</h1>
+  <p class="sub">Это постоянная ссылка: сохраните её в закладках телефона или отправьте себе. Страница сама находит ваш компьютер и открывает его, даже если внутренний адрес ПК изменился после перезапуска.</p>
+  <label class="fld" for="acc"><span>Аккаунт Orbita (как на ПК, без @)</span>
+    <div class="row">
+      <input id="acc" type="text" placeholder="rooma" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button id="check" type="button">Проверить</button>
+    </div>
+  </label>
+  <div id="status" class="status wait"><span class="spinner"></span><span id="status-text">Ищу ваш ПК…</span></div>
+  <div id="result" class="result" hidden></div>
+  <div id="help" class="help" hidden>
+    <b>Почему ПК может быть не в сети:</b>
+    <ol>
+      <li>Компьютер выключен или спит — включите его.</li>
+      <li>На ПК не запущено приложение Orbita AI (ярлык «Орбита AI»).</li>
+      <li>В приложении откройте «⚡ ПК-агент» → «С телефона на этот ПК»: «Интернет-доступ» должен быть включён.</li>
+      <li>Аккаунт в поле выше должен совпадать с тем, что показан на ПК (например, rooma).</li>
+    </ol>
+    Когда ПК появится в сети, страница откроет его автоматически.
+  </div>
+  <div class="count" id="count"></div>
+  <div class="foot"><a href="../app/">Приложение Orbita AI</a><span>·</span><a href="../">Сайт Orbita AI</a></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var accEl = document.getElementById('acc');
+  var checkBtn = document.getElementById('check');
+  var statusEl = document.getElementById('status');
+  var statusText = document.getElementById('status-text');
+  var resultEl = document.getElementById('result');
+  var helpEl = document.getElementById('help');
+  var countEl = document.getElementById('count');
+  var pollTimer = null, redirectTimer = null, countTimer = null;
+  var busy = false, autoRedirect = true, lastAccount = '';
+  var WAIT_MS = 3000;
+
+  function normAcc(s) { return String(s || '').trim().replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '').slice(0, 26); }
+  function qp(name) { try { return new URLSearchParams(location.search).get(name) || ''; } catch (e) { return ''; } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function setStatus(kind, text) { statusEl.className = 'status ' + kind; statusText.textContent = text; }
+  function fmtAge(sec) {
+    if (sec == null) return '';
+    if (sec < 5) return 'только что';
+    if (sec < 60) return sec + ' с назад';
+    if (sec < 3600) return Math.round(sec / 60) + ' мин назад';
+    return Math.round(sec / 3600) + ' ч назад';
+  }
+  function decodeHex(hex) {
+    var bytes = new Uint8Array(hex.length / 2);
+    for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+  function parseMarker(html, account) {
+    var m = /ORBITA_PC_BEGIN\s*([0-9a-fA-F]+)\s*ORBITA_PC_END/.exec(html);
+    if (!m) return { ok: true, online: false, notFound: true, account: account };
+    var rec = JSON.parse(decodeHex(m[1]));
+    var ts = Number(rec.ts) || 0;
+    var ageMs = Date.now() - ts;
+    var url = String(rec.url || '');
+    var enabled = rec.enabled === true;
+    var online = enabled && !!url && ts > 0 && ageMs > -600000 && ageMs < 12 * 60 * 1000;
+    return {
+      ok: true, online: online, account: account,
+      record: { pc: String(rec.pc || ''), url: url, enabled: enabled, ts: ts, ageSec: Math.floor(ageMs / 1000) }
+    };
+  }
+  function fetchMarker(account) {
+    var urls = ['https://rentry.co/orbita-ai-pc-' + account, 'https://rentry.org/orbita-ai-pc-' + account];
+    var i = 0;
+    function next() {
+      if (i >= urls.length) return Promise.reject(new Error('Нет связи с облаком'));
+      var u = urls[i++];
+      return fetch(u, { cache: 'no-store', headers: { 'Accept': 'text/html' } }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }).then(function (html) {
+        return parseMarker(html, account);
+      }).catch(function () { return next(); });
+    }
+    return next();
+  }
+  function clearTimers() {
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    if (redirectTimer) { clearTimeout(redirectTimer); redirectTimer = null; }
+    if (countTimer) { clearInterval(countTimer); countTimer = null; }
+    countEl.textContent = '';
+  }
+  function safeUrl(u) { return /^https?:\/\/[^\s]+$/i.test(u) && !/javascript:/i.test(u); }
+  function go(url) { try { location.replace(url); } catch (e) { location.href = url; } }
+
+  function renderOnline(account, rec) {
+    clearTimers();
+    setStatus('ok', 'Компьютер в сети — открываю приложение…');
+    resultEl.hidden = false;
+    helpEl.hidden = true;
+    resultEl.innerHTML = '<div class="pc-name"><span>' + esc(rec.pc || 'Ваш компьютер') + '</span><small>в сети</small></div>' +
+      '<div class="pc-meta">Обновлён ' + esc(fmtAge(rec.ageSec)) + ' · адрес: ' + esc(String(rec.url).replace(/\?.*$/, '').replace(/^https?:\/\//, '')) + '</div>' +
+      '<div class="actions"><button type="button" id="go-now">Открыть ПК сейчас</button><button type="button" class="ghost" id="go-stay">Остаться на странице</button></div>';
+    document.getElementById('go-now').addEventListener('click', function () { if (safeUrl(rec.url)) go(rec.url); });
+    document.getElementById('go-stay').addEventListener('click', function () {
+      autoRedirect = false;
+      clearTimers();
+      setStatus('ok', 'Компьютер в сети. Нажмите «Открыть ПК сейчас», когда будете готовы.');
+    });
+    if (!autoRedirect || !safeUrl(rec.url)) return;
+    var left = 2;
+    countEl.textContent = 'Открою автоматически через ' + left + ' с…';
+    countTimer = setInterval(function () {
+      left--;
+      if (left > 0) countEl.textContent = 'Открою автоматически через ' + left + ' с…';
+    }, 1000);
+    redirectTimer = setTimeout(function () { go(rec.url); }, 2000);
+  }
+  function renderOffline(account, data) {
+    clearTimers();
+    resultEl.hidden = false;
+    helpEl.hidden = false;
+    var rec = data && data.record;
+    if (data && data.notFound) {
+      setStatus('wait', 'ПК для аккаунта @' + account + ' ещё не публиковал адрес. Проверяю снова…');
+      resultEl.innerHTML = '<div class="pc-meta">На компьютере откройте приложение Orbita AI → «⚡ ПК-агент» → «С телефона на этот ПК» и проверьте аккаунт: он должен быть <b>' + esc(account) + '</b>.</div>';
+    } else if (rec && rec.enabled === false) {
+      setStatus('err', 'ПК для @' + account + ' сейчас отключил интернет-доступ.');
+    } else if (rec) {
+      setStatus('err', 'ПК не выходил на связь ' + esc(fmtAge(Math.abs(rec.ageSec))) + ' — похоже, он выключен или приложение закрыто.');
+      resultEl.innerHTML = '<div class="pc-name"><span>' + esc(rec.pc || 'Ваш компьютер') + '</span><small style="color:var(--muted)">не в сети</small></div>' +
+        '<div class="pc-meta">Последний адрес: ' + esc(String(rec.url).replace(/\?.*$/, '').replace(/^https?:\/\//, '')) + '</div>';
+    } else {
+      setStatus('err', 'Не удалось проверить облако. Проверю ещё раз…');
+    }
+    schedulePoll(account, WAIT_MS);
+  }
+  function schedulePoll(account, ms) {
+    if (pollTimer) clearTimeout(pollTimer);
+    var left = Math.round(ms / 1000);
+    countEl.textContent = 'Проверю снова через ' + left + ' с…';
+    var ci = setInterval(function () {
+      left--;
+      if (left <= 0) { clearInterval(ci); countEl.textContent = 'Проверяю…'; }
+      else countEl.textContent = 'Проверю снова через ' + left + ' с…';
+    }, 1000);
+    pollTimer = setTimeout(function () { clearInterval(ci); pollTimer = null; check(true); }, ms);
+  }
+  function check(silent) {
+    var account = normAcc(accEl.value);
+    if (!account) { setStatus('err', 'Введите аккаунт Orbita — он показан на компьютере в панели «⚡ ПК-агент», например rooma.'); return; }
+    accEl.value = account;
+    try { localStorage.setItem('orbita_link_account', account); } catch (e) {}
+    if (account !== lastAccount) {
+      autoRedirect = qp('auto') !== '0';
+      lastAccount = account;
+      try { history.replaceState(null, '', location.pathname + '?account=' + encodeURIComponent(account)); } catch (e) {}
+    }
+    if (busy) return;
+    busy = true;
+    checkBtn.disabled = true;
+    if (!silent) { clearTimers(); setStatus('wait', 'Ищу ваш ПК в облаке…'); }
+    fetchMarker(account).then(function (data) {
+      busy = false; checkBtn.disabled = false;
+      if (normAcc(accEl.value) !== account) return;
+      if (data.online && data.record && safeUrl(data.record.url)) renderOnline(account, data.record);
+      else renderOffline(account, data);
+    }).catch(function () {
+      busy = false; checkBtn.disabled = false;
+      if (normAcc(accEl.value) !== account) return;
+      renderOffline(account, { ok: false });
+    });
+  }
+
+  var initial = normAcc(qp('account')) || normAcc(localStorage.getItem('orbita_link_account')) || 'rooma';
+  accEl.value = initial;
+  autoRedirect = qp('auto') !== '0';
+  checkBtn.addEventListener('click', function () { autoRedirect = true; check(false); });
+  accEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); autoRedirect = true; check(false); } });
+  accEl.addEventListener('change', function () { autoRedirect = true; check(false); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !redirectTimer && !busy) check(true); });
+  check(false);
+})();
+</script>
+</body>
+</html>
