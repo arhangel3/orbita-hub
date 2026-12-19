@@ -654,7 +654,7 @@ function stopGeneration() {
 }
 
 async function fetchAI(messages, thinking, onText) {
-  if (typeof ORBITA_APP !== 'undefined' && !ORBITA_APP && !(typeof NATIVE_APP !== 'undefined' && NATIVE_APP)) return fetchAIWeb(messages, thinking, onText);
+  if (window.__orbitaWeb === true) return fetchAIWeb(messages, thinking, onText);
   const controller = activeController;
   const timer = setTimeout(() => controller.abort(), 900000);
   let reader;
@@ -947,6 +947,7 @@ toggleSidebar(false);
   var $ = function (id) { return document.getElementById(id); };
   /* Приложение (лончер) определяется по локальному адресу или частной сети (телефон по Wi‑Fi подключается к ПК). */
   var ORBITA_APP = location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost' || /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname));
+window.__orbitaWeb = !ORBITA_APP;
   /* Мобильное приложение (Flutter): локальный сервер сообщает о себе /api/app/info (platform=android, pc=false). */
   var NATIVE_APP = false;
   var HAS_PC = ORBITA_APP;
