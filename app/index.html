@@ -1563,6 +1563,9 @@ window.__orbitaWeb = !ORBITA_APP;
       var netStatus = (r && r.internetStatus) || '';
       var netError = (r && r.internetError) || '';
       var codeNow = (r && r.code) || '';
+      var enabledNow = !(r && r.internetEnabled === false);
+      var accountNow = (r && r.account) || '';
+      var cloudStatusNow = (r && r.cloudStatus) || '';
       var html = '';
       if (urls.length) {
         urls.forEach(function (u, i) { html += '<div class="pc-remote-url"' + (i > 0 ? ' style="margin-top:4px"' : '') + '>' + esc(u) + '</div>'; });
@@ -1571,7 +1574,9 @@ window.__orbitaWeb = !ORBITA_APP;
         html += '<div class="pc-empty">Адрес в Wi‑Fi определить не удалось — проверьте подключение к сети.</div>';
       }
       html += '<div class="pc-section-title" style="margin-top:14px">С любого Wi‑Fi (через интернет)</div>';
-      if (netUrl) {
+      if (!enabledNow) {
+        html += '<div class="pc-empty">⛔ Интернет-доступ выключен. Телефон сможет подключиться только по Wi‑Fi. Включите кнопкой ниже — появится адрес для подключения с мобильного интернета.</div>';
+      } else if (netUrl) {
         html += '<div class="pc-remote-url">' + esc(netUrl) + '</div>';
         html += '<div class="pc-remote-note">Работает за километры: телефон может быть на мобильном интернете или другом Wi‑Fi. Откройте ссылку на телефоне или вставьте её в приложении Orbita AI в поле «🖥 К ПК». Ссылка живёт, пока открыто приложение на ПК.</div>';
       } else if (netStatus === 'downloading') {
@@ -1583,11 +1588,27 @@ window.__orbitaWeb = !ORBITA_APP;
       } else {
         html += '<div class="pc-empty">Интернет-адрес появится через несколько секунд…</div>';
       }
+      if (accountNow) {
+        var csText = '';
+        if (!enabledNow) csText = 'доступ выключен — ПК не виден телефону через интернет';
+        else if (cloudStatusNow === 'published') csText = 'адрес опубликован для вашего телефона';
+        else if (cloudStatusNow === 'offline') csText = 'ПК отмечен как выключенный';
+        else if (cloudStatusNow.indexOf('error') === 0) csText = 'ошибка облака: ' + cloudStatusNow.slice(6);
+        else csText = 'публикую адрес…';
+        html += '<div class="pc-remote-note" style="margin-top:10px">Привязан к аккаунту <b style="color:var(--primary)">@' + esc(accountNow) + '</b> · маячок: ' + esc(csText) + '.<br>На телефоне: «🖥 К ПК» → «Найти мой ПК по аккаунту» — телефон сам получит свежий адрес, даже если он изменился после перезапуска ПК.</div>';
+      }
       if (codeNow) {
         html += '<div class="pc-remote-note" style="margin-top:10px">Код привязки: <b style="color:var(--primary);font-size:15px;letter-spacing:2px">' + esc(String(codeNow).split('').join(' ')) + '</b> — это цифры после <b>pair=</b> в конце ссылки. <button class="pc-file-btn" type="button" id="pc-remote-speak">🔊 Озвучить код</button></div>';
       }
       html += '<div class="pc-remote-row"><button class="pc-file-btn" type="button" id="pc-remote-copy">📋 Скопировать Wi‑Fi адрес</button>' +
         (netUrl ? '<button class="pc-file-btn" type="button" id="pc-remote-copy-net">🌐 Скопировать интернет-адрес</button>' : '') + '</div>';
+      html += '<div class="pc-remote-row"><button class="pc-file-btn" type="button" id="pc-remote-toggle">' + (enabledNow ? '🔌 Выключить интернет-доступ' : '🟢 Включить интернет-доступ') + '</button></div>';
+      html += '<div class="pc-section-title" style="margin-top:14px">Питание компьютера</div>' +
+        '<div class="pc-remote-row">' +
+        '<button class="pc-file-btn" type="button" id="pc-power-shutdown">⏻ Выключить ПК</button>' +
+        '<button class="pc-file-btn" type="button" id="pc-power-restart">🔄 Перезагрузить</button>' +
+        '<button class="pc-file-btn" type="button" id="pc-power-sleep">🌙 Спящий режим</button>' +
+        '</div><div class="pc-remote-note">Работает и с телефона через подключение к ПК — кнопки появятся в панели «⚡ ПК-агент» на странице компьютера.</div>';
       box.innerHTML = html;
       var cp = $('pc-remote-copy');
       if (cp) cp.addEventListener('click', function () { copyRemote(urls[0]); });
@@ -1595,7 +1616,31 @@ window.__orbitaWeb = !ORBITA_APP;
       if (cpn) cpn.addEventListener('click', function () { copyRemote(netUrl); });
       var spk = $('pc-remote-speak');
       if (spk) spk.addEventListener('click', function () { speakText('Код привязки ' + String(codeNow).split('').join(' ')); showToast('Код привязки: ' + codeNow + ' (цифры после pair= в конце ссылки)'); });
-      if (!netUrl && netStatus !== 'error') {
+      var tgl = $('pc-remote-toggle');
+      if (tgl) tgl.addEventListener('click', function () {
+        tgl.disabled = true;
+        pcCall('toggle_remote', { enabled: !enabledNow }).then(function () {
+          showToast(!enabledNow ? 'Интернет-доступ включён — готовлю адрес…' : 'Интернет-доступ выключен');
+          try { loadPcRemote(); } catch (e) {}
+        }).catch(function (e) { showToast('Не удалось переключить: ' + e.message, true); try { tgl.disabled = false; } catch (e2) {} });
+      });
+      function bindPower(id, action, title, detail) {
+        var b = $(id);
+        if (!b) return;
+        b.addEventListener('click', function () {
+          askPcConfirm(title, detail).then(function (ans) {
+            if (ans === 'cancel') return;
+            showToast('Выполняю: ' + title + '…');
+            pcCall('power', { action: action }).then(function (res) {
+              showToast((res && res.message) || 'Команда выполнена');
+            }).catch(function (e) { showToast('Не удалось: ' + e.message, true); });
+          });
+        });
+      }
+      bindPower('pc-power-shutdown', 'shutdown', 'Выключить компьютер', 'ПК выключится через 4 секунды. Несохранённые данные могут потеряться.');
+      bindPower('pc-power-restart', 'restart', 'Перезагрузить компьютер', 'ПК перезагрузится через 4 секунды.');
+      bindPower('pc-power-sleep', 'sleep', 'Спящий режим', 'ПК перейдёт в спящий режим. Разбудить можно кнопкой питания.');
+      if (enabledNow && !netUrl && netStatus !== 'error') {
         pcRemoteTimer = setTimeout(function () { pcRemoteTimer = null; try { loadPcRemote(); } catch (e) {} }, 2500);
       }
     }).catch(function (e) {
@@ -2382,7 +2427,11 @@ window.__orbitaWeb = !ORBITA_APP;
     ov.innerHTML = '<div class="acc-card" role="dialog" aria-modal="true" aria-label="Подключиться к компьютеру">' +
       '<button class="acc-x" type="button" id="pc-link-x" aria-label="Закрыть">×</button>' +
       '<div class="acc-eyebrow">С телефона на ПК</div><div class="acc-title">Подключиться к компьютеру</div>' +
-      '<div class="acc-box"><b>Можно подключиться к любому компьютеру с Orbita AI — не только к своему</b><span>На компьютере откройте приложение Orbita AI → кнопка «⚡ ПК-агент» → раздел «С телефона на этот ПК». Подойдёт адрес в Wi‑Fi (192.168.x.x:47653) или интернет-адрес (https://…trycloudflare.com) — тогда телефон может быть на любом Wi‑Fi или мобильном интернете.</span></div>' +
+      '<div class="acc-box"><b>Ваш ПК по аккаунту Orbita — с любого интернета, даже за 10 км</b><span>Компьютер включён, на нём запущено приложение Orbita AI с включённым «Интернет-доступом». Введите тот же аккаунт, что показан на ПК в разделе «С телефона на этот ПК» (например, rooma). Телефон запомнит ПК: дальше — одно нажатие, даже если адрес ПК сменился после перезапуска.</span></div>' +
+      '<div class="acc-field"><span>Аккаунт Orbita (как на ПК, без @)</span><input type="text" id="pc-link-account" placeholder="rooma" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+      '<button class="acc-btn primary block" type="button" id="pc-link-find">🔎 Найти мой ПК</button>' +
+      '<div class="acc-note" id="pc-link-found" style="margin-top:6px"></div>' +
+      '<div class="acc-box"><b>Или вручную: любой компьютер с Orbita AI</b><span>На компьютере откройте приложение Orbita AI → кнопка «⚡ ПК-агент» → раздел «С телефона на этот ПК». Подойдёт адрес в Wi‑Fi (192.168.x.x:47653) или интернет-адрес (https://…trycloudflare.com) — тогда телефон может быть на любом Wi‑Fi или мобильном интернете.</span></div>' +
       '<div class="acc-field"><span>Адрес компьютера или ссылка целиком</span><input type="text" id="pc-link-addr" placeholder="192.168.1.5:47653 или https://….trycloudflare.com/?pair=123456" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
       '<div class="acc-field"><span>Код привязки — цифры в конце ссылки после <b>pair=</b></span><input type="text" id="pc-link-code" placeholder="123456" inputmode="numeric" autocomplete="off"></div>' +
       '<div class="acc-note" id="pc-link-hint" style="margin-top:-6px">Если вставить ссылку целиком, код из неё подставится сам — и я его произнесу.</div>' +
@@ -2398,8 +2447,59 @@ window.__orbitaWeb = !ORBITA_APP;
     var errEl = ov.querySelector('#pc-link-err');
     var savedBox = ov.querySelector('#pc-link-saved');
     var savedTitle = ov.querySelector('#pc-link-saved-title');
+    var accountEl = ov.querySelector('#pc-link-account');
+    var foundEl = ov.querySelector('#pc-link-found');
     var lastSpoken = '';
     var speakTimer = null;
+
+    function normalizeAccount(a) {
+      return String(a || '').trim().replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '');
+    }
+    function connectViaAccount(account, rec) {
+      if (!rec || !rec.url) { foundEl.textContent = 'Адрес ПК не получен.'; return; }
+      var entry = { type: 'account', name: 'ПК @' + account, account: account, addr: '', code: '' };
+      var list = loadPcList();
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) { if (list[i].type === 'account' && list[i].account === account) { idx = i; break; } }
+      if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+      savePcList(list);
+      try {
+        localStorage.setItem('orbita_pc_link', JSON.stringify({ addr: '', code: '', account: account }));
+        localStorage.setItem('orbita_link_account', account);
+      } catch (e) {}
+      foundEl.textContent = 'Подключаюсь к ' + (rec.pc || 'ПК') + '…';
+      setTimeout(function () { location.href = rec.url; }, 250);
+    }
+    function resolveAccount(rawAccount, silent) {
+      var account = normalizeAccount(rawAccount);
+      if (!account) { if (!silent) foundEl.textContent = 'Введите аккаунт Orbita — он показан на компьютере в панели «⚡ ПК-агент» (например, rooma).'; return Promise.resolve(null); }
+      accountEl.value = account;
+      try { localStorage.setItem('orbita_link_account', account); } catch (e) {}
+      foundEl.textContent = 'Ищу ваш ПК в облаке…';
+      return fetch('/api/cloud/pc?account=' + encodeURIComponent(account)).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.ok) { foundEl.textContent = 'Не удалось найти ПК: ' + ((d && d.error) || 'ошибка'); return null; }
+        if (!d.online || !d.record || !d.record.url) {
+          foundEl.innerHTML = 'ПК для аккаунта <b>@' + esc(account) + '</b> сейчас не в сети. Проверьте: компьютер включён, на нём открыто приложение Orbita AI, включён «Интернет-доступ» и аккаунт совпадает.';
+          return null;
+        }
+        var rec = d.record || {};
+        var ageMin = Math.max(0, Math.round((rec.ageSec || 0) / 60));
+        foundEl.innerHTML = '<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px">🖥 <b>' + esc(rec.pc || 'Компьютер') + '</b> · <span style="color:#7fd09b">в сети</span> · обновлён ' + (ageMin < 1 ? 'только что' : (ageMin + ' мин назад')) + '<div style="margin-top:8px"><button class="acc-btn primary" type="button" id="pc-link-connect-found">Подключиться</button></div></div>';
+        var cb = ov.querySelector('#pc-link-connect-found');
+        if (cb) cb.addEventListener('click', function () { connectViaAccount(account, rec); });
+        return d;
+      }).catch(function (e) { foundEl.textContent = 'Нет связи с облаком: ' + ((e && e.message) || e); return null; });
+    }
+    function connectSavedAccount(entry) {
+      var account = normalizeAccount(entry && entry.account);
+      if (!account) return;
+      foundEl.textContent = 'Ищу ваш ПК «' + (entry.name || account) + '» в облаке…';
+      fetch('/api/cloud/pc?account=' + encodeURIComponent(account)).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.ok) { foundEl.textContent = 'Не удалось найти ПК: ' + ((d && d.error) || 'ошибка'); return; }
+        if (!d.online || !d.record || !d.record.url) { foundEl.innerHTML = 'ПК «' + esc(entry.name || account) + '» сейчас не в сети — включите компьютер с приложением Orbita AI и «Интернет-доступом».'; return; }
+        connectViaAccount(account, d.record);
+      }).catch(function (e) { foundEl.textContent = 'Нет связи с облаком: ' + ((e && e.message) || e); });
+    }
     function announceCode(code, force) {
       if (!code) return;
       if (!force && code === lastSpoken) return;
@@ -2418,8 +2518,15 @@ window.__orbitaWeb = !ORBITA_APP;
         b.type = 'button';
         b.className = 'acc-btn';
         b.style.cssText = 'flex:1;min-width:0;text-align:left;padding:9px 11px;font-size:12.5px;';
-        b.textContent = '🖥 ' + (it.name || hostOf(it.addr)) + ' · ' + hostOf(it.addr);
+        b.textContent = (it.type === 'account' && it.account) ? ('🖥 ' + (it.name || ('ПК @' + it.account)) + ' · по аккаунту @' + it.account) : ('🖥 ' + (it.name || hostOf(it.addr)) + ' · ' + hostOf(it.addr));
         b.addEventListener('click', function () {
+          if (it.type === 'account' && it.account) {
+            accountEl.value = it.account;
+            try { localStorage.setItem('orbita_link_account', it.account); } catch (e) {}
+            errEl.textContent = '';
+            connectSavedAccount(it);
+            return;
+          }
           addrEl.value = it.addr || '';
           codeEl.value = it.code || '';
           hintEl.textContent = it.code ? ('Код привязки для «' + (it.name || hostOf(it.addr)) + '»: ' + it.code + ' — уже подставлен.') : 'Введите код привязки с этого компьютера.';
@@ -2441,7 +2548,7 @@ window.__orbitaWeb = !ORBITA_APP;
       var cleanAddr = String(addr || '').trim().replace(/[?&]?pair=\d+/i, '').replace(/[?&]+$/, '');
       if (!cleanAddr) return;
       var list = loadPcList();
-      var entry = { name: hostOf(cleanAddr), addr: cleanAddr, code: code || parsePair(addr) || '' };
+      var entry = { type: 'link', name: hostOf(cleanAddr), addr: cleanAddr, code: code || parsePair(addr) || '' };
       var idx = -1;
       for (var i = 0; i < list.length; i++) { if ((list[i].addr || '') === entry.addr) { idx = i; break; } }
       if (idx >= 0) list[idx] = entry; else list.unshift(entry);
@@ -2497,9 +2604,11 @@ window.__orbitaWeb = !ORBITA_APP;
     });
     hintEl.parentNode.insertBefore(speakBtn, hintEl.nextSibling);
     ov.querySelector('#pc-link-go').addEventListener('click', go);
+    ov.querySelector('#pc-link-find').addEventListener('click', function () { resolveAccount(accountEl.value, false); });
+    accountEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') resolveAccount(accountEl.value, false); });
     try {
       var saved = JSON.parse(localStorage.getItem('orbita_pc_link') || 'null');
-      if (saved) {
+      if (saved && !(saved.account && !saved.code)) {
         if (saved.addr) addrEl.value = saved.addr;
         if (saved.code) codeEl.value = saved.code;
       }
@@ -2510,6 +2619,19 @@ window.__orbitaWeb = !ORBITA_APP;
       hintEl.textContent = 'Код привязки: ' + codeEl.value + ' — цифры после pair= в конце ссылки. Нажмите «🔊 Озвучить код», чтобы услышать.';
       setTimeout(function () { announceCode(codeEl.value, false); }, 500);
     }
+    try {
+      var savedAcc = localStorage.getItem('orbita_link_account') || '';
+      if (!savedAcc) {
+        try {
+          var accCur = currentAccount ? currentAccount() : null;
+          savedAcc = (accCur && accCur.orbita && accCur.orbita.username) || (accCur && accCur.login && accCur.login !== 'local' ? accCur.login : '') || '';
+        } catch (e2) {}
+      }
+      if (savedAcc) {
+        accountEl.value = normalizeAccount(savedAcc);
+        if (accountEl.value) setTimeout(function () { if (document.getElementById('pc-link-ov')) resolveAccount(accountEl.value, true); }, 250);
+      }
+    } catch (e) {}
     renderSaved();
   }
   window.setupMobilePcLink = function () {
