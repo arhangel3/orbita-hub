@@ -226,7 +226,7 @@ textarea::placeholder { color:#8b94a3; }
         
         <div class="input-actions">
           <div class="toggles">
-            <button class="attach-btn" onclick="document.getElementById('file-input').click()" title="До 4 изображений или текстовых файлов, до 10 МБ каждый" aria-label="Прикрепить файл">📎</button>
+            <button class="attach-btn" onclick="document.getElementById('file-input').click()" title="До 4 изображений или текстовых файлов, до 1 ГБ каждый" aria-label="Прикрепить файл">📎</button>
             <input type="file" id="file-input" multiple style="display:none" accept="image/jpeg,image/png,image/webp,.txt,.md,.csv,.json,.js,.ts,.tsx,.jsx,.html,.css,.py,.sql,.yaml,.yml,.xml,.log">
             <button class="toggle-btn" id="toggle-think" aria-pressed="false" onclick="toggleFeature('think')">🧠 Мышление</button>
             <button class="toggle-btn" id="toggle-search" onclick="toggleFeature('search')">🌐 Поиск</button>
@@ -356,15 +356,21 @@ function compressImage(fileOrBase64) {
 let loadingAttachments = 0;
 async function addAttachment(file) {
   if (attachments.length + loadingAttachments >= 4) { showToast('Можно прикрепить до 4 файлов за один раз.', true); return; }
-  if (file.size > 10 * 1024 * 1024) { showToast('Максимальный размер файла — 10 МБ.', true); return; }
+  if (file.size > 1024 * 1024 * 1024) { showToast('Максимальный размер файла — 1 ГБ.', true); return; }
   loadingAttachments++;
   try {
     if (['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       const base64 = await compressImage(file);
       attachments.push({ type: 'image', base64 });
     } else {
-      if (!/\.(txt|md|csv|json|js|ts|tsx|jsx|html|css|py|sql|yaml|yml|xml|log)$/i.test(file.name)) throw new Error('Выберите JPG, PNG, WebP или текстовый файл. PDF и Word пока не поддерживаются.');
-      const text = await file.text();
+      if (!/\.(txt|md|csv|json|js|ts|tsx|jsx|html|css|py|sql|yaml|yml|xml|log)$/i.test(file.name)) throw new Error('Выберите JPG, PNG, WebP или текстовый файл (до 1 ГБ). PDF и Word пока не поддерживаются.');
+      const TEXT_PART = 1500000;
+      let text;
+      if (file.size > TEXT_PART) {
+        text = await file.slice(0, TEXT_PART).text() + '\n… (файл большой — ' + (file.size / 1024 / 1024).toFixed(1) + ' МБ; в запрос попала первая часть)';
+      } else {
+        text = await file.text();
+      }
       if (text.includes('\0') || text.includes('\uFFFD')) throw new Error('Файл должен содержать текст в кодировке UTF-8.');
       if (!text.trim()) throw new Error('Файл не содержит текста.');
       attachments.push({ type: 'text', name: file.name.replace(/[\r\n]/g, ' '), text });
@@ -590,9 +596,9 @@ function webPrompt(messages) {
   for (var i = 0; i < messages.length; i++) {
     var m = messages[i]; if (!m) continue;
     var t = webTxt(m.content).trim(); if (!t) continue;
-    if (i === 0 && m.role === 'user' && t.length > 3200) t = t.slice(0, 1500) + '\n…\n' + t.slice(-1600);
+    if (i === 0 && m.role === 'user' && t.length > 6000) t = t.slice(0, 3000) + '\n…\n' + t.slice(-2900);
     conv += (m.role === 'assistant' ? 'Орбита AI: ' : (m.role === 'system' ? '' : 'Пользователь: ')) + t + '\n';
-    if (conv.length > 9000) conv = conv.slice(-6800);
+    if (conv.length > 16000) conv = conv.slice(-12000);
   }
   return WEB_PERSONA + '\n' + conv + 'Орбита AI:';
 }
@@ -602,7 +608,7 @@ function webClean(s) {
 }
 async function webHorde(prompt, models, maxWaitSec) {
   try {
-    var r = await fetch(WEB_API + 'async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: 1536, max_context_length: 4096, temperature: 0.7, top_p: 0.9, top_k: 40, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
+    var r = await fetch(WEB_API + 'async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: 2048, max_context_length: 8192, temperature: 0.7, top_p: 0.9, top_k: 40, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
     if (!r.ok) return null;
     var j = await r.json().catch(function () { return null; });
     if (!j || !j.id) return null;
@@ -622,12 +628,12 @@ async function webHorde(prompt, models, maxWaitSec) {
 async function webOpenAi(url, headers, model, messages) {
   try {
     var mm = [{ role: 'system', content: WEB_PERSONA }];
-    var hist = (messages || []).filter(function (m) { return m && (m.role === 'user' || m.role === 'assistant'); }).slice(-12);
+    var hist = (messages || []).filter(function (m) { return m && (m.role === 'user' || m.role === 'assistant'); }).slice(-30);
     var len = 0; hist.forEach(function (m) { len += webTxt(m.content).length; });
-    if (len > 6500) hist = hist.slice(-4);
-    hist.forEach(function (m) { mm.push({ role: m.role, content: webTxt(m.content).slice(0, 4000) }); });
+    if (len > 12000) hist = hist.slice(-10);
+    hist.forEach(function (m) { mm.push({ role: m.role, content: webTxt(m.content).slice(0, 6000) }); });
     var h = { 'Content-Type': 'application/json' }; if (headers) for (var k in headers) h[k] = headers[k];
-    var r = await fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ model: model, messages: mm, temperature: 0.7, max_tokens: 1536, stream: false }) });
+    var r = await fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ model: model, messages: mm, temperature: 0.7, max_tokens: 2048, stream: false }) });
     if (!r.ok) return null;
     var j = await r.json().catch(function () { return null; });
     var t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
@@ -1363,6 +1369,8 @@ window.__orbitaWeb = !ORBITA_APP;
     return nativeSetStatus.apply(this, arguments);
   };
 
+  /* Телефон: «создай игру/сайт/приложение…» — сразу запускает агента, даже если кнопка «Агент» не нажата. */
+  var PHONE_CREATE_RE = /(созда[йи]|сдела[йи]|напиши|собери|сверстай|запрограммируй|разработай|сгенерируй)[\s\S]{0,90}(игр|игру|игры|сайт|лендинг|приложени|страниц|змейк|тетрис|шахмат|квест|платформ|аркад|3d|2d|калькулятор|таймер|генератор|бот|скрипт|программ)/i;
   var nativeSendMessage = window.sendMessage;
   window.sendMessage = async function () {
     var inp = $('user-input');
@@ -1371,8 +1379,9 @@ window.__orbitaWeb = !ORBITA_APP;
     if (!sendingNow && textNow && (ORBITA_APP || NATIVE_APP) && !(attachments && attachments.length)) {
       var curChatNow = chats.find(function (c) { return c.id === currentChatId; });
       var awaitingAgent = !!(curChatNow && curChatNow.agentState && curChatNow.agentState.awaitingUser);
-      if (ORBITA_APP && !awaitingAgent && await tryRunPcChatCommand(textNow)) return;
-      if (agentMode || awaitingAgent) { await runAgentTask(textNow); return; }
+      if (ORBITA_APP && HAS_PC && !awaitingAgent && await tryRunPcChatCommand(textNow)) return;
+      var phoneCreate = (typeof NATIVE_APP !== 'undefined' && NATIVE_APP && !HAS_PC && !awaitingAgent && PHONE_CREATE_RE.test(textNow));
+      if (agentMode || awaitingAgent || phoneCreate) { await runAgentTask(textNow); return; }
     }
     var actId = null;
     if (!sendingNow && textNow) {
@@ -1841,7 +1850,7 @@ window.__orbitaWeb = !ORBITA_APP;
     if (!w || w.querySelector('.wchips')) return;
     var items = HAS_PC
       ? ['📸 Сделай скриншот', '📁 Покажи файлы на рабочем столе', '🔎 Найди файл договор', '📂 Создай папку Отчёты на рабочем столе', '🌐 Найди в интернете погоду на завтра', '🤖 Сделай простую игру на HTML']
-      : ['🌐 Найди в интернете погоду на завтра', '📰 Какие новости технологий сегодня?', '🧠 Объясни просто, как работает нейросеть', '📅 Составь план на день', '🍳 Придумай идею ужина из того, что есть дома'];
+      : ['🎮 Создай игру «Змейка» на HTML', '🌐 Найди в интернете погоду на завтра', '🧠 Объясни просто, как работает нейросеть', '📅 Составь план на день', '🍳 Придумай идею ужина из того, что есть дома'];
     var box = document.createElement('div');
     box.className = 'wchips';
     items.forEach(function (t) {
@@ -1933,27 +1942,31 @@ window.__orbitaWeb = !ORBITA_APP;
   }
 
   var AGENT_PROMPT = [
-    'Ты — ПК-агент Orbita AI и работаешь на компьютере пользователя (Windows). Выполняй задачи реальными действиями через инструменты. Отвечай ТОЛЬКО одним JSON-объектом без markdown: {"tool":"имя","args":{...}}',
+    'Ты — агент Orbita AI: умный помощник, который выполняет задачи реальными действиями через инструменты (на компьютере — файлы, команды, программы; на телефоне — файлы проектов и предпросмотр). Отвечай ТОЛЬКО одним JSON-объектом без markdown: {"tool":"имя","args":{...}}',
     '',
     'Инструменты:',
     '- shell {command, shell?:"cmd", timeout?} — выполнить команду PowerShell на ПК (почти всё: программы, файлы, сборка, сеть, реестр, окна).',
     '- read_file {path} — прочитать файл; write_file {path, content, append?} — записать файл (папки создаются сами; append:true — дописать в конец); edit_file {path, find, replace, all?} — заменить текст в файле (по умолчанию все вхождения, all:false — только первое).',
-    '- list_dir {path}; find_files {query, dir?}; mkdir {path}; delete {path} (в корзину); open {target} (файл, папка, ссылка, программа).',
+    '- list_dir {path}; find_files {query, dir?}; mkdir {path}; delete {path} (в корзину); open {target} (файл, папка, ссылка, программа; на телефоне — открыть игру/сайт в окне предпросмотра).',
     '- clipboard_get {}; clipboard_set {text}; type_text {text} (напечатать в активном окне); screenshot {}; lock_screen {}.',
-    '- web_search {query} — поиск в интернете (Bing): названия, ссылки, описания; web_fetch {url} — открыть страницу и прочитать текст. Используй для свежей информации, погоды, новостей, фактов; в ответе указывай ссылки на источники.',
+    '- web_search {query} — поиск в интернете (Bing): названия, ссылки, описания; web_fetch {url} — открыть страницу и прочитать текст. Используй для свежей информации, погоды, новостей, фактов, а также документации и примеров; в ответе указывай ссылки на источники.',
     '- plan {steps:[{"title":"...","status":"pending|in_progress|done"}]} — показать/обновить план работы.',
     '- ask_user {question, options?:["вариант 1","вариант 2"]} — задать уточняющий вопрос пользователю (выполнение остановится, пока он не ответит). Если есть 2–4 разумных варианта ответа — обязательно передай их в options: пользователь нажмёт кнопку или напишет свой вариант.',
     '- done {text} — завершить и ответить пользователю (markdown).',
     '',
     'Правила:',
-    '- Нужно действие на ПК — вызывай инструмент, не рассказывай, как сделать. Обычный вопрос без действий — сразу {"tool":"done","text":"..."}.',
-    '- Учитывай предыдущие сообщения этого диалога (свои прошлые ответы и просьбы пользователя), если они есть в начале запроса.',
+    '- Нужно действие — вызывай инструмент, не рассказывай, как сделать. Обычный вопрос без действий — сразу {"tool":"done","text":"..."}.',
+    '- Учитывай предыдущие сообщения этого диалога (свои прошлые ответы и просьбы пользователя), если они есть в начале запроса. Ты помнишь весь этот диалог.',
     '- Задача сложнее одного шага — сначала составь план (plan), по ходу отмечай шаги done и переходи к следующему.',
     '- Непонятно, чего хочет пользователь — спроси через ask_user (с вариантами ответа), не угадывай.',
     '- После каждого инструмента придёт «Результат инструмента …»: продолжай или заверши через done.',
     '- Не выдумывай результаты; если инструмент вернул ошибку — попробуй иначе или сообщи пользователю.',
-    '- Приложения и программы делай по шагам: файлы, запуск, проверка, исправление ошибок. ВАЖНО: один твой ответ должен генерироваться не дольше ~25 секунд (иначе сервер обрывает ответ). Поэтому большие файлы (больше ~40 строк) записывай частями: write_file {path, content:"часть 1"}, потом write_file {path, content:"часть 2", append:true} и так далее — по 30–50 строк за вызов.',
-    '- Чужие файлы не удаляй без указания; удаление — только в корзину.',
+    '- ВАЖНО про файлы: если read_file или edit_file сообщили «файл не найден» — НЕ ищи его заново и не пробуй другие пути: сразу создай файл инструментом write_file с нужным содержимым (edit_file работает только с существующим файлом). Если файл есть — правь его через edit_file, а не перезаписывай целиком.',
+    '- Приложения и программы делай по шагам: файлы, запуск/открытие, проверка, исправление ошибок.',
+    '- ВАЖНО про длину ответа: один твой ответ должен генерироваться не дольше ~25 секунд (иначе сервер обрывает ответ). Поэтому большие файлы (больше ~35 строк) записывай частями: write_file {path, content:"часть 1"}, потом write_file {path, content:"часть 2", append:true} и так далее — по 25–40 строк за вызов. Не ленись: даже игра на 300–500 строк собирается за 10–15 частей.',
+    '- ИГРЫ (2D и 3D): делай готовую игру одним самодостаточным HTML-файлом (HTML + CSS + JS вместе), например projects/имя-игры/index.html. 2D — Canvas 2D (спрайты рисуй кодом, без картинок), 3D — Three.js с CDN (подключай тегом script по адресу https://unpkg.com/three@0.160.0/build/three.min.js) или чистый WebGL; физика и коллизии — простым кодом, звуки — WebAudio, управление — клавиатура/мышь и обязательно касания (touch) для телефона, адаптивный размер canvas, экраны «Старт / Игра / Победа / Проигрыш», счёт и рестарт. Сначала план (механика, управление, графика, счёт), потом файл частями, затем проверь (read_file/list_dir) и открой через open — пользователь сразу увидит игру.',
+    '- САЙТЫ и приложения: папка проекта с index.html (+ style.css, script.js при желании), современный адаптивный дизайн, без сборщиков; в конце открой через open.',
+    '- Чужие файлы не удаляй без указания; удаление — только в корзину (на телефоне — только созданные тобой файлы в projects).',
     '- Аргументы — строгий JSON, слэши и кавычки экранируй ("C:\\\\Users\\\\..."); текст пользователю — по-русски, можно markdown.'
   ].join('\n');
 
@@ -2013,9 +2026,126 @@ window.__orbitaWeb = !ORBITA_APP;
     return '';
   }
 
+  function isPhoneAgent() { return (typeof NATIVE_APP !== 'undefined' && NATIVE_APP && !HAS_PC); }
+  async function phoneCall(action, payload, query) {
+    var url = '/api/phone/' + action + (query ? '?' + query : '');
+    var res = await fetch(url, payload ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) } : undefined);
+    var d = await res.json().catch(function () { return null; });
+    return d || {};
+  }
+  /* Окно предпросмотра на телефоне: показывает созданную агентом игру/сайт прямо в приложении. */
+  function phonePreview(target) {
+    var t = String(target == null ? '' : target).trim();
+    if (!t) throw new Error('Нужен путь или ссылка');
+    var src;
+    if (/^https?:\/\//i.test(t)) src = t;
+    else {
+      var rel = t.replace(/\\/g, '/').replace(/^\/+/, '');
+      var low = rel.toLowerCase();
+      var m = low.lastIndexOf('orbita_projects/');
+      if (m >= 0) rel = rel.slice(m + 'orbita_projects/'.length);
+      low = rel.toLowerCase();
+      m = low.lastIndexOf('projects/');
+      if (m >= 0) rel = rel.slice(m + 'projects/'.length);
+      rel = rel.replace(/^\/+/, '');
+      if (!rel) throw new Error('Пустой путь');
+      src = '/p/' + rel.split('/').map(encodeURIComponent).join('/');
+    }
+    var old = document.getElementById('phone-prev');
+    if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'phone-prev';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0d1117;display:flex;flex-direction:column;';
+    var bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:#161b22;border-bottom:1px solid #2a3140;color:#e6edf3;font:600 13px system-ui,sans-serif;';
+    var lab = document.createElement('span');
+    lab.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    lab.textContent = '▶ ' + t;
+    var bReload = document.createElement('button');
+    bReload.type = 'button';
+    bReload.textContent = '↻';
+    bReload.style.cssText = 'border:1px solid #30363d;background:#21262d;color:#e6edf3;border-radius:8px;padding:6px 10px;font:600 13px system-ui,sans-serif;';
+    var bClose = document.createElement('button');
+    bClose.type = 'button';
+    bClose.textContent = 'Закрыть';
+    bClose.style.cssText = 'border:1px solid #ed9760;background:#ed976022;color:#ed9760;border-radius:8px;padding:6px 12px;font:700 13px system-ui,sans-serif;';
+    var fr = document.createElement('iframe');
+    fr.style.cssText = 'flex:1;width:100%;border:0;background:#000;';
+    fr.setAttribute('allow', 'autoplay; fullscreen');
+    fr.src = src;
+    bar.appendChild(lab); bar.appendChild(bReload); bar.appendChild(bClose);
+    ov.appendChild(bar); ov.appendChild(fr);
+    document.body.appendChild(ov);
+    bReload.addEventListener('click', function () { fr.src = fr.src; });
+    bClose.addEventListener('click', function () { ov.remove(); });
+    return src;
+  }
+  window.__orbitaPhonePreview = phonePreview;
+
   async function runAgentTool(name, args) {
     args = args || {};
     var cutText = function (s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + '\n… (обрезано, всего ' + s.length + ' символов)' : s; };
+    var phoneNow = isPhoneAgent();
+    if (phoneNow) {
+      if (name === 'read_file') {
+        var prp = String(args.path || '');
+        var prf = await phoneCall('read', null, 'path=' + encodeURIComponent(prp));
+        if (!prf.ok) return { ok: false, status: 'файл не найден', observation: 'ОШИБКА: файл «' + prp + '» не найден на телефоне (' + (prf.error || 'нет такого файла') + '). НЕ ищи его заново — сразу создай его через write_file {"path":"' + (prp || 'projects/имя/index.html') + '","content":"..."}. На телефоне файлы лежат в папке projects (пример: projects/имя-игры/index.html).' };
+        return { ok: true, status: 'Прочитано (' + String(prf.content || '').length + ' симв.)', observation: cutText(prf.content, 7000) };
+      }
+      if (name === 'write_file') {
+        var pwc = String(args.content == null ? '' : args.content);
+        var pwa = args.append === true || args.append === 'true' || args.mode === 'append';
+        var pwr = await phoneCall('write', { path: String(args.path || ''), content: pwc, append: pwa });
+        if (!pwr.ok) return { ok: false, status: 'ошибка записи', observation: 'ОШИБКА записи: ' + (pwr.error || 'не удалось сохранить файл') };
+        return { ok: true, status: (pwa ? 'дописано: ' : 'сохранено: ') + pwr.path, observation: (pwa ? 'Дописано в файл на телефоне: ' : 'Файл сохранён на телефоне: ') + pwr.path + ' (' + pwc.length + ' символов, всего ' + pwr.size + ' байт). Открыть на экране: open {"target":"' + pwr.path + '"}.' };
+      }
+      if (name === 'edit_file') {
+        var pep = String(args.path || '').trim();
+        var pef = String(args.find == null ? '' : args.find);
+        var per = String(args.replace == null ? '' : args.replace);
+        if (!pep || !pef) throw new Error('Нужны path и find');
+        var perr = await phoneCall('edit', { path: pep, find: pef, replace: per, all: args.all !== false });
+        if (!perr.ok) {
+          if (perr.missing) return { ok: false, status: 'файл не найден', observation: 'ОШИБКА: файл «' + pep + '» не найден на телефоне. НЕ ищи его заново — создай его через write_file {"path":"' + pep + '","content":"..."}.' };
+          if (perr.count === 0) return { ok: false, status: 'не найдено', observation: 'ОШИБКА: фрагмент для замены не найден в файле ' + pep + '. Прочитай файл через read_file и укажи точный текст (включая пробелы и переводы строк).' };
+          return { ok: false, status: 'ошибка', observation: 'ОШИБКА: ' + (perr.error || 'не удалось изменить файл') };
+        }
+        return { ok: true, status: 'заменено: ' + perr.count, observation: 'Файл ' + perr.path + ' изменён на телефоне: заменено вхождений ' + perr.count + ' (теперь ' + perr.chars + ' символов).' };
+      }
+      if (name === 'list_dir') {
+        var pld = await phoneCall('list', null, 'path=' + encodeURIComponent(String(args.path || '')));
+        var pitems = pld.items || [];
+        var plines = pitems.slice(0, 200).map(function (it) { return (it.isDir ? '[папка] ' : '[файл] ') + it.rel + (it.isDir ? '' : ' (' + it.size + ' байт)'); });
+        var pwhere = pld.path ? 'projects/' + pld.path : 'projects';
+        return { ok: true, status: 'объектов: ' + pitems.length, observation: cutText('Папка на телефоне: ' + pwhere + '\nОбъектов: ' + pitems.length + (pitems.length ? '\n' + plines.join('\n') : ' (пусто — создай файл через write_file)'), 7000) };
+      }
+      if (name === 'find_files') {
+        var pff = await phoneCall('find', null, 'query=' + encodeURIComponent(String(args.query || '')));
+        var phits = pff.items || [];
+        if (!phits.length) return { ok: false, status: 'ничего не найдено', observation: 'Ничего не найдено в projects. Если файла нет — НЕ ищи его заново, создай через write_file.' };
+        return { ok: true, status: 'найдено: ' + phits.length, observation: 'Найдено в projects:\n' + phits.join('\n') };
+      }
+      if (name === 'mkdir') {
+        var pmd = await phoneCall('mkdir', { path: String(args.path || '') });
+        if (!pmd.ok) return { ok: false, status: 'ошибка', observation: 'ОШИБКА: ' + (pmd.error || 'не удалось создать папку') };
+        return { ok: true, status: 'projects/' + pmd.path, observation: 'Папка создана на телефоне: projects/' + pmd.path };
+      }
+      if (name === 'delete') {
+        var pdl = await phoneCall('delete', { path: String(args.path || '') });
+        if (!pdl.ok) return { ok: false, status: 'ошибка', observation: 'ОШИБКА: ' + (pdl.error || 'не удалось удалить') };
+        return { ok: true, status: 'удалено', observation: 'Удалено с телефона: projects/' + pdl.path };
+      }
+      if (name === 'open') {
+        var pot = String(args.target || args.path || '').trim();
+        if (!pot) throw new Error('Нужен путь или ссылка');
+        var psrc = phonePreview(pot);
+        return { ok: true, status: 'открыто', observation: 'Открыто на экране телефона в окне предпросмотра: ' + pot + ' (' + psrc + '). Пользователь видит игру/сайт. Если что-то не так — исправь через edit_file и снова открой. Когда всё готово — вызови done с кратким описанием и подсказкой по управлению.' };
+      }
+      if (name === 'shell' || name === 'clipboard_get' || name === 'clipboard_set' || name === 'type_text' || name === 'screenshot' || name === 'lock_screen') {
+        return { ok: false, status: 'недоступно на телефоне', observation: 'ОШИБКА: инструмент «' + name + '» есть только на ПК. На телефоне используй read_file, write_file, edit_file, list_dir, mkdir, delete, open, web_search, web_fetch, plan, ask_user, done.' };
+      }
+    }
     if (name === 'shell') {
       var command = String(args.command || '').trim();
       if (!command) throw new Error('Пустая команда');
@@ -2025,7 +2155,11 @@ window.__orbitaWeb = !ORBITA_APP;
       return { ok: !!res.ok, status: 'exitCode=' + res.exitCode, observation: cutText(out, 7000) };
     }
     if (name === 'read_file') {
-      var rr = await pcCall('read', { path: String(args.path || '') });
+      var rpath = String(args.path || '');
+      var rr;
+      try { rr = await pcCall('read', { path: rpath }); } catch (e) {
+        return { ok: false, status: 'файл не найден', observation: 'ОШИБКА: файл «' + rpath + '» не найден (' + (e && e.message ? e.message : 'нет такого файла') + '). НЕ ищи его заново — сразу создай его через write_file {"path":"' + rpath + '","content":"..."}.' };
+      }
       return { ok: true, status: 'Прочитано', observation: cutText(rr.content, 7000) };
     }
     if (name === 'write_file') {
@@ -2039,7 +2173,10 @@ window.__orbitaWeb = !ORBITA_APP;
       var efind = String(args.find == null ? '' : args.find);
       var erepl = String(args.replace == null ? '' : args.replace);
       if (!epath || !efind) throw new Error('Нужны path и find');
-      var erd = await pcCall('read', { path: epath });
+      var erd;
+      try { erd = await pcCall('read', { path: epath }); } catch (e) {
+        return { ok: false, status: 'файл не найден', observation: 'ОШИБКА: файл «' + epath + '» не найден (' + (e && e.message ? e.message : 'нет такого файла') + '). НЕ ищи его заново — создай его через write_file {"path":"' + epath + '","content":"..."}.' };
+      }
       var src = String(erd.content == null ? '' : erd.content);
       var idx = src.indexOf(efind);
       if (idx < 0) return { ok: false, status: 'не найдено', observation: 'ОШИБКА: фрагмент для замены не найден в файле ' + epath + '. Прочитай файл через read_file и укажи точный текст (включая пробелы и переводы строк).' };
@@ -2127,7 +2264,7 @@ window.__orbitaWeb = !ORBITA_APP;
     row.className = 'message-row ai agent-row';
     row.setAttribute('data-state', 'run');
     row.innerHTML = '<div class="msg-avatar">' + icon('orbit') + '</div><div class="message-content" style="min-width:0;max-width:100%"><div class="agent-card">' +
-      '<div class="agent-head"><span class="agent-badge">🤖 Агент · ПК</span><span class="agent-state">работает…</span><span class="agent-meta"></span></div>' +
+      '<div class="agent-head"><span class="agent-badge">🤖 Агент · ' + ((typeof NATIVE_APP !== 'undefined' && NATIVE_APP && !HAS_PC) ? 'телефон' : 'ПК') + '</span><span class="agent-state">работает…</span><span class="agent-meta"></span></div>' +
       '<div class="agent-task"></div>' +
       '<div class="agent-plan" hidden><div class="agent-sec">План</div><div class="agent-plan-list"></div></div>' +
       '<div class="agent-sec agent-steps-sec" hidden>Шаги</div>' +
@@ -2340,18 +2477,18 @@ window.__orbitaWeb = !ORBITA_APP;
       }
       var histInfo = '';
       try {
-        var prevMsgs = (chat.messages || []).slice(0, -1).slice(-12);
+        var prevMsgs = (chat.messages || []).slice(0, -1).slice(-24);
         if (prevMsgs.length) {
           var htext = prevMsgs.map(function (m) {
             var t = String(m.content || '').replace(/\s+/g, ' ').trim();
-            if (t.length > 600) t = t.slice(0, 600) + '…';
+            if (t.length > 900) t = t.slice(0, 900) + '…';
             return (m.role === 'user' ? 'Пользователь: ' : 'Ассистент: ') + t;
           }).join('\n');
           histInfo = '\n\n=== Предыдущие сообщения этого диалога (смотри на свои прошлые ответы и учитывай их) ===\n' + htext;
         }
       } catch (e) {}
       state = agentNewState(textNow);
-      var mobileNote = HAS_PC ? '' : '\n\nВАЖНО: ты — агент Orbita AI в мобильном приложении на телефоне. Доступа к ПК нет: инструменты ПК (shell, файлы, папки, скриншоты и т.п.) недоступны и вызывать их нельзя. Твои инструменты: web_search (поиск в интернете), web_fetch (прочитать страницу), plan (план), ask_user (уточняющий вопрос), done (финальный ответ). Ищи информацию в интернете, читай страницы и указывай ссылки на источники. Отвечай от имени «Орбита AI».';
+      var mobileNote = HAS_PC ? '' : '\n\nВАЖНО: ты — агент Orbita AI в мобильном приложении на телефоне. Доступа к ПК нет: инструменты shell, clipboard_get/set, type_text, screenshot, lock_screen недоступны и вызывать их нельзя. Твои инструменты работают прямо на телефоне: read_file, write_file, edit_file, list_dir, mkdir, delete — файлы в папке projects (пути вида projects/имя-проекта/index.html; эта папка — твоё рабочее пространство на телефоне, корень «projects»); open {target:"projects/.../index.html"} — открыть созданную игру или сайт в окне предпросмотра на экране телефона; web_search, web_fetch — интернет (поиск и чтение страниц); plan, ask_user, done. Ты умеешь создавать прямо на телефоне полноценные игры (2D на Canvas и 3D на Three.js/WebGL), сайты и приложения — пиши файлы частями через write_file, проверяй и открывай через open. Ищи информацию в интернете при необходимости и указывай ссылки. Отвечай от имени «Орбита AI».';
       state.convo = [{ role: 'user', content: AGENT_PROMPT + mobileNote + pathsInfo + histInfo + '\n\nЗадача пользователя: ' + textNow }];
     }
     chat.agentState = state;
