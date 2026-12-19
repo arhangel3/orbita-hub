@@ -1451,6 +1451,7 @@ window.__orbitaWeb = !ORBITA_APP;
       var netUrl = (r && r.internetUrl) || '';
       var netStatus = (r && r.internetStatus) || '';
       var netError = (r && r.internetError) || '';
+      var codeNow = (r && r.code) || '';
       var html = '';
       if (urls.length) {
         urls.forEach(function (u, i) { html += '<div class="pc-remote-url"' + (i > 0 ? ' style="margin-top:4px"' : '') + '>' + esc(u) + '</div>'; });
@@ -1471,6 +1472,9 @@ window.__orbitaWeb = !ORBITA_APP;
       } else {
         html += '<div class="pc-empty">Интернет-адрес появится через несколько секунд…</div>';
       }
+      if (codeNow) {
+        html += '<div class="pc-remote-note" style="margin-top:10px">Код привязки: <b style="color:var(--primary);font-size:15px;letter-spacing:2px">' + esc(String(codeNow).split('').join(' ')) + '</b> — это цифры после <b>pair=</b> в конце ссылки. <button class="pc-file-btn" type="button" id="pc-remote-speak">🔊 Озвучить код</button></div>';
+      }
       html += '<div class="pc-remote-row"><button class="pc-file-btn" type="button" id="pc-remote-copy">📋 Скопировать Wi‑Fi адрес</button>' +
         (netUrl ? '<button class="pc-file-btn" type="button" id="pc-remote-copy-net">🌐 Скопировать интернет-адрес</button>' : '') + '</div>';
       box.innerHTML = html;
@@ -1478,6 +1482,8 @@ window.__orbitaWeb = !ORBITA_APP;
       if (cp) cp.addEventListener('click', function () { copyRemote(urls[0]); });
       var cpn = $('pc-remote-copy-net');
       if (cpn) cpn.addEventListener('click', function () { copyRemote(netUrl); });
+      var spk = $('pc-remote-speak');
+      if (spk) spk.addEventListener('click', function () { speakText('Код привязки ' + String(codeNow).split('').join(' ')); showToast('Код привязки: ' + codeNow + ' (цифры после pair= в конце ссылки)'); });
       if (!netUrl && netStatus !== 'error') {
         pcRemoteTimer = setTimeout(function () { pcRemoteTimer = null; try { loadPcRemote(); } catch (e) {} }, 2500);
       }
@@ -1736,19 +1742,22 @@ window.__orbitaWeb = !ORBITA_APP;
     return nativeSetStatus.apply(this, arguments);
   };
 
-  /* Телефон: «создай игру/сайт/приложение…» — сразу запускает агента, даже если кнопка «Агент» не нажата. */
+  /* Агент запускается сам: телефон — «создай игру/сайт…»; любой режим — приложен файл + просьба улучшить/изменить/исправить. */
   var PHONE_CREATE_RE = /(созда[йи]|сдела[йи]|напиши|собери|сверстай|запрограммируй|разработай|сгенерируй)[\s\S]{0,90}(игр|игру|игры|сайт|лендинг|приложени|страниц|змейк|тетрис|шахмат|квест|платформ|аркад|3d|2d|калькулятор|таймер|генератор|бот|скрипт|программ)/i;
+  var AGENT_IMPROVE_RE = /(улучш|сделай|измени|переделай|добавь|исправь|доработай|украс|редизайн|прокач|доделай|обнови|пересобери|допил|fix|improve|redesign|upgrade|update|enhance)/i;
   var nativeSendMessage = window.sendMessage;
   window.sendMessage = async function () {
     var inp = $('user-input');
     var textNow = inp ? inp.value.trim() : '';
     var sendingNow = $('send-btn').hidden;
-    if (!sendingNow && textNow && (ORBITA_APP || NATIVE_APP) && !(attachments && attachments.length)) {
+    var hasAttNow = !!(typeof attachments !== 'undefined' && attachments && attachments.length);
+    if (!sendingNow && (textNow || hasAttNow) && (ORBITA_APP || NATIVE_APP)) {
       var curChatNow = chats.find(function (c) { return c.id === currentChatId; });
       var awaitingAgent = !!(curChatNow && curChatNow.agentState && curChatNow.agentState.awaitingUser);
-      if (ORBITA_APP && HAS_PC && !awaitingAgent && await tryRunPcChatCommand(textNow)) return;
-      var phoneCreate = (typeof NATIVE_APP !== 'undefined' && NATIVE_APP && !HAS_PC && !awaitingAgent && PHONE_CREATE_RE.test(textNow));
-      if (agentMode || awaitingAgent || phoneCreate) { await runAgentTask(textNow); return; }
+      if (ORBITA_APP && HAS_PC && !awaitingAgent && textNow && !hasAttNow && await tryRunPcChatCommand(textNow)) return;
+      var phoneCreate = (typeof NATIVE_APP !== 'undefined' && NATIVE_APP && !HAS_PC && !awaitingAgent && textNow && PHONE_CREATE_RE.test(textNow));
+      var improveAtt = (hasAttNow && !awaitingAgent && textNow && AGENT_IMPROVE_RE.test(textNow));
+      if (agentMode || awaitingAgent || phoneCreate || improveAtt) { await runAgentTask(textNow); return; }
     }
     var actId = null;
     if (!sendingNow && textNow) {
@@ -2240,42 +2249,154 @@ window.__orbitaWeb = !ORBITA_APP;
   /* Мобильное приложение: кнопка «🖥 К ПК» — подключение к компьютеру по адресу и коду (та же сеть Wi‑Fi). */
   function openMobilePcDialog() {
     if (document.getElementById('pc-link-ov')) return;
+    var PC_LIST_KEY = 'orbita_pc_list';
+    function loadPcList() { try { var a = JSON.parse(localStorage.getItem(PC_LIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function savePcList(list) { try { localStorage.setItem(PC_LIST_KEY, JSON.stringify(list.slice(0, 12))); } catch (e) {} }
+    function parsePair(raw) {
+      var s = String(raw || '');
+      var m = /[?&]pair=(\d{4,8})(?:[&#]|$)/i.exec(s);
+      if (!m) m = /pair=(\d{4,8})/i.exec(s);
+      return m ? m[1] : '';
+    }
+    function hostOf(addr) {
+      var s = String(addr || '').replace(/^https?:\/\//i, '').split('/')[0].split('?')[0];
+      return s || 'ПК';
+    }
     var ov = document.createElement('div');
     ov.id = 'pc-link-ov';
     ov.className = 'acc-overlay open';
     ov.innerHTML = '<div class="acc-card" role="dialog" aria-modal="true" aria-label="Подключиться к компьютеру">' +
       '<button class="acc-x" type="button" id="pc-link-x" aria-label="Закрыть">×</button>' +
       '<div class="acc-eyebrow">С телефона на ПК</div><div class="acc-title">Подключиться к компьютеру</div>' +
-      '<div class="acc-box"><b>Где взять адрес и код</b><span>На компьютере откройте приложение Orbita AI → кнопка «⚡ ПК-агент» → раздел «С телефона на этот ПК». Подойдёт адрес в Wi‑Fi (192.168.x.x:47653) или адрес из интернета (https://…trycloudflare.com) — тогда телефон может быть на любом Wi‑Fi или мобильном интернете.</span></div>' +
-      '<div class="acc-field"><span>Адрес компьютера или ссылка целиком</span><input type="text" id="pc-link-addr" placeholder="192.168.1.5:47653 или https://…trycloudflare.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
-      '<div class="acc-field"><span>Код привязки (6 цифр)</span><input type="text" id="pc-link-code" placeholder="123456" inputmode="numeric" autocomplete="off"></div>' +
+      '<div class="acc-box"><b>Можно подключиться к любому компьютеру с Orbita AI — не только к своему</b><span>На компьютере откройте приложение Orbita AI → кнопка «⚡ ПК-агент» → раздел «С телефона на этот ПК». Подойдёт адрес в Wi‑Fi (192.168.x.x:47653) или интернет-адрес (https://…trycloudflare.com) — тогда телефон может быть на любом Wi‑Fi или мобильном интернете.</span></div>' +
+      '<div class="acc-field"><span>Адрес компьютера или ссылка целиком</span><input type="text" id="pc-link-addr" placeholder="192.168.1.5:47653 или https://….trycloudflare.com/?pair=123456" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+      '<div class="acc-field"><span>Код привязки — цифры в конце ссылки после <b>pair=</b></span><input type="text" id="pc-link-code" placeholder="123456" inputmode="numeric" autocomplete="off"></div>' +
+      '<div class="acc-note" id="pc-link-hint" style="margin-top:-6px">Если вставить ссылку целиком, код из неё подставится сам — и я его произнесу.</div>' +
       '<div class="acc-err" id="pc-link-err"></div>' +
       '<button class="acc-btn primary block" type="button" id="pc-link-go">Подключиться</button>' +
-      '<div class="acc-note">Код меняется при каждом запуске приложения на ПК. Если Windows на компьютере спросит про доступ в сети — нажмите «Разрешить». Появится приложение этого компьютера с ИИ-агентом и доступом к файлам ПК.</div></div>';
+      '<div class="acc-section-title" id="pc-link-saved-title" style="display:none;margin:14px 0 6px;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#737c8b;">Мои компьютеры</div>' +
+      '<div id="pc-link-saved" style="display:flex;flex-direction:column;gap:6px;"></div>' +
+      '<div class="acc-note">Код привязки меняется при каждом запуске приложения на ПК (6 цифр). Если Windows на компьютере спросит про доступ в сети — нажмите «Разрешить». После подключения появится приложение этого компьютера с ИИ-агентом и доступом к файлам ПК.</div></div>';
     document.body.appendChild(ov);
-    var close = function () { try { ov.remove(); } catch (e) {} };
-    ov.querySelector('#pc-link-x').addEventListener('click', close);
-    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-    var go = function () {
-      var addr = (ov.querySelector('#pc-link-addr').value || '').trim();
-      var code = (ov.querySelector('#pc-link-code').value || '').trim();
-      var err = ov.querySelector('#pc-link-err');
-      if (!addr) { err.textContent = 'Введите адрес компьютера'; return; }
+    var addrEl = ov.querySelector('#pc-link-addr');
+    var codeEl = ov.querySelector('#pc-link-code');
+    var hintEl = ov.querySelector('#pc-link-hint');
+    var errEl = ov.querySelector('#pc-link-err');
+    var savedBox = ov.querySelector('#pc-link-saved');
+    var savedTitle = ov.querySelector('#pc-link-saved-title');
+    var lastSpoken = '';
+    var speakTimer = null;
+    function announceCode(code, force) {
+      if (!code) return;
+      if (!force && code === lastSpoken) return;
+      lastSpoken = code;
+      speakText('Код привязки ' + code.split('').join(' '));
+    }
+    function renderSaved() {
+      var list = loadPcList();
+      savedBox.innerHTML = '';
+      if (!list.length) { savedTitle.style.display = 'none'; return; }
+      savedTitle.style.display = 'block';
+      list.forEach(function (it, idx) {
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:6px;align-items:stretch;';
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'acc-btn';
+        b.style.cssText = 'flex:1;min-width:0;text-align:left;padding:9px 11px;font-size:12.5px;';
+        b.textContent = '🖥 ' + (it.name || hostOf(it.addr)) + ' · ' + hostOf(it.addr);
+        b.addEventListener('click', function () {
+          addrEl.value = it.addr || '';
+          codeEl.value = it.code || '';
+          hintEl.textContent = it.code ? ('Код привязки для «' + (it.name || hostOf(it.addr)) + '»: ' + it.code + ' — уже подставлен.') : 'Введите код привязки с этого компьютера.';
+          errEl.textContent = '';
+          announceCode(it.code || '', true);
+        });
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'acc-btn';
+        del.style.cssText = 'padding:9px 11px;';
+        del.textContent = '×';
+        del.title = 'Удалить из сохранённых';
+        del.addEventListener('click', function (ev) { ev.stopPropagation(); var l = loadPcList(); l.splice(idx, 1); savePcList(l); renderSaved(); });
+        row.appendChild(b); row.appendChild(del);
+        savedBox.appendChild(row);
+      });
+    }
+    function rememberPc(addr, code) {
+      var cleanAddr = String(addr || '').trim().replace(/[?&]?pair=\d+/i, '').replace(/[?&]+$/, '');
+      if (!cleanAddr) return;
+      var list = loadPcList();
+      var entry = { name: hostOf(cleanAddr), addr: cleanAddr, code: code || parsePair(addr) || '' };
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) { if ((list[i].addr || '') === entry.addr) { idx = i; break; } }
+      if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+      savePcList(list);
+    }
+    function onAddrInput() {
+      var raw = addrEl.value || '';
+      var code = parsePair(raw);
+      if (code) {
+        codeEl.value = code;
+        hintEl.textContent = 'Код из ссылки: ' + code + ' — уже подставлен в поле «Код привязки». Сейчас произнесу: ' + code.split('').join(' ') + '.';
+        if (speakTimer) clearTimeout(speakTimer);
+        speakTimer = setTimeout(function () { speakTimer = null; announceCode(code, false); }, 450);
+      } else if (!raw.trim()) {
+        hintEl.textContent = 'Вставьте адрес или ссылку целиком — код из неё подставится сам.';
+      }
+    }
+    function go() {
+      var addr = (addrEl.value || '').trim();
+      var code = (codeEl.value || '').trim();
+      if (!addr) { errEl.textContent = 'Введите адрес компьютера или ссылку'; return; }
       var url = /^https?:\/\//i.test(addr) ? addr : ('http://' + addr);
+      var linkCode = parsePair(url);
+      if (linkCode) code = linkCode;
       if (url.indexOf('pair=') < 0) {
-        if (!/^\d{4,8}$/.test(code)) { err.textContent = 'Введите код привязки из приложения на компьютере (цифры)'; return; }
+        if (!/^\d{4,8}$/.test(code)) { errEl.textContent = 'Введите код привязки (6 цифр в конце ссылки после pair=)'; return; }
         url = url.replace(/\/+$/, '').replace(/\/index\.html$/, '') + '/?pair=' + encodeURIComponent(code);
       }
       try { localStorage.setItem('orbita_pc_link', JSON.stringify({ addr: addr, code: code })); } catch (e) {}
-      location.href = url;
-    };
+      rememberPc(addr, code);
+      hintEl.textContent = 'Код привязки: ' + code + '. Подключаюсь к ' + hostOf(addr) + '…';
+      announceCode(code, true);
+      setTimeout(function () { location.href = url; }, 350);
+    }
+    var close = function () { try { ov.remove(); } catch (e) {} };
+    ov.querySelector('#pc-link-x').addEventListener('click', close);
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    addrEl.addEventListener('input', onAddrInput);
+    addrEl.addEventListener('paste', function () { setTimeout(onAddrInput, 30); });
+    codeEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    addrEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    var speakBtn = document.createElement('button');
+    speakBtn.type = 'button';
+    speakBtn.className = 'acc-btn';
+    speakBtn.style.cssText = 'margin-top:6px;padding:8px 10px;font-size:12px;';
+    speakBtn.textContent = '🔊 Озвучить код';
+    speakBtn.addEventListener('click', function () {
+      var c = (codeEl.value || '').trim() || parsePair(addrEl.value || '');
+      if (!c) { hintEl.textContent = 'Сначала вставьте ссылку или введите код — я его произнесу.'; return; }
+      codeEl.value = c;
+      hintEl.textContent = 'Код привязки: ' + c + ' — цифры после pair= в конце ссылки.';
+      announceCode(c, true);
+    });
+    hintEl.parentNode.insertBefore(speakBtn, hintEl.nextSibling);
     ov.querySelector('#pc-link-go').addEventListener('click', go);
-    ov.querySelector('#pc-link-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
-    ov.querySelector('#pc-link-addr').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
     try {
       var saved = JSON.parse(localStorage.getItem('orbita_pc_link') || 'null');
-      if (saved) { if (saved.addr) ov.querySelector('#pc-link-addr').value = saved.addr; if (saved.code) ov.querySelector('#pc-link-code').value = saved.code; }
+      if (saved) {
+        if (saved.addr) addrEl.value = saved.addr;
+        if (saved.code) codeEl.value = saved.code;
+      }
     } catch (e) {}
+    var initialCode = parsePair(addrEl.value);
+    if (initialCode && !codeEl.value) codeEl.value = initialCode;
+    if (codeEl.value) {
+      hintEl.textContent = 'Код привязки: ' + codeEl.value + ' — цифры после pair= в конце ссылки. Нажмите «🔊 Озвучить код», чтобы услышать.';
+      setTimeout(function () { announceCode(codeEl.value, false); }, 500);
+    }
+    renderSaved();
   }
   window.setupMobilePcLink = function () {
     try {
@@ -2292,12 +2413,12 @@ window.__orbitaWeb = !ORBITA_APP;
     list_dir: 'Список файлов', find_files: 'Поиск файлов', mkdir: 'Создание папки', delete: 'Удаление в корзину',
     open: 'Открытие', clipboard_get: 'Чтение буфера обмена', clipboard_set: 'Запись в буфер обмена', type_text: 'Ввод текста',
     screenshot: 'Скриншот экрана', lock_screen: 'Блокировка экрана', plan: 'План работы', ask_user: 'Вопрос пользователю',
-    web_search: 'Поиск в интернете', web_fetch: 'Чтение страницы'
+    web_search: 'Поиск в интернете', web_fetch: 'Чтение страницы', find_in_file: 'Поиск по файлу'
   };
   var AGENT_TOOL_ICONS = {
     shell: '⚙', read_file: '📄', write_file: '💾', edit_file: '✏️', list_dir: '📁', find_files: '🔎', mkdir: '📁',
     delete: '🗑', open: '🚀', clipboard_get: '📋', clipboard_set: '📋', type_text: '⌨️', screenshot: '📸',
-    lock_screen: '🔒', plan: '🗺', ask_user: '❓', web_search: '🔍', web_fetch: '🌐'
+    lock_screen: '🔒', plan: '🗺', ask_user: '❓', web_search: '🔍', web_fetch: '🌐', find_in_file: '🔎'
   };
   function webCall(path) {
     return fetch('/api/web/' + path, { headers: { 'X-Orbita-PC': '1' } }).then(function (res) {
@@ -2313,26 +2434,28 @@ window.__orbitaWeb = !ORBITA_APP;
     '',
     'Инструменты:',
     '- shell {command, shell?:"cmd", timeout?} — выполнить команду PowerShell на ПК (почти всё: программы, файлы, сборка, сеть, реестр, окна).',
-    '- read_file {path} — прочитать файл; write_file {path, content, append?} — записать файл (папки создаются сами; append:true — дописать в конец); edit_file {path, find, replace, all?} — заменить текст в файле (по умолчанию все вхождения, all:false — только первое).',
+    '- read_file {path, start?, length?} — прочитать файл или его часть (start — с какого символа, length — сколько символов, по умолчанию 10000 с начала); find_in_file {path, query} — найти строки с текстом в файле и узнать их позиции; write_file {path, content, append?} — записать файл (папки создаются сами; без append — перезаписать целиком, append:true — дописать в конец); edit_file {path, find, replace, all?} — заменить текст в файле (по умолчанию все вхождения, all:false — только первое).',
     '- list_dir {path}; find_files {query, dir?}; mkdir {path}; delete {path} (в корзину); open {target} (файл, папка, ссылка, программа; на телефоне — открыть игру/сайт в окне предпросмотра).',
     '- clipboard_get {}; clipboard_set {text}; type_text {text} (напечатать в активном окне); screenshot {}; lock_screen {}.',
     '- web_search {query} — поиск в интернете (Bing): названия, ссылки, описания; web_fetch {url} — открыть страницу и прочитать текст. Используй для свежей информации, погоды, новостей, фактов, а также документации и примеров; в ответе указывай ссылки на источники.',
     '- plan {steps:[{"title":"...","status":"pending|in_progress|done"}]} — показать/обновить план работы.',
-    '- ask_user {question, options?:["вариант 1","вариант 2"]} — задать уточняющий вопрос пользователю (выполнение остановится, пока он не ответит). Если есть 2–4 разумных варианта ответа — обязательно передай их в options: пользователь нажмёт кнопку или напишет свой вариант.',
+    '- ask_user {question, options?:["вариант 1","вариант 2"]} — задать уточняющий вопрос пользователю (выполнение остановится, пока он не ответит). Используй РЕДКО — только когда без ответа задачу реально нельзя выполнить. Если есть 2–4 разумных варианта ответа — обязательно передай их в options.',
     '- done {text} — завершить и ответить пользователю (markdown).',
     '',
     'Правила:',
     '- Нужно действие — вызывай инструмент, не рассказывай, как сделать. Обычный вопрос без действий — сразу {"tool":"done","text":"..."}.',
     '- Учитывай предыдущие сообщения этого диалога (свои прошлые ответы и просьбы пользователя), если они есть в начале запроса. Ты помнишь весь этот диалог.',
     '- Задача сложнее одного шага — сначала составь план (plan), по ходу отмечай шаги done и переходи к следующему.',
-    '- Непонятно, чего хочет пользователь — спроси через ask_user (с вариантами ответа), не угадывай.',
+    '- Если пользователь приложил файл и просит «улучши игру / улучши дизайн / сделай красивее / исправь / измени / доработай» (даже коротко и без подробностей) — НЕ задавай уточняющих вопросов и не отвечай общими советами: сам выбери сильные улучшения (дизайн и графика, освещение и тени, эффекты, звук, HUD, управление, производительность), внеси их в файл и покажи готовый результат. Уточняй через ask_user только действительно критичные развилки (например, удаление чужих файлов).',
     '- После каждого инструмента придёт «Результат инструмента …»: продолжай или заверши через done.',
     '- Не выдумывай результаты; если инструмент вернул ошибку — попробуй иначе или сообщи пользователю.',
     '- ВАЖНО про файлы: если read_file или edit_file сообщили «файл не найден» — НЕ ищи его заново и не пробуй другие пути: сразу создай файл инструментом write_file с нужным содержимым (edit_file работает только с существующим файлом). Если файл есть — правь его через edit_file, а не перезаписывай целиком.',
     '- Приложения и программы делай по шагам: файлы, запуск/открытие, проверка, исправление ошибок.',
     '- ВАЖНО про длину ответа: один твой ответ должен генерироваться не дольше ~25 секунд (иначе сервер обрывает ответ). Поэтому большие файлы (больше ~35 строк) записывай частями: write_file {path, content:"часть 1"}, потом write_file {path, content:"часть 2", append:true} и так далее — по 25–40 строк за вызов. Не ленись: даже игра на 300–500 строк собирается за 10–15 частей.',
     '- ИГРЫ (2D и 3D): делай готовую игру одним самодостаточным HTML-файлом (HTML + CSS + JS вместе), например projects/имя-игры/index.html. 2D — Canvas 2D (спрайты рисуй кодом, без картинок), 3D — Three.js с CDN (подключай тегом script по адресу https://unpkg.com/three@0.160.0/build/three.min.js) или чистый WebGL; физика и коллизии — простым кодом, звуки — WebAudio, управление — клавиатура/мышь и обязательно касания (touch) для телефона, адаптивный размер canvas, экраны «Старт / Игра / Победа / Проигрыш», счёт и рестарт. Сначала план (механика, управление, графика, счёт), потом файл частями, затем проверь (read_file/list_dir) и открой через open — пользователь сразу увидит игру.',
+    '- БОЛЬШИЕ ФАЙЛЫ (в т.ч. приложенные игры и сайты): читай частями — read_file {path,start,length} (по 10000 символов), ищи нужные места через find_in_file {path,query} и правь точечно через edit_file. Если нужно пересобрать файл целиком — сначала write_file без append (перезапись), затем части с append:true, пока файл не будет собран полностью; не забудь закрыть все теги и проверить конец файла (read_file с start у конца).',
     '- САЙТЫ и приложения: папка проекта с index.html (+ style.css, script.js при желании), современный адаптивный дизайн, без сборщиков; в конце открой через open.',
+    '- Завершая работу с файлом (игра, сайт, документ), обязательно открой его для предпросмотра: open {target:<путь>}. В ответе done коротко перечисли, что именно улучшено или создано, и укажи путь к готовому файлу.',
     '- Чужие файлы не удаляй без указания; удаление — только в корзину (на телефоне — только созданные тобой файлы в projects).',
     '- Аргументы — строгий JSON, слэши и кавычки экранируй ("C:\\\\Users\\\\..."); текст пользователю — по-русски, можно markdown.'
   ].join('\n');
@@ -2387,6 +2510,8 @@ window.__orbitaWeb = !ORBITA_APP;
     if (name === 'ask_user') return short(args.question, 260);
     if (name === 'web_search') return String(args.query || '');
     if (name === 'web_fetch') return String(args.url || '');
+    if (name === 'find_in_file') return '«' + short(args.query, 80) + '» в ' + String(args.path || '');
+    if (name === 'read_file' && args.path && (args.start || args.length)) return String(args.path) + ' · с ' + (args.start || 0) + ' · ' + (args.length || 10000) + ' симв.';
     if (args.path) return String(args.path);
     if (name === 'clipboard_set') return short(args.text, 160);
     if (name === 'type_text') return short(args.text, 160);
@@ -2449,6 +2574,242 @@ window.__orbitaWeb = !ORBITA_APP;
   }
   window.__orbitaPhonePreview = phonePreview;
 
+  function agentReadChunk(content, path, args) {
+    var text = String(content == null ? '' : content);
+    var total = text.length;
+    var start = parseInt(args && args.start, 10); if (isNaN(start) || start < 0) start = 0;
+    var length = parseInt(args && args.length, 10); if (isNaN(length) || length <= 0) length = 10000;
+    length = Math.max(200, Math.min(16000, length));
+    if (start > total) start = Math.max(0, total - length);
+    var chunk = text.slice(start, start + length);
+    var end = start + chunk.length;
+    var head = 'Файл ' + path + ': всего ' + total + ' символов. Показано ' + start + '–' + end + '.\n\n';
+    var tail = end < total ? '\n\n… Дальше ещё ' + (total - end) + ' символов. Дочитай: read_file {"path":' + JSON.stringify(path) + ',"start":' + end + ',"length":10000}' : '\n\n(это конец файла)';
+    return head + chunk + tail;
+  }
+  function agentFindInFileContent(content, path, query) {
+    var text = String(content || ''), q = String(query || '');
+    if (!q) return 'Пустой запрос поиска';
+    var ql = q.toLowerCase();
+    var lines = text.split(/\r?\n/);
+    var hits = [], pos = 0, count = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (line.toLowerCase().indexOf(ql) >= 0) {
+        count++;
+        if (hits.length < 40) hits.push('строка ' + (i + 1) + ' (символ ' + pos + '): ' + line.trim().slice(0, 220));
+        else if (count === 41) hits.push('… и ещё есть совпадения');
+      }
+      pos += line.length + 1;
+    }
+    if (!hits.length) return 'В файле ' + path + ' не найдено «' + q + '».';
+    return 'Найдено совпадений: ' + count + ' в файле ' + path + ':\n' + hits.join('\n') + '\n\nЧтобы прочитать место целиком: read_file {"path":' + JSON.stringify(path) + ',"start":<символ>,"length":10000}.';
+  }
+
+  /* ---------- файлы результата агента: превью, скачивание, просмотр кода ---------- */
+  function agentFileBaseName(p) { return String(p || '').split(/[\\\/]/).pop() || 'файл'; }
+  function agentPhoneRelPath(p) {
+    var s = String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    var low = s.toLowerCase();
+    var m = low.lastIndexOf('orbita_projects/');
+    if (m >= 0) s = s.slice(m + 'orbita_projects/'.length);
+    low = s.toLowerCase();
+    m = low.lastIndexOf('projects/');
+    if (m >= 0) s = s.slice(m + 'projects/'.length);
+    return s.replace(/^\/+/, '');
+  }
+  function isPhoneLocalPage() { return (typeof NATIVE_APP !== 'undefined' && NATIVE_APP && !HAS_PC); }
+  function agentFileUrl(path, forDownload) {
+    var p = String(path || '').trim();
+    if (/^https?:\/\//i.test(p)) return p;
+    if (isPhoneLocalPage()) return '/p/' + agentPhoneRelPath(p).split('/').map(encodeURIComponent).join('/');
+    return '/api/file?path=' + encodeURIComponent(p) + (forDownload ? '&download=1' : '');
+  }
+  function agentPreviewFile(path) {
+    var p = String(path || '').trim();
+    if (!p) throw new Error('Пустой путь');
+    if (isPhoneLocalPage() && !/^https?:\/\//i.test(p)) { phonePreview(p); return; }
+    var src = agentFileUrl(p) + ((!/^https?:\/\//i.test(p) && agentFileUrl(p).indexOf('?') >= 0) ? '&t=' + Date.now() : '');
+    var old = document.getElementById('phone-prev'); if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'phone-prev';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0d1117;display:flex;flex-direction:column;';
+    var bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:#161b22;border-top:1px solid #2a3140;border-bottom:1px solid #2a3140;color:#e6edf3;font:600 13px system-ui,sans-serif;';
+    var lab = document.createElement('span');
+    lab.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    lab.textContent = '▶ ' + agentFileBaseName(p);
+    var bReload = document.createElement('button');
+    bReload.type = 'button'; bReload.textContent = '↻';
+    bReload.style.cssText = 'border:1px solid #30363d;background:#21262d;color:#e6edf3;border-radius:8px;padding:6px 10px;font:600 13px system-ui,sans-serif;cursor:pointer;';
+    var bClose = document.createElement('button');
+    bClose.type = 'button'; bClose.textContent = 'Закрыть';
+    bClose.style.cssText = 'border:1px solid #ed9760;background:#ed976022;color:#ed9760;border-radius:8px;padding:6px 12px;font:700 13px system-ui,sans-serif;cursor:pointer;';
+    var fr = document.createElement('iframe');
+    fr.style.cssText = 'flex:1;width:100%;border:0;background:#000;';
+    fr.setAttribute('allow', 'autoplay; fullscreen');
+    fr.src = src;
+    bar.appendChild(lab); bar.appendChild(bReload); bar.appendChild(bClose);
+    ov.appendChild(bar); ov.appendChild(fr);
+    document.body.appendChild(ov);
+    bReload.addEventListener('click', function () { fr.src = fr.src; });
+    bClose.addEventListener('click', function () { ov.remove(); });
+  }
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var r = new FileReader();
+        r.onload = function () { var s = String(r.result || ''); resolve(s.slice(s.indexOf(',') + 1)); };
+        r.onerror = function () { reject(new Error('Не удалось прочитать файл')); };
+        r.readAsDataURL(blob);
+      } catch (e) { reject(e); }
+    });
+  }
+  async function agentFetchBlob(path) {
+    var url = agentFileUrl(path);
+    var res = await fetch(url);
+    if (!res.ok) throw new Error('Не удалось получить файл (' + res.status + ')');
+    return await res.blob();
+  }
+  async function agentDownloadFile(path, name) {
+    var nm = name || agentFileBaseName(path);
+    if (hasNativeBridge()) {
+      try {
+        showToast('Скачиваю ' + nm + '…');
+        var blob = await agentFetchBlob(path);
+        var b64 = await blobToBase64(blob);
+        var res = await nativeCall('saveFile', { name: nm, base64: b64 });
+        showToast('Сохранено в «Загрузки»: ' + nm + (res && res.path ? ' (' + res.path + ')' : ''));
+      } catch (e) {
+        showToast('Не удалось скачать: ' + ((e && e.message) ? e.message : String(e)), true);
+      }
+      return;
+    }
+    try {
+      var url = agentFileUrl(path, true);
+      var a = document.createElement('a');
+      a.href = url; a.download = nm; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      showToast('Скачивание началось: ' + nm);
+    } catch (e) {
+      showToast('Не удалось скачать: ' + ((e && e.message) ? e.message : String(e)), true);
+    }
+  }
+  async function agentShowCode(path) {
+    var nm = agentFileBaseName(path);
+    var old = document.getElementById('agent-code-ov'); if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'agent-code-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#070a10d8;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;';
+    ov.innerHTML = '<div style="width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;background:#161b22;border:1px solid #30363d;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px #000c;">' +
+      '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2a3140;color:#e6edf3;font:700 13px system-ui,sans-serif;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📋 ' + esc(nm) + '</span>' +
+      '<button type="button" id="agent-code-copy" style="border:1px solid #ed976066;background:#ed976018;color:#ed9760;border-radius:8px;padding:6px 10px;font:700 12px system-ui,sans-serif;cursor:pointer;">Скопировать код</button>' +
+      '<button type="button" id="agent-code-close" style="border:1px solid #30363d;background:#21262d;color:#e6edf3;border-radius:8px;padding:6px 10px;font:700 12px system-ui,sans-serif;cursor:pointer;">Закрыть</button></div>' +
+      '<pre id="agent-code-pre" style="margin:0;padding:12px;overflow:auto;flex:1;color:#c9d1d9;font:12px/1.5 Consolas,ui-monospace,monospace;white-space:pre;background:#0d1117;">Загружаю код…</pre></div>';
+    document.body.appendChild(ov);
+    var close = function () { try { ov.remove(); } catch (e) {} };
+    ov.querySelector('#agent-code-close').addEventListener('click', close);
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    try {
+      var res = await fetch(agentFileUrl(path));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var text = await res.text();
+      var shown = text.length > 300000 ? text.slice(0, 300000) + '\n… (показаны первые 300 000 символов из ' + text.length + ')' : text;
+      ov.querySelector('#agent-code-pre').textContent = shown;
+      ov.querySelector('#agent-code-copy').addEventListener('click', function () {
+        var cp = function () { showToast('Код скопирован (' + text.length + ' символов)'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(cp, function () { showToast('Не удалось скопировать', true); });
+        else { try { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); cp(); } catch (e) { showToast('Не удалось скопировать', true); } }
+      });
+    } catch (e) {
+      ov.querySelector('#agent-code-pre').textContent = 'Не удалось загрузить код: ' + ((e && e.message) ? e.message : String(e));
+    }
+  }
+  function agentRenderFilesCard(card, state) {
+    var files = (state && Array.isArray(state.files)) ? state.files : [];
+    if (!files.length) return;
+    var old = card.querySelector('.agent-files'); if (old) old.remove();
+    var box = document.createElement('div');
+    box.className = 'agent-files';
+    box.innerHTML = '<div class="agent-sec">Готовые файлы</div>';
+    files.slice(0, 8).forEach(function (fp) {
+      var row = document.createElement('div');
+      row.className = 'agent-file';
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin:6px 0;flex-wrap:wrap;background:#181d26;';
+      var nm = agentFileBaseName(fp);
+      var lab = document.createElement('div');
+      lab.style.cssText = 'flex:1;min-width:130px;font-size:12.5px;font-weight:700;overflow-wrap:anywhere;';
+      lab.textContent = '📄 ' + nm;
+      var title = document.createElement('div');
+      title.style.cssText = 'width:100%;font-size:11px;color:var(--text-muted);overflow-wrap:anywhere;';
+      title.textContent = fp;
+      row.appendChild(lab); row.appendChild(title);
+      function mkBtn(text, fn) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'agent-file-btn';
+        b.style.cssText = 'border:1px solid #ed976066;background:#ed976018;color:var(--primary);border-radius:8px;padding:6px 10px;font:700 12px system-ui,sans-serif;cursor:pointer;';
+        b.textContent = text;
+        b.addEventListener('click', function (ev) { ev.preventDefault(); try { fn(); } catch (e) { showToast((e && e.message) || String(e), true); } });
+        return b;
+      }
+      row.appendChild(mkBtn('▶ Превью', function () { agentPreviewFile(fp); }));
+      row.appendChild(mkBtn('⬇ Скачать', function () { agentDownloadFile(fp, nm); }));
+      row.appendChild(mkBtn('📋 Код', function () { agentShowCode(fp); }));
+      box.appendChild(row);
+    });
+    var finalEl = card.querySelector('.agent-final');
+    if (finalEl && finalEl.parentNode) finalEl.parentNode.insertBefore(box, finalEl);
+    else { var ac = card.querySelector('.agent-card'); if (ac) ac.appendChild(box); }
+  }
+  function speakText(text) {
+    var t = String(text || '').trim(); if (!t) return;
+    if (hasNativeBridge()) { nativeCall('speak', { text: t }).catch(function () {}); return; }
+    try {
+      if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+        var u = new window.SpeechSynthesisUtterance(t);
+        u.lang = 'ru-RU'; u.rate = 0.95;
+        window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  }
+
+  function agentSanitizeName(name) {
+    var s = String(name || 'file').replace(/[\\\/:*?"<>|]+/g, '_').replace(/[\r\n\t]+/g, ' ').trim();
+    s = s.replace(/^\.+/, '').replace(/[. ]+$/, '');
+    return (s || 'file').slice(0, 80);
+  }
+  /* Сохраняем приложенные текстовые файлы (HTML-игры, код, документы) в рабочую папку агента. */
+  async function agentStoreAttachments(attList) {
+    var res = [];
+    if (!attList || !attList.length) return res;
+    var folder = 'upload-' + String(Date.now()).slice(-6);
+    var phoneMode = (typeof NATIVE_APP !== 'undefined' && NATIVE_APP && !HAS_PC);
+    for (var i = 0; i < attList.length; i++) {
+      var a = attList[i];
+      var nm = agentSanitizeName(a.name || ('файл_' + (i + 1)));
+      if (a.type === 'image') { res.push({ name: nm, type: 'image', path: '', note: 'изображение прикреплено в чате' }); continue; }
+      var txt = String(a.text == null ? '' : a.text);
+      if (!a.name) { res.push({ name: nm, type: 'text', path: '', note: 'текст из сообщения' }); continue; }
+      try {
+        if (phoneMode) {
+          var rel = 'projects/' + folder + '/' + nm;
+          var w = await phoneCall('write', { path: rel, content: txt, append: false });
+          if (w && w.ok) res.push({ name: nm, type: 'file', path: w.path, note: '' });
+          else res.push({ name: nm, type: 'file', path: '', note: 'не удалось сохранить: ' + ((w && w.error) || 'ошибка') });
+        } else if (HAS_PC) {
+          var baseDir = (pcEnv && pcEnv.desktop) ? (pcEnv.desktop + '\\Orbita\\projects\\' + folder) : '';
+          if (!baseDir) { res.push({ name: nm, type: 'file', path: '', note: 'не удалось определить рабочий стол' }); continue; }
+          var abs = baseDir + '\\' + nm;
+          var pw = await pcCall('write', { path: abs, content: txt, append: false });
+          res.push({ name: nm, type: 'file', path: (pw && pw.path) || abs, note: '' });
+        } else {
+          res.push({ name: nm, type: 'file', path: '', note: 'нет доступа к файловой системе' });
+        }
+      } catch (e) { res.push({ name: nm, type: 'file', path: '', note: 'ошибка сохранения: ' + ((e && e.message) || e) }); }
+    }
+    return res;
+  }
+
   async function runAgentTool(name, args) {
     args = args || {};
     var cutText = function (s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + '\n… (обрезано, всего ' + s.length + ' символов)' : s; };
@@ -2458,14 +2819,21 @@ window.__orbitaWeb = !ORBITA_APP;
         var prp = String(args.path || '');
         var prf = await phoneCall('read', null, 'path=' + encodeURIComponent(prp));
         if (!prf.ok) return { ok: false, status: 'файл не найден', observation: 'ОШИБКА: файл «' + prp + '» не найден на телефоне (' + (prf.error || 'нет такого файла') + '). НЕ ищи его заново — сразу создай его через write_file {"path":"' + (prp || 'projects/имя/index.html') + '","content":"..."}. На телефоне файлы лежат в папке projects (пример: projects/имя-игры/index.html).' };
-        return { ok: true, status: 'Прочитано (' + String(prf.content || '').length + ' симв.)', observation: cutText(prf.content, 7000) };
+        return { ok: true, status: 'Прочитано (' + String(prf.content || '').length + ' симв.)', observation: agentReadChunk(prf.content, prp, args) };
+      }
+      if (name === 'find_in_file') {
+        var pfp = String(args.path || '').trim();
+        if (!pfp) throw new Error('Нужен path');
+        var pfr = await phoneCall('read', null, 'path=' + encodeURIComponent(pfp));
+        if (!pfr.ok) return { ok: false, status: 'файл не найден', observation: 'ОШИБКА: файл «' + pfp + '» не найден на телефоне. НЕ ищи его заново — создай через write_file.' };
+        return { ok: true, status: 'поиск по файлу', observation: agentFindInFileContent(pfr.content, pfp, args.query) };
       }
       if (name === 'write_file') {
         var pwc = String(args.content == null ? '' : args.content);
         var pwa = args.append === true || args.append === 'true' || args.mode === 'append';
         var pwr = await phoneCall('write', { path: String(args.path || ''), content: pwc, append: pwa });
         if (!pwr.ok) return { ok: false, status: 'ошибка записи', observation: 'ОШИБКА записи: ' + (pwr.error || 'не удалось сохранить файл') };
-        return { ok: true, status: (pwa ? 'дописано: ' : 'сохранено: ') + pwr.path, observation: (pwa ? 'Дописано в файл на телефоне: ' : 'Файл сохранён на телефоне: ') + pwr.path + ' (' + pwc.length + ' символов, всего ' + pwr.size + ' байт). Открыть на экране: open {"target":"' + pwr.path + '"}.' };
+        return { ok: true, status: (pwa ? 'дописано: ' : 'сохранено: ') + pwr.path, observation: (pwa ? 'Дописано в файл на телефоне: ' : 'Файл сохранён на телефоне: ') + pwr.path + ' (' + pwc.length + ' символов, всего ' + pwr.size + ' байт). Открыть на экране: open {"target":"' + pwr.path + '"}' + (pwa ? '' : ' Если пересобираешь большой файл — дописывай следующие части через write_file с append:true.'), filePath: pwr.path };
       }
       if (name === 'edit_file') {
         var pep = String(args.path || '').trim();
@@ -2478,7 +2846,7 @@ window.__orbitaWeb = !ORBITA_APP;
           if (perr.count === 0) return { ok: false, status: 'не найдено', observation: 'ОШИБКА: фрагмент для замены не найден в файле ' + pep + '. Прочитай файл через read_file и укажи точный текст (включая пробелы и переводы строк).' };
           return { ok: false, status: 'ошибка', observation: 'ОШИБКА: ' + (perr.error || 'не удалось изменить файл') };
         }
-        return { ok: true, status: 'заменено: ' + perr.count, observation: 'Файл ' + perr.path + ' изменён на телефоне: заменено вхождений ' + perr.count + ' (теперь ' + perr.chars + ' символов).' };
+        return { ok: true, status: 'заменено: ' + perr.count, observation: 'Файл ' + perr.path + ' изменён на телефоне: заменено вхождений ' + perr.count + ' (теперь ' + perr.chars + ' символов).', filePath: perr.path };
       }
       if (name === 'list_dir') {
         var pld = await phoneCall('list', null, 'path=' + encodeURIComponent(String(args.path || '')));
@@ -2527,13 +2895,22 @@ window.__orbitaWeb = !ORBITA_APP;
       try { rr = await pcCall('read', { path: rpath }); } catch (e) {
         return { ok: false, status: 'файл не найден', observation: 'ОШИБКА: файл «' + rpath + '» не найден (' + (e && e.message ? e.message : 'нет такого файла') + '). НЕ ищи его заново — сразу создай его через write_file {"path":"' + rpath + '","content":"..."}.' };
       }
-      return { ok: true, status: 'Прочитано', observation: cutText(rr.content, 7000) };
+      return { ok: true, status: 'Прочитано', observation: agentReadChunk(rr.content, rpath, args) };
+    }
+    if (name === 'find_in_file') {
+      var ffp = String(args.path || '').trim();
+      if (!ffp) throw new Error('Нужен path');
+      var ffr;
+      try { ffr = await pcCall('read', { path: ffp }); } catch (e) {
+        return { ok: false, status: 'файл не найден', observation: 'ОШИБКА: файл «' + ffp + '» не найден. НЕ ищи его заново — создай через write_file {"path":"' + ffp + '","content":"..."}.' };
+      }
+      return { ok: true, status: 'поиск по файлу', observation: agentFindInFileContent(ffr.content, ffp, args.query) };
     }
     if (name === 'write_file') {
       var wcontent = String(args.content == null ? '' : args.content);
       var wappend = args.append === true || args.append === 'true' || args.mode === 'append';
       var rw = await pcCall('write', { path: String(args.path || ''), content: wcontent, append: wappend });
-      return { ok: true, status: wappend ? 'дописано: ' + rw.path : rw.path, observation: (wappend ? 'Дописано в файл: ' : 'Файл сохранён: ') + rw.path + ' (' + wcontent.length + ' символов)' };
+      return { ok: true, status: wappend ? 'дописано: ' + rw.path : rw.path, observation: (wappend ? 'Дописано в файл: ' : 'Файл сохранён: ') + rw.path + ' (' + wcontent.length + ' символов)' + (wappend ? '' : '. Если пересобираешь большой файл — дописывай следующие части через write_file с append:true.'), filePath: rw.path };
     }
     if (name === 'edit_file') {
       var epath = String(args.path || '').trim();
@@ -2551,7 +2928,7 @@ window.__orbitaWeb = !ORBITA_APP;
       if (args.all === false) { eout = src.slice(0, idx) + erepl + src.slice(idx + efind.length); ecount = 1; }
       else { var eparts = src.split(efind); ecount = eparts.length - 1; eout = eparts.join(erepl); }
       await pcCall('write', { path: epath, content: eout });
-      return { ok: true, status: 'заменено: ' + ecount, observation: 'Файл ' + epath + ' изменён: заменено вхождений ' + ecount + ' (было ' + src.length + ' символов, стало ' + eout.length + ').' };
+      return { ok: true, status: 'заменено: ' + ecount, observation: 'Файл ' + epath + ' изменён: заменено вхождений ' + ecount + ' (было ' + src.length + ' символов, стало ' + eout.length + ').', filePath: epath };
     }
     if (name === 'list_dir') {
       var ld = await pcCall('list?path=' + encodeURIComponent(String(args.path || '')));
@@ -2590,7 +2967,7 @@ window.__orbitaWeb = !ORBITA_APP;
     throw new Error('Неизвестный инструмент: ' + name);
   }
 
-  function agentPushUser(userText) {
+  function agentPushUser(userText, attList) {
     var inp = $('user-input');
     if (inp) { inp.value = ''; inp.style.height = '32px'; inp.dispatchEvent(new Event('input')); }
     if (typeof attachments !== 'undefined' && attachments && attachments.length) { attachments = []; try { renderAttachments(); } catch (e) {} }
@@ -2599,15 +2976,23 @@ window.__orbitaWeb = !ORBITA_APP;
     if (!chat) return null;
     document.querySelector('.welcome')?.remove();
     clearStatus();
-    renderMessageUI('user', userText, []);
-    chat.messages.push({ role: 'user', content: userText, images: [] });
-    if (chat.title === 'Новый чат') { chat.title = userText.slice(0, 40); var tt = $('current-chat-title'); if (tt) tt.textContent = chat.title; }
+    var display = String(userText || '');
+    var images = [];
+    if (attList && attList.length) {
+      var names = attList.map(function (a) { return '📎 ' + (a.name || (a.type === 'image' ? 'изображение' : 'файл')); }).join('\n');
+      display = display ? display + '\n\n' + names : names;
+      images = attList.filter(function (a) { return a.type === 'image'; }).map(function (a) { return a.base64; });
+    }
+    renderMessageUI('user', display, images);
+    chat.messages.push({ role: 'user', content: display, images: images });
+    var titleSrc = String(userText || (attList && attList[0] && attList[0].name) || 'Задача агенту');
+    if (chat.title === 'Новый чат') { chat.title = titleSrc.slice(0, 40); var tt = $('current-chat-title'); if (tt) tt.textContent = chat.title; }
     saveData(); renderChatList();
     return chat;
   }
 
   function agentNewState(task) {
-    return { id: 'run_' + Date.now(), task: task, plan: [], steps: [], convo: [], awaitingUser: false, question: '', startedAt: Date.now() };
+    return { id: 'run_' + Date.now(), task: task, plan: [], steps: [], files: [], convo: [], awaitingUser: false, question: '', startedAt: Date.now() };
   }
 
   function agentNormalizePlan(steps) {
@@ -2721,6 +3106,10 @@ window.__orbitaWeb = !ORBITA_APP;
         lines.push('- ' + (AGENT_TOOL_ICONS[s.tool] || '•') + ' ' + s.title + det + ' → ' + (s.status === 'error' ? '❌ ошибка' : '✅ готово'));
       });
     }
+    if (state.files && state.files.length) {
+      lines.push('');
+      lines.push('**Готовые файлы:** ' + state.files.slice(0, 8).map(function (f) { return '`' + String(f).replace(/`/g, "'") + '`'; }).join(', '));
+    }
     if (finalText) { lines.push(''); lines.push('---'); lines.push(''); lines.push(finalText); }
     return lines.join('\n');
   }
@@ -2729,7 +3118,10 @@ window.__orbitaWeb = !ORBITA_APP;
     if (!state) return;
     if (Array.isArray(state.convo)) {
       if (state.convo.length > 28) state.convo = [state.convo[0]].concat(state.convo.slice(-26));
-      state.convo.forEach(function (m) { if (m && typeof m.content === 'string' && m.content.length > 6000) m.content = m.content.slice(0, 6000) + '\n…'; });
+      state.convo.forEach(function (m, idx) {
+        var lim = idx === 0 ? 26000 : 6000;
+        if (m && typeof m.content === 'string' && m.content.length > lim) m.content = m.content.slice(0, lim) + '\n…';
+      });
     }
     if (Array.isArray(state.steps)) state.steps.forEach(function (s) { if (s && typeof s.output === 'string' && s.output.length > 1400) s.output = s.output.slice(0, 1400) + '…'; });
   }
@@ -2822,7 +3214,12 @@ window.__orbitaWeb = !ORBITA_APP;
   async function runAgentTask(textNow) {
     if (agentRunning) { showToast('Агент ещё выполняет задачу — дождитесь завершения.'); return; }
     agentRunning = true;
-    var chat = agentPushUser(textNow);
+    var attSnapshot = (typeof attachments !== 'undefined' && attachments) ? attachments.slice() : [];
+    var storedAtt = [];
+    if (attSnapshot.length) {
+      try { storedAtt = await agentStoreAttachments(attSnapshot); } catch (e) { storedAtt = []; }
+    }
+    var chat = agentPushUser(textNow, attSnapshot);
     if (!chat) { agentRunning = false; return; }
     var prev = chat.agentState;
     var resumeRe = /^(продолжай|продолжи|дальше|давай дальше|продолжить|go|continue)[.!…\s]*$/i;
@@ -2854,10 +3251,27 @@ window.__orbitaWeb = !ORBITA_APP;
           histInfo = '\n\n=== Предыдущие сообщения этого диалога (смотри на свои прошлые ответы и учитывай их) ===\n' + htext;
         }
       } catch (e) {}
+      var attachInfo = '';
+      if (attSnapshot.length) {
+        var linesA = ['', '', '=== Пользователь приложил файл(ы) ==='];
+        attSnapshot.forEach(function (a, ai) {
+          var st = storedAtt[ai] || {};
+          var what = st.path ? ('сохранён в файл: ' + st.path) : (st.note || 'без файла');
+          linesA.push('- «' + (a.name || (a.type === 'image' ? 'изображение' : 'файл')) + '» — ' + what + (a.type === 'image' ? ' (картинка)' : ''));
+        });
+        var anyPath = storedAtt.some(function (s) { return s && s.path; });
+        if (anyPath) {
+          linesA.push('ВАЖНО: приложенный файл(ы) уже лежит в рабочей папке по указанному пути — работай с ним напрямую, не проси пользователя прислать код заново.');
+          linesA.push('Если пользователь просит «улучши игру / улучши дизайн / сделай красивее / исправь / измени / доработай» (даже коротко) — НЕ задавай уточняющих вопросов: сам выбери сильные улучшения (дизайн и графика, освещение и тени, Bloom/эффекты, небо и атмосфера, звук, HUD/интерфейс, управление, производительность), внеси их в файл и покажи готовый результат.');
+          linesA.push('Как работать с большим файлом: read_file {path,start,length} читает кусок (по 10000 символов); find_in_file {path,query} ищет строки и возвращает позиции; правь точечно через edit_file; если пересобираешь файл целиком — сначала write_file без append (перезапись), потом части с append:true, пока файл не будет собран полностью. В конце проверь конец файла и вызови open {target:<путь>} для предпросмотра.');
+        }
+        attachInfo = linesA.join('\n');
+      }
       state = agentNewState(textNow);
-      var mobileNote = HAS_PC ? '' : '\n\nВАЖНО: ты — агент Orbita AI в мобильном приложении на телефоне. Доступа к ПК нет: инструменты shell, clipboard_get/set, type_text, screenshot, lock_screen недоступны и вызывать их нельзя. Твои инструменты работают прямо на телефоне: read_file, write_file, edit_file, list_dir, mkdir, delete — файлы в папке projects (пути вида projects/имя-проекта/index.html; эта папка — твоё рабочее пространство на телефоне, корень «projects»); open {target:"projects/.../index.html"} — открыть созданную игру или сайт в окне предпросмотра на экране телефона; web_search, web_fetch — интернет (поиск и чтение страниц); plan, ask_user, done. Ты умеешь создавать прямо на телефоне полноценные игры (2D на Canvas и 3D на Three.js/WebGL), сайты и приложения — пиши файлы частями через write_file, проверяй и открывай через open. Ищи информацию в интернете при необходимости и указывай ссылки. Отвечай от имени «Орбита AI».';
-      state.convo = [{ role: 'user', content: AGENT_PROMPT + mobileNote + pathsInfo + histInfo + '\n\nЗадача пользователя: ' + textNow }];
+      var mobileNote = HAS_PC ? '' : '\n\nВАЖНО: ты — агент Orbita AI в мобильном приложении на телефоне. Доступа к ПК нет: инструменты shell, clipboard_get/set, type_text, screenshot, lock_screen недоступны и вызывать их нельзя. Твои инструменты работают прямо на телефоне: read_file {path,start?,length?} (кусками по 10000 символов), find_in_file {path,query} (поиск по файлу), write_file, edit_file, list_dir, mkdir, delete — файлы в папке projects (пути вида projects/имя-проекта/index.html; эта папка — твоё рабочее пространство на телефоне, корень «projects»); open {target:"projects/.../index.html"} — открыть созданную или улучшенную игру/сайт в окне предпросмотра на экране телефона; web_search, web_fetch — интернет (поиск и чтение страниц); plan, ask_user, done. Ты умеешь создавать и улучшать прямо на телефоне полноценные игры (2D на Canvas и 3D на Three.js/WebGL), сайты и приложения — пиши файлы частями через write_file, проверяй и открывай через open. Ищи информацию в интернете при необходимости и указывай ссылки. Отвечай от имени «Орбита AI».';
+      state.convo = [{ role: 'user', content: AGENT_PROMPT + mobileNote + pathsInfo + histInfo + attachInfo + '\n\nЗадача пользователя: ' + textNow }];
     }
+    state.files = Array.isArray(state.files) ? state.files : [];
     chat.agentState = state;
     var t0 = Date.now();
     var chatBox = $('chat-box');
@@ -2915,6 +3329,7 @@ window.__orbitaWeb = !ORBITA_APP;
             }
             var svStep = { tool: 'write_file', title: 'Запись файла (часть, ответ оборвался)', detail: salvage.path + ' · ' + salvage.content.length + ' симв.', status: svRes.ok ? 'done' : 'error', resultShort: svRes.status || '', output: svRes.observation || '' };
             state.steps.push(svStep);
+            if (svRes && svRes.ok && salvage.path && state.files.indexOf(salvage.path) < 0) state.files.push(salvage.path);
             var svEl = agentAddStep(card, svStep);
             agentUpdateStep(svEl, svStep);
             logActivity('💾', 'Агент · шаг ' + step + ': запись части файла', salvage.path + ' · ' + salvage.content.length + ' симв.', svRes.ok ? 'done' : 'error');
@@ -2945,6 +3360,7 @@ window.__orbitaWeb = !ORBITA_APP;
             }
             var svStep2 = { tool: 'write_file', title: 'Запись файла (часть, ответ оборвался)', detail: salvage2.path + ' · ' + salvage2.content.length + ' симв.', status: svRes2.ok ? 'done' : 'error', resultShort: svRes2.status || '', output: svRes2.observation || '' };
             state.steps.push(svStep2);
+            if (svRes2 && svRes2.ok && salvage2.path && state.files.indexOf(salvage2.path) < 0) state.files.push(salvage2.path);
             var svEl2 = agentAddStep(card, svStep2);
             agentUpdateStep(svEl2, svStep2);
             logActivity('💾', 'Агент · шаг ' + step + ': запись части файла', salvage2.path + ' · ' + salvage2.content.length + ' симв.', svRes2.ok ? 'done' : 'error');
@@ -3028,6 +3444,10 @@ window.__orbitaWeb = !ORBITA_APP;
         stObj.status = toolRes.ok ? 'done' : 'error';
         stObj.resultShort = toolRes.status || '';
         stObj.output = toolRes.observation || '';
+        if ((toolName === 'write_file' || toolName === 'edit_file') && toolRes.ok) {
+          var fpath = toolRes.filePath || String(toolArgs.path || '').trim();
+          if (fpath && state.files.indexOf(fpath) < 0) state.files.push(fpath);
+        }
         agentUpdateStep(stEl, stObj);
         logActivity(AGENT_TOOL_ICONS[toolName] || 'pc', 'Агент · шаг ' + step + ': ' + title, (detail || '').slice(0, 280), toolRes.ok ? 'done' : 'error');
         state.convo.push({ role: 'assistant', content: reply });
@@ -3084,6 +3504,7 @@ window.__orbitaWeb = !ORBITA_APP;
       agentCardState(card, 'done', 'готово · шагов: ' + toolCount, elapsed + ' с');
       finalEl.hidden = false;
       finalEl.innerHTML = finalText ? formatText(finalText) : '';
+      try { agentRenderFilesCard(card, state); } catch (e) {}
       chat.agentState = null;
       var summary = agentBuildSummary(state, finalText, 'задача выполнена');
       agentPushAssistantMessage(chat, summary, true);
