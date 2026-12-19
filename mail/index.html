@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Почта Орбиты — письма, единый поиск и сейф под паролем</title>
+<meta name="description" content="Почта Орбиты — отдельное приложение: письма и папки, единый поиск по почте и сейфу, личный кабинет и Сейф Орбиты с шифрованием мастер-паролем.">
+<meta name="theme-color" content="#0c1017">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='11' fill='%23ed9760'/%3E%3Cellipse cx='20' cy='20' rx='18' ry='6' fill='none' stroke='%23ed9760' stroke-width='2' transform='rotate(-22 20 20)'/%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D0%9F%D0%BE%D1%87%D1%82%D0%B0%20%D0%9E%D1%80%D0%B1%D0%B8%D1%82%D1%8B%22%2C%22short_name%22%3A%22%D0%9F%D0%BE%D1%87%D1%82%D0%B0%22%2C%22start_url%22%3A%22https%3A%2F%2Farhangel3.github.io%2Forbita-hub%2Fmail%2F%22%2C%22scope%22%3A%22https%3A%2F%2Farhangel3.github.io%2Forbita-hub%2Fmail%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230c1017%22%2C%22theme_color%22%3A%22%230c1017%22%2C%22lang%22%3A%22ru%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Farhangel3.github.io%2Forbita-hub%2Ficons%2Ficon-192.png%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2Farhangel3.github.io%2Forbita-hub%2Ficons%2Ficon-512.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+<style>
+:root{--bg:#0c1017;--bg-soft:#10151e;--panel:#151b24;--panel-2:#1b222d;--border:#28313d;--border-soft:#1f2732;--text:#eef2f7;--muted:#9aa4b2;--dim:#6f7a89;--accent:#ed9760;--accent-2:#ed976018;--accent-line:#ed976055;--blue:#7fb6ff;--green:#7fd09b;--red:#ff8b8b;--yellow:#f0c46b;--radius:16px;--shadow:0 18px 50px #0007}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Manrope','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input,textarea{font-family:inherit}
+a{color:inherit}
+[hidden]{display:none !important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:-999px;top:8px;z-index:100;background:var(--accent);color:#1a0e06;padding:8px 14px;border-radius:10px;font-weight:700;text-decoration:none}
+.skip-link:focus{left:12px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.app{display:flex;min-height:100vh}
+/* ===== Sidebar ===== */
+.sidebar{width:248px;flex-shrink:0;position:fixed;left:0;top:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:20px 14px 16px;background:var(--bg-soft);border-right:1px solid var(--border-soft);z-index:30;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:11px;background:none;border:0;color:var(--text);cursor:pointer;padding:2px 6px 8px;text-align:left}
+.brand-logo{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center}
+.brand-text{font-weight:800;font-size:18px;letter-spacing:-.3px;line-height:1.1;display:flex;flex-direction:column}
+.brand-text small{font-weight:700;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);margin-top:3px}
+.btn-compose{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:12px;padding:11px 14px;background:linear-gradient(135deg,#f2a56f,#dc7d45);color:#1c0f06;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 22px #ed97602e;transition:filter .15s,transform .08s}
+.btn-compose:hover{filter:brightness(1.06)}
+.btn-compose:active{transform:translateY(1px)}
+.side-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);font-weight:800;padding:10px 10px 1px}
+.folders,.services{display:flex;flex-direction:column;gap:3px}
+.folder-btn,.service-btn{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border-radius:11px;border:1px solid transparent;background:none;color:var(--muted);font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;transition:background .15s,color .15s,border-color .15s}
+.folder-btn:hover,.service-btn:hover{background:#ffffff08;color:var(--text)}
+.folder-btn.active,.service-btn.active{background:var(--accent-2);border-color:var(--accent-line);color:var(--accent)}
+.fic{width:18px;text-align:center;font-size:14px;flex-shrink:0}
+.fcount{margin-left:auto;min-width:20px;text-align:center;font-size:11px;font-weight:800;color:var(--dim);background:#ffffff0a;border-radius:999px;padding:1px 6px}
+.fcount.has-unread{background:var(--accent);color:#1c0f06}
+.lock-pill{margin-left:auto;font-size:11px;opacity:.85}
+.side-spacer{flex:1;min-height:10px}
+.side-profile{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:12px;border:1px solid var(--border-soft);background:var(--panel);color:var(--text);cursor:pointer;text-align:left}
+.side-profile:hover{border-color:var(--accent-line)}
+.side-profile-text{min-width:0;display:flex;flex-direction:column}
+.side-profile-text b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-profile-text small{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:linear-gradient(135deg,#ed9760,#b35f30);color:#1a0e06;font-weight:800;font-size:14px}
+.avatar-lg{width:56px;height:56px;font-size:23px}
+.side-install{width:100%;border:1px solid var(--border-soft);background:none;color:var(--muted);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.side-install:hover{color:var(--text);border-color:var(--border)}
+.side-link{display:block;padding:6px 10px;font-size:12px;color:var(--dim);text-decoration:none;border-radius:9px}
+.side-link:hover{color:var(--accent);background:#ffffff05}
+/* ===== Main / topbar ===== */
+.main{margin-left:248px;flex:1;min-width:0;display:flex;flex-direction:column;min-height:100vh}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 28px;background:#0c1017e2;backdrop-filter:blur(12px);border-bottom:1px solid var(--border-soft)}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+.topbar-home{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border-radius:11px;text-decoration:none}
+.topbar-home:hover{background:#ffffff0a}
+.topbar-date{font-size:11.5px;color:var(--dim);letter-spacing:.2px}
+.topbar-title{margin:0;font-size:20px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
+.topbar-right{display:flex;align-items:center;gap:9px;flex-shrink:0;min-width:0}
+.search-trigger{display:flex;align-items:center;gap:8px;min-width:230px;max-width:340px;flex:1 1 260px;border:1px solid var(--border-soft);background:var(--panel);color:var(--dim);border-radius:999px;padding:8px 14px;font-size:12.5px;cursor:pointer;text-align:left}
+.search-trigger:hover{border-color:var(--accent-line);color:var(--muted)}
+.search-trigger .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-chip{display:flex;align-items:center;gap:8px;border:1px solid var(--border-soft);background:var(--panel);color:var(--text);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;font-size:13px;font-weight:700;max-width:200px}
+.profile-chip:hover{border-color:var(--accent-line)}
+.profile-chip-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.content{padding:24px 28px 76px;max-width:1240px;width:100%;margin:0 auto}
+.view{display:none}
+.view.active{display:block;animation:fadeIn .18s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.view-lead{color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 16px;max-width:780px}
+.eyebrow{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:800;margin:0 0 4px}
+/* ===== Common controls ===== */
+.panel{background:var(--panel);border:1px solid var(--border-soft);border-radius:var(--radius);padding:20px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border);background:#ffffff06;color:var(--text);border-radius:11px;padding:10px 14px;font-weight:700;font-size:13.5px;cursor:pointer;text-decoration:none;line-height:1.2;transition:background .15s,border-color .15s,transform .08s}
+.btn:hover{background:#ffffff0d;border-color:#3a4656}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:#ed976022;border-color:#ed976078;color:var(--accent)}
+.btn-primary:hover{background:#ed976033;border-color:#ed9760aa}
+.btn-sm{padding:7px 11px;font-size:12.5px;border-radius:9px}
+.btn.ghost{background:none}
+.danger-outline{border-color:#ff8b8b50;color:#ffb0b0}
+.danger-outline:hover{background:#ff8b8b14;border-color:#ff8b8b90}
+.btn.danger{background:#ff8b8b1c;border-color:#ff8b8b70;color:#ffb0b0}
+.btn.danger:hover{background:#ff8b8b2a}
+.icon-btn{width:34px;height:34px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid var(--border);background:#ffffff06;color:var(--muted);font-size:15px;cursor:pointer;line-height:1;flex-shrink:0}
+.icon-btn:hover{color:var(--text);border-color:#3a4656}
+.icon-btn.danger:hover{color:var(--red);border-color:#ff8b8b70;background:#ff8b8b12}
+.link-btn{background:none;border:0;color:var(--accent);font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 0}
+.link-btn:hover{text-decoration:underline}
+.input{width:100%;background:var(--bg-soft);border:1px solid var(--border);border-radius:11px;color:var(--text);padding:10px 12px;font-size:14px;min-height:42px;outline:none;transition:border-color .15s,box-shadow .15s;color-scheme:dark}
+.input::placeholder{color:#67717f}
+.input:focus{border-color:#ed976090;box-shadow:0 0 0 3px #ed97601f}
+.input[aria-invalid="true"]{border-color:#ff8b8b99;box-shadow:0 0 0 3px #ff8b8b1a}
+.input:disabled{opacity:.6}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:12px;color:var(--muted);font-weight:600}
+.field-error{margin:2px 0 0;color:#ffb0b0;font-size:12.5px;font-weight:600}
+.hint{color:var(--dim);font-size:12px;line-height:1.6;margin:0}
+.empty-state{padding:26px 14px;text-align:center;color:var(--muted);font-size:13px}
+.empty-state .empty-ic{font-size:30px;margin-bottom:7px}
+.empty-state h3{margin:0 0 6px;font-size:16px;color:var(--text);letter-spacing:-.2px}
+.empty-state p{margin:0 auto 13px;max-width:380px;line-height:1.65}
+/* ===== Mail ===== */
+.mail-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px;align-items:start}
+.mail-layout>*{min-width:0}
+.mail-list-pane{display:flex;flex-direction:column;gap:10px;padding:14px;min-height:460px}
+.list-compose{width:100%;justify-content:center}
+.folder-tabs{display:flex;flex-wrap:wrap;gap:5px}
+.tab-btn{border:1px solid var(--border-soft);background:none;color:var(--muted);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;line-height:1.4}
+.tab-btn:hover{color:var(--text);border-color:var(--border)}
+.tab-btn.active{background:var(--accent-2);border-color:var(--accent-line);color:var(--accent)}
+.list-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px}
+.list-head h2{margin:0;font-size:16px;font-weight:800;letter-spacing:-.2px}
+.list-count{font-size:11.5px;color:var(--dim)}
+.mail-list{display:flex;flex-direction:column;gap:5px;max-height:600px;overflow-y:auto}
+.mail-item{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;max-width:100%;overflow:hidden;text-align:left;background:transparent;border:1px solid transparent;border-radius:11px;padding:10px 11px;color:var(--text);cursor:pointer}
+.mail-item:hover{background:#ffffff06}
+.mail-item.active{background:var(--accent-2);border-color:var(--accent-line)}
+.mail-item.unread .mail-item-top b{color:var(--text)}
+.mail-item.unread .mail-item-top b::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:middle}
+.mail-item-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mail-item-top b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--muted)}
+.mail-item-top small{font-size:10.5px;color:var(--dim);flex-shrink:0}
+.mail-item-subj{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail-item-snip{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-empty{font-size:12.5px;color:var(--dim);padding:10px 4px;line-height:1.6}
+.mail-reader-pane{min-height:460px;display:flex;flex-direction:column}
+.mail-toolbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px}
+.mail-toolbar .back-btn{margin-right:auto}
+.mail-subject{font-size:21px;font-weight:800;letter-spacing:-.35px;line-height:1.25;margin:2px 0 6px;overflow-wrap:anywhere}
+.mail-meta{font-size:12px;color:var(--dim);margin-bottom:12px;overflow-wrap:anywhere}
+.mail-body{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.72;background:var(--panel-2);border:1px solid var(--border-soft);border-radius:12px;padding:15px;min-height:200px}
+.mail-compose-form{display:flex;flex-direction:column;gap:11px}
+.compose-head{display:flex;align-items:center;gap:9px;margin-bottom:2px}
+.compose-head b{font-size:16px;font-weight:800}
+.compose-form .mail-body-input{min-height:220px;resize:vertical;line-height:1.65}
+.compose-form .cta-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* ===== Search ===== */
+.search-panel{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;padding:16px}
+.search-row{display:flex;align-items:center;gap:10px;background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:4px 12px}
+.search-row:focus-within{border-color:#ed976090;box-shadow:0 0 0 3px #ed97601f}
+.search-row .search-ic{font-size:16px;flex-shrink:0}
+.search-input{flex:1;min-width:0;background:transparent;border:0;box-shadow:none !important;font-size:16px;min-height:44px;padding-left:0;padding-right:0}
+.search-results{display:flex;flex-direction:column;gap:12px}
+.search-summary{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--dim);font-size:12px}
+.search-group{background:var(--panel);border:1px solid var(--border-soft);border-radius:14px;padding:14px}
+.search-group h3{margin:0 0 8px;font-size:12.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.search-result{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:9px 10px;color:var(--text);cursor:pointer}
+.search-result:hover{background:#ffffff07;border-color:var(--border-soft)}
+.search-kind{flex-shrink:0;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--accent-2);border:1px solid #ed976040;color:var(--accent);margin-top:2px;white-space:nowrap}
+.search-text{min-width:0;display:flex;flex-direction:column;gap:1px}
+.search-text b{font-size:13.5px;font-weight:700;overflow-wrap:anywhere}
+.search-text small{font-size:11.5px;color:var(--dim);overflow-wrap:anywhere}
+.search-notice{background:var(--panel);border:1px solid #ed97603d;border-radius:14px;padding:14px 16px;font-size:13px;color:var(--muted);line-height:1.65}
+.search-notice b{color:var(--text)}
+/* ===== Cabinet ===== */
+.cabinet-grid{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:16px;align-items:start}
+.cabinet-grid>*{min-width:0}
+.cabinet-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.account-head{display:flex;align-items:center;gap:13px;margin-bottom:14px;min-width:0}
+.account-head h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.4px;overflow-wrap:anywhere}
+.account-mail{margin:2px 0 0;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.account-form{display:flex;flex-direction:column;gap:11px}
+.mail-address-input{display:flex;align-items:stretch;background:var(--bg-soft);border:1px solid var(--border);border-radius:11px;overflow:hidden}
+.mail-address-input:focus-within{border-color:#ed976090;box-shadow:0 0 0 3px #ed97601f}
+.mail-address-input .input{border:0;border-radius:0;background:transparent;box-shadow:none !important;min-width:0;flex:1}
+.mail-domain{display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--dim);border-left:1px solid var(--border-soft);background:#ffffff04;white-space:nowrap}
+.mail-address-input.invalid{border-color:#ff8b8b99}
+.privacy-card h3{margin:0 0 8px;font-size:15.5px;font-weight:800}
+.privacy-card ul{margin:0 0 12px;padding-left:19px;color:var(--muted);font-size:12.8px;line-height:1.75}
+.privacy-card b{color:var(--text)}
+.privacy-actions{display:flex;flex-wrap:wrap;gap:8px}
+/* ===== Vault ===== */
+.vault-card{padding:20px}
+.vault-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px}
+.vault-head h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.35px}
+.vault-state{flex-shrink:0;font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;border:1px solid var(--border-soft);color:var(--muted);background:#ffffff06}
+.vault-state.open{color:var(--green);border-color:#7fd09b55;background:#7fd09b12}
+.vault-state.locked{color:var(--yellow);border-color:#f0c46b55;background:#f0c46b10}
+.vault-setup,.vault-lock{display:flex;flex-direction:column;gap:11px;max-width:440px}
+.vault-panel-title{margin:4px 0 0;font-size:15.5px;font-weight:800}
+.vault-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.vault-toolbar h3{margin:0;font-size:15px;font-weight:800;color:var(--green)}
+.vault-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;padding:13px;background:var(--panel-2);border:1px solid var(--border-soft);border-radius:12px;margin-bottom:14px}
+.vault-form .vault-field-wide{grid-column:1/-1}
+.vault-form-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vault-form .field-error{grid-column:1/-1;margin:0}
+.vault-list{display:flex;flex-direction:column;gap:10px}
+.vault-item{background:var(--panel-2);border:1px solid var(--border-soft);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;min-width:0;transition:border-color .3s,background .3s}
+.vault-item.flash{border-color:var(--accent-line);background:#ed976014}
+.vault-item-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.vault-item-head b{font-size:14px;overflow-wrap:anywhere}
+.vault-item-head small{font-size:11px;color:var(--dim);flex-shrink:0}
+.vault-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:13px;min-width:0}
+.vault-label{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;font-weight:800;min-width:54px}
+.vault-row code{background:#0f141c;border:1px solid var(--border-soft);border-radius:7px;padding:3px 8px;font-family:Consolas,'Courier New',monospace;font-size:12.5px;overflow-wrap:anywhere;max-width:100%}
+.vault-note-text{color:var(--muted);overflow-wrap:anywhere}
+.vault-item-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:2px}
+/* ===== Bottom nav, toast, modal ===== */
+.bottom-nav{display:none}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:80;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 28px);background:#222a36;border:1px solid #ed976075;color:var(--text);border-radius:13px;padding:11px 15px;font-size:13px;font-weight:600;box-shadow:0 14px 36px #000a;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast-action{background:none;border:0;color:var(--accent);font-weight:800;font-size:12.5px;cursor:pointer;padding:2px 4px;white-space:nowrap}
+.modal-backdrop{position:fixed;inset:0;z-index:90;background:#05070ad9;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{width:min(440px,100%);background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:0 24px 70px #000c}
+.modal h2{margin:0 0 8px;font-size:18px;font-weight:800;letter-spacing:-.3px}
+.modal p{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.6}
+.modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+body.modal-open{overflow:hidden}
+/* ===== Responsive ===== */
+@media (max-width:1080px){
+  .cabinet-grid{grid-template-columns:1fr}
+  .search-trigger{min-width:170px}
+}
+@media (max-width:900px){
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .topbar{padding:10px 14px;gap:8px}
+  .topbar-home{width:32px;height:32px}
+  .topbar-title{font-size:18px}
+  .content{padding:15px 14px 92px}
+  .search-trigger{flex:0 0 auto;min-width:0;max-width:none;width:34px;height:34px;padding:0;justify-content:center;border-radius:50%}
+  .search-trigger .label{display:none}
+  .profile-chip{padding:3px;max-width:none}
+  .profile-chip-name{display:none}
+  .bottom-nav{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:#10151ef2;backdrop-filter:blur(12px);border-top:1px solid var(--border-soft);padding:5px 8px calc(5px + env(safe-area-inset-bottom))}
+  .bottom-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:var(--dim);font-size:10.5px;font-weight:700;padding:6px 2px;border-radius:10px;cursor:pointer;min-height:48px}
+  .bottom-btn span{font-size:17px;line-height:1}
+  .bottom-btn.active{color:var(--accent)}
+  .toast{bottom:80px}
+  .mail-layout{grid-template-columns:1fr}
+  .mail-layout.editing .mail-list-pane{display:none}
+  .mail-layout:not(.editing) .mail-reader-pane{display:none}
+  .mail-list-pane{min-height:0;padding:12px}
+  .mail-list{max-height:none}
+  .mail-reader-pane{min-height:360px}
+  .vault-form{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .mail-subject{font-size:18px}
+  .mail-domain{font-size:12px;padding:0 9px}
+  .search-group{padding:12px}
+  .modal-actions .btn{flex:1 1 auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">К содержимому</a>
+<div class="app">
+  <aside class="sidebar" aria-label="Почта Орбиты">
+    <button class="brand" type="button" data-go="mail" aria-label="Почта Орбиты — к письмам">
+      <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 40 40" width="38" height="38"><defs><radialGradient id="pgS" cx="35%" cy="30%"><stop offset="0" stop-color="#ffc79c"/><stop offset=".55" stop-color="#ed9760"/><stop offset="1" stop-color="#a8552a"/></radialGradient></defs><circle cx="20" cy="20" r="11" fill="url(#pgS)"/><ellipse cx="20" cy="20" rx="18" ry="6" fill="none" stroke="#ed9760" stroke-width="1.6" transform="rotate(-22 20 20)"/></svg></span>
+      <span class="brand-text">Орбита<small>почта</small></span>
+    </button>
+    <button class="btn-compose" type="button" id="side-compose">✎ Написать письмо</button>
+    <div class="side-label">Папки</div>
+    <nav class="folders" aria-label="Папки почты">
+      <button class="folder-btn active" type="button" data-folder="inbox" aria-current="true"><span class="fic" aria-hidden="true">📥</span>Входящие<span class="fcount" id="cnt-inbox">0</span></button>
+      <button class="folder-btn" type="button" data-folder="sent"><span class="fic" aria-hidden="true">📤</span>Отправленные<span class="fcount" id="cnt-sent">0</span></button>
+      <button class="folder-btn" type="button" data-folder="drafts"><span class="fic" aria-hidden="true">📝</span>Черновики<span class="fcount" id="cnt-drafts">0</span></button>
+      <button class="folder-btn" type="button" data-folder="trash"><span class="fic" aria-hidden="true">🗑</span>Корзина<span class="fcount" id="cnt-trash">0</span></button>
+    </nav>
+    <div class="side-label">Сервисы</div>
+    <nav class="services" aria-label="Сервисы">
+      <button class="service-btn" type="button" data-go="search"><span class="fic" aria-hidden="true">🔍</span>Единый поиск</button>
+      <button class="service-btn" type="button" data-go="cabinet"><span class="fic" aria-hidden="true">👤</span>Личный кабинет<span class="lock-pill" id="side-vault-pill" hidden></span></button>
+    </nav>
+    <div class="side-spacer"></div>
+    <button class="side-profile" type="button" data-go="cabinet" aria-label="Личный кабинет">
+      <span class="avatar" id="side-avatar">Г</span>
+      <span class="side-profile-text"><b id="side-name">Гость</b><small id="side-email">user@orbita.local</small></span>
+    </button>
+    <button class="side-install" type="button" id="install-btn" hidden>📲 Установить приложение</button>
+    <a class="side-link" href="../app/">✦ Orbita AI</a>
+    <a class="side-link" href="../index.html">← Сайт Orbita AI</a>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="topbar-home" href="#mail" data-go="mail" aria-label="Почта Орбиты — к письмам" title="К почте"><svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><defs><radialGradient id="pgT" cx="35%" cy="30%"><stop offset="0" stop-color="#ffc79c"/><stop offset=".55" stop-color="#ed9760"/><stop offset="1" stop-color="#a8552a"/></radialGradient></defs><circle cx="20" cy="20" r="11" fill="url(#pgT)"/><ellipse cx="20" cy="20" rx="18" ry="6" fill="none" stroke="#ed9760" stroke-width="1.6" transform="rotate(-22 20 20)"/></svg></a>
+        <div>
+          <div class="topbar-date" id="topbar-date"></div>
+          <h1 class="topbar-title" id="topbar-title">Почта Орбиты</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="search-trigger" type="button" data-go="search" aria-label="Единый поиск по почте и сейфу" title="Единый поиск по почте и сейфу"><span aria-hidden="true">🔍</span><span class="label">Поиск по почте и сейфу…</span></button>
+        <button class="profile-chip" type="button" data-go="cabinet" aria-label="Личный кабинет">
+          <span class="avatar" id="top-avatar">Г</span><span class="profile-chip-name" id="top-name">Гость</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content" id="main-content">
+      <section class="view active" data-view="mail">
+        <div class="mail-layout" id="mail-layout">
+          <aside class="mail-list-pane panel">
+            <button class="btn btn-primary btn-sm list-compose" type="button" id="list-compose">✎ Написать письмо</button>
+            <div class="folder-tabs" role="group" aria-label="Папки почты">
+              <button class="tab-btn active" type="button" data-folder="inbox" aria-pressed="true">Входящие</button>
+              <button class="tab-btn" type="button" data-folder="sent" aria-pressed="false">Отправленные</button>
+              <button class="tab-btn" type="button" data-folder="drafts" aria-pressed="false">Черновики</button>
+              <button class="tab-btn" type="button" data-folder="trash" aria-pressed="false">Корзина</button>
+            </div>
+            <div class="list-head"><h2 id="folder-title">Входящие</h2><span class="list-count" id="folder-count"></span></div>
+            <div id="mail-list" class="mail-list"></div>
+          </aside>
+          <section class="mail-reader-pane panel">
+            <div id="mail-empty" class="empty-state">
+              <div class="empty-ic" aria-hidden="true">✉️</div>
+              <h3>Почта Орбиты</h3>
+              <p>Выберите письмо слева или напишите новое. В локальном режиме письма хранятся в этом браузере, а мастер-пароль защищает Сейф в личном кабинете.</p>
+              <button class="btn btn-primary btn-sm" type="button" id="empty-compose">Написать письмо</button>
+            </div>
+            <div id="mail-reader" hidden>
+              <div class="mail-toolbar">
+                <button class="btn btn-sm ghost back-btn" type="button" id="mail-back">← К списку</button>
+                <button class="btn btn-sm" type="button" id="mail-reply">↩ Ответить</button>
+                <button class="btn btn-sm" type="button" id="mail-star">☆ В избранное</button>
+                <button class="btn btn-sm" type="button" id="mail-restore" hidden>Восстановить</button>
+                <button class="btn btn-sm danger-outline" type="button" id="mail-delete">Удалить</button>
+              </div>
+              <div class="mail-subject" id="mail-subject"></div>
+              <div class="mail-meta" id="mail-meta"></div>
+              <div class="mail-body" id="mail-body"></div>
+            </div>
+            <form id="mail-compose" class="mail-compose-form compose-form" hidden novalidate>
+              <div class="compose-head">
+                <button class="btn btn-sm ghost" type="button" id="mail-compose-back">← К списку</button>
+                <b id="mail-compose-title">Новое письмо</b>
+              </div>
+              <div class="field">
+                <label for="mail-to">Кому</label>
+                <input class="input" id="mail-to" type="text" placeholder="name@example.com" autocomplete="off" aria-describedby="mail-error">
+              </div>
+              <div class="field"><label for="mail-subject-input">Тема</label><input class="input" id="mail-subject-input" type="text" placeholder="Тема письма" maxlength="200" autocomplete="off"></div>
+              <div class="field"><label for="mail-body-input">Текст</label><textarea class="input mail-body-input" id="mail-body-input" placeholder="Напишите письмо…"></textarea></div>
+              <p class="field-error" id="mail-error" role="alert" hidden></p>
+              <div class="cta-row">
+                <button class="btn btn-primary" type="submit">Отправить</button>
+                <button class="btn" type="button" id="mail-save-draft">Сохранить черновик</button>
+              </div>
+              <p class="hint">Локальный режим: письмо появится в «Отправленных» на этом устройстве. Реальная доставка на внешние адреса не выполняется.</p>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" data-view="search">
+        <p class="view-lead">Единый поиск по всей Почте Орбиты: все папки и, если сейф открыт, записи Сейфа. Один запрос — сразу результаты.</p>
+        <div class="panel search-panel">
+          <div class="search-row">
+            <span class="search-ic" aria-hidden="true">🔍</span>
+            <label class="sr-only" for="global-search-input">Поиск по почте и сейфу</label>
+            <input class="input search-input" id="global-search-input" type="search" placeholder="Что ищем? Например, «безопасность», «пароль», «письмо»…" autocomplete="off">
+          </div>
+          <p class="hint">Ищет по теме, тексту и адресам писем во всех папках. Записи сейфа ищутся по названию, логину и заметке — когда сейф открыт.</p>
+        </div>
+        <div id="global-results" class="search-results"></div>
+      </section>
+
+      <section class="view" data-view="cabinet">
+        <p class="view-lead">Личный кабинет Почты Орбиты: профиль и адрес, приватность и Сейф Орбиты под мастер-паролем.</p>
+        <div class="cabinet-grid">
+          <div class="cabinet-col">
+            <form class="panel account-form" id="profile-form" novalidate>
+              <div class="account-head">
+                <span class="avatar avatar-lg" id="profile-avatar">Г</span>
+                <div>
+                  <p class="eyebrow">Аккаунт Orbita</p>
+                  <h2 id="profile-display-name">Гость</h2>
+                  <p class="account-mail" id="profile-display-email">user@orbita.local</p>
+                </div>
+              </div>
+              <div class="field"><label for="profile-name">Имя</label><input class="input" id="profile-name" type="text" maxlength="60" autocomplete="name" aria-describedby="profile-name-error"></div>
+              <p class="field-error" id="profile-name-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="profile-username">Адрес почты</label>
+                <div class="mail-address-input" id="mail-address-box">
+                  <input class="input" id="profile-username" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="profile-username-error">
+                  <span class="mail-domain">@orbita.local</span>
+                </div>
+              </div>
+              <p class="field-error" id="profile-username-error" role="alert" hidden></p>
+              <p class="hint">Имя и адрес используются в письмах и отображаются в приложении. Домен @orbita.local — локальный: реальная доставка на внешние адреса в веб-версии не выполняется.</p>
+              <button class="btn btn-primary" type="submit">Сохранить профиль</button>
+            </form>
+            <div class="panel privacy-card">
+              <h3>Приватность и доверие</h3>
+              <ul>
+                <li><b>Всё на устройстве:</b> письма, черновики, профиль и зашифрованный сейф хранятся в этом браузере и не отправляются на сторонние серверы.</li>
+                <li><b>Сейф под паролем:</b> записи шифруются мастер-паролем — AES-GCM 256 и PBKDF2 (100 000 итераций). Мастер-пароль нигде не хранится, восстановить его невозможно.</li>
+                <li><b>Честно о почте:</b> веб-версия работает в локальном режиме; для реальной отправки и получения писем нужен почтовый сервер Орбиты.</li>
+              </ul>
+              <div class="privacy-actions"><button class="btn btn-sm danger-outline" type="button" id="reset-app-btn">Сбросить к стартовым данным</button></div>
+            </div>
+          </div>
+          <section class="panel vault-card" aria-labelledby="vault-heading">
+            <div class="vault-head">
+              <div>
+                <p class="eyebrow">Защищённые данные</p>
+                <h2 id="vault-heading">🔐 Сейф Орбиты</h2>
+              </div>
+              <span class="vault-state" id="vault-state-pill">Не настроен</span>
+            </div>
+            <p class="view-lead" style="margin-bottom:14px">Пароли, логины и секретные заметки под мастер-паролем. Чтобы открыть сейф, нужно ввести пароль.</p>
+            <div id="vault-setup" hidden>
+              <h3 class="vault-panel-title">Создайте мастер-пароль</h3>
+              <p class="hint" style="margin:2px 0 12px">Он защищает сейф и нигде не хранится. Запомните его: без пароля записи расшифровать нельзя.</p>
+              <div class="vault-setup">
+                <div class="field"><label for="vault-pass1">Мастер-пароль</label><input class="input" id="vault-pass1" type="password" autocomplete="new-password" placeholder="Не короче 6 символов"></div>
+                <div class="field"><label for="vault-pass2">Повторите пароль</label><input class="input" id="vault-pass2" type="password" autocomplete="new-password" placeholder="Ещё раз"></div>
+                <p class="field-error" id="vault-setup-error" role="alert" hidden></p>
+                <div><button class="btn btn-primary" type="button" id="vault-create">Создать сейф</button></div>
+              </div>
+            </div>
+            <div id="vault-lock" hidden>
+              <h3 class="vault-panel-title">🔒 Сейф заблокирован</h3>
+              <p class="hint" style="margin:2px 0 12px">Введите мастер-пароль, чтобы открыть пароли и секретные записи.</p>
+              <div class="vault-lock">
+                <div class="field"><label for="vault-pass">Мастер-пароль</label><input class="input" id="vault-pass" type="password" autocomplete="current-password"></div>
+                <p class="field-error" id="vault-lock-error" role="alert" hidden></p>
+                <div class="cta-row">
+                  <button class="btn btn-primary" type="button" id="vault-unlock">Открыть сейф</button>
+                  <button class="btn danger-outline" type="button" id="vault-forgot">Забыли пароль? Сбросить сейф</button>
+                </div>
+              </div>
+            </div>
+            <div id="vault-open" hidden>
+              <div class="vault-toolbar">
+                <h3>🔓 Сейф открыт</h3>
+                <button class="btn btn-sm" type="button" id="vault-lock-btn">Заблокировать</button>
+              </div>
+              <form id="vault-form" class="vault-form" novalidate>
+                <div class="field"><label for="vault-title">Название</label><input class="input" id="vault-title" type="text" placeholder="Например, Почта" maxlength="80" autocomplete="off" aria-describedby="vault-form-error"></div>
+                <div class="field"><label for="vault-login">Логин</label><input class="input" id="vault-login" type="text" placeholder="Логин или e-mail" maxlength="120" autocomplete="off"></div>
+                <div class="field"><label for="vault-secret">Пароль</label><input class="input" id="vault-secret" type="text" placeholder="Пароль" maxlength="200" autocomplete="off"></div>
+                <div class="field"><label for="vault-note">Заметка</label><input class="input" id="vault-note" type="text" placeholder="Необязательно" maxlength="200" autocomplete="off"></div>
+                <p class="field-error" id="vault-form-error" role="alert" hidden></p>
+                <div class="vault-form-actions">
+                  <button class="btn btn-primary btn-sm" type="submit">Сохранить запись</button>
+                  <button class="btn btn-sm" type="button" id="vault-gen">Сгенерировать пароль</button>
+                </div>
+              </form>
+              <div id="vault-list" class="vault-list"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<nav class="bottom-nav" aria-label="Разделы">
+  <button class="bottom-btn active" type="button" data-go="mail" aria-current="page"><span aria-hidden="true">✉️</span>Почта</button>
+  <button class="bottom-btn" type="button" data-go="search"><span aria-hidden="true">🔍</span>Поиск</button>
+  <button class="bottom-btn" type="button" data-go="cabinet"><span aria-hidden="true">👤</span>Кабинет</button>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button class="toast-action" type="button" id="toast-action" aria-label="Действие уведомления" hidden>Отменить</button></div>
+
+<div class="modal-backdrop" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">
+    <h2 id="modal-title">Подтвердите действие</h2>
+    <p id="modal-text"></p>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="modal-cancel">Отмена</button>
+      <button class="btn btn-primary" type="button" id="modal-ok">Подтвердить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  var STORE_KEY = 'orbita_mail_app_v1';
+  var MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  var WEEKDAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+  var ROUTES = ['mail', 'search', 'cabinet'];
+  var ROUTE_TITLES = { mail: 'Почта Орбиты', search: 'Единый поиск', cabinet: 'Личный кабинет' };
+  var FOLDERS = ['inbox', 'sent', 'drafts', 'trash'];
+  var FOLDER_NAMES = { inbox: 'Входящие', sent: 'Отправленные', drafts: 'Черновики', trash: 'Корзина' };
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function cap(s) { s = String(s || ''); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function plural(n, forms) { var n10 = n % 10, n100 = n % 100; if (n10 === 1 && n100 !== 11) return forms[0]; if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return forms[1]; return forms[2]; }
+  function timeAgo(ts) {
+    var diff = Date.now() - (Number(ts) || 0);
+    if (diff < 60000) return 'только что';
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' мин назад';
+    if (diff < 86400000) return Math.floor(diff / 3600000) + ' ч назад';
+    var d = new Date(Number(ts) || Date.now());
+    return d.getDate() + ' ' + MONTHS_GEN[d.getMonth()];
+  }
+  function mailDate(ts) {
+    var d = new Date(Number(ts) || 0), now = new Date();
+    if (d.toDateString() === now.toDateString()) return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    return d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] + (d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '');
+  }
+
+  /* ===== Хранилище, профиль, стартовые письма ===== */
+  var state = null, storageOk = true;
+  var mailFolder = 'inbox', mailOpenId = null, mailMode = 'empty', mailDraftId = null;
+  var searchQuery = '';
+  var vaultKey = null, vaultSalt = null, vaultEntries = [], vaultRevealed = {};
+  var toastTimer = null, confirmResolve = null, deferredInstallPrompt = null;
+
+  function readAIProfileName() {
+    try { var p = JSON.parse(localStorage.getItem('orbita_profile') || 'null'); if (p && typeof p.name === 'string' && p.name.trim()) return p.name.trim(); } catch (e) {}
+    return '';
+  }
+  function readAIAccount() {
+    try { return (localStorage.getItem('orbita_link_account') || '').trim().replace(/^@+/, ''); } catch (e) { return ''; }
+  }
+  function syncAIProfile(name) {
+    try {
+      var p = null;
+      try { p = JSON.parse(localStorage.getItem('orbita_profile') || 'null'); } catch (e) { p = null; }
+      if (!p || typeof p !== 'object') p = {};
+      p.name = name;
+      localStorage.setItem('orbita_profile', JSON.stringify(p));
+    } catch (e) {}
+  }
+  function cleanUsername(u) { return String(u || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._-]/g, '').slice(0, 24); }
+  function mailAddress() { return (state.username || 'user') + '@orbita.local'; }
+
+  function seedEmails(now) {
+    return [
+      {
+        id: uid(), folder: 'inbox', fromName: 'Команда Орбиты', fromEmail: 'team@orbita.local',
+        to: [{ name: 'Вы', email: '' }], toText: 'Вы', subject: 'Добро пожаловать в Почту Орбиты',
+        body: 'Здравствуйте!\n\nЭто ваша Почта Орбиты — отдельное приложение для писем, поиска и защищённого сейфа.\n\nЧто здесь есть:\n- папки «Входящие», «Отправленные», «Черновики» и «Корзина»;\n- письма с ответами, избранным и восстановлением из корзины;\n- единый поиск по всем папкам и, когда сейф открыт, по его записям;\n- личный кабинет с профилем и Сейфом Орбиты под мастер-паролем.\n\nВ веб-версии письма хранятся только на этом устройстве.',
+        date: now - 3600000, read: false, starred: true
+      },
+      {
+        id: uid(), folder: 'inbox', fromName: 'Поддержка Орбиты', fromEmail: 'support@orbita.local',
+        to: [{ name: 'Вы', email: '' }], toText: 'Вы', subject: 'Сейф и приватность: как всё устроено',
+        body: 'Коротко о приватности:\n\n1. Письма, черновики и профиль хранятся локально в вашем браузере и не отправляются на сторонние серверы.\n2. Сейф в личном кабинете шифрует записи мастер-паролем: AES-GCM 256 и PBKDF2 (100 000 итераций). Мастер-пароль нигде не хранится — восстановить его невозможно.\n3. Приложение работает в локальном режиме: письма сохраняются в «Отправленных» на этом устройстве; для реальной доставки на внешние адреса нужен почтовый сервер Орбиты.\n\nСпасибо, что вы с Орбитой!',
+        date: now - 86400000, read: true, starred: false
+      }
+    ];
+  }
+  function defaultState() {
+    return {
+      version: 1,
+      profile: { name: readAIProfileName() || 'Гость' },
+      username: cleanUsername(readAIAccount()) || 'user',
+      emails: seedEmails(Date.now()),
+      vault: null
+    };
+  }
+  function normalizeEmail(e) {
+    if (!e || typeof e !== 'object') return null;
+    var folder = FOLDERS.indexOf(e.folder) >= 0 ? e.folder : 'inbox', to = [];
+    if (Array.isArray(e.to)) e.to.forEach(function (x) { if (x && typeof x === 'object') to.push({ name: String(x.name || '').slice(0, 80), email: String(x.email || '').slice(0, 120) }); });
+    return {
+      id: typeof e.id === 'string' && e.id ? e.id : uid(), folder: folder,
+      fromName: String(e.fromName || '').slice(0, 80), fromEmail: String(e.fromEmail || '').slice(0, 120),
+      to: to, toText: String(e.toText || '').slice(0, 300), subject: String(e.subject || '').slice(0, 200),
+      body: String(e.body || '').slice(0, 30000), date: Number(e.date) || Date.now(), read: e.read === true, starred: e.starred === true
+    };
+  }
+  function normalizeVault(v) {
+    if (!v || typeof v !== 'object' || v.v !== 1 || typeof v.salt !== 'string' || typeof v.iv !== 'string' || typeof v.data !== 'string') return null;
+    return { v: 1, salt: v.salt, iv: v.iv, data: v.data };
+  }
+  function normalizeState(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw.app && raw.app !== 'orbita-mail') return null;
+    var out = {
+      version: 1,
+      profile: { name: (raw.profile && typeof raw.profile.name === 'string' && raw.profile.name.trim()) ? raw.profile.name.trim().slice(0, 60) : 'Гость' },
+      username: cleanUsername(raw.username) || 'user',
+      emails: [],
+      vault: normalizeVault(raw.vault)
+    };
+    (Array.isArray(raw.emails) ? raw.emails : []).forEach(function (e) { var n = normalizeEmail(e); if (n) out.emails.push(n); });
+    return out;
+  }
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) { var n = normalizeState(JSON.parse(raw)); if (n) return n; }
+    } catch (e) { storageOk = false; }
+    return defaultState();
+  }
+  function saveState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); storageOk = true; } catch (e) { storageOk = false; }
+  }
+
+  /* ===== Тост и модальное подтверждение ===== */
+  function showToast(msg, actionLabel, actionFn, ms) {
+    var box = $('#toast'), txt = $('#toast-text'), act = $('#toast-action');
+    if (!box) return;
+    if (toastTimer) clearTimeout(toastTimer);
+    txt.textContent = msg;
+    if (actionLabel && typeof actionFn === 'function') {
+      act.hidden = false; act.textContent = actionLabel;
+      act.onclick = function () { hideToast(); try { actionFn(); } catch (e) {} };
+    } else { act.hidden = true; act.onclick = null; }
+    box.hidden = false;
+    box.classList.add('show');
+    toastTimer = setTimeout(hideToast, ms || (actionLabel ? 6500 : 4200));
+  }
+  function hideToast() {
+    var box = $('#toast');
+    if (!box) return;
+    box.classList.remove('show');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    setTimeout(function () { if (!box.classList.contains('show')) box.hidden = true; }, 220);
+  }
+  function askConfirm(opts) {
+    return new Promise(function (resolve) {
+      confirmResolve = resolve;
+      $('#modal-title').textContent = opts.title || 'Подтвердите действие';
+      $('#modal-text').textContent = opts.text || '';
+      var ok = $('#modal-ok');
+      ok.textContent = opts.confirmLabel || 'Подтвердить';
+      ok.classList.toggle('danger', !!opts.danger);
+      ok.classList.toggle('btn-primary', !opts.danger);
+      $('#modal').hidden = false;
+      document.body.classList.add('modal-open');
+      setTimeout(function () { ok.focus(); }, 30);
+    });
+  }
+  function closeModal(result) {
+    var modal = $('#modal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
+    if (confirmResolve) { var r = confirmResolve; confirmResolve = null; r(result); }
+  }
+  function setFieldError(errSel, inpSel, msg) {
+    var err = $(errSel);
+    if (err) { if (msg) { err.textContent = msg; err.hidden = false; } else { err.textContent = ''; err.hidden = true; } }
+    if (inpSel) {
+      var inp = $(inpSel);
+      if (inp) { if (msg) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); }
+    }
+  }
+  /* ===== Почта ===== */
+  function emailFolderList(folder) { return state.emails.filter(function (m) { return m.folder === folder; }).sort(function (a, b) { return b.date - a.date; }); }
+  function unreadInboxCount() { return state.emails.filter(function (m) { return m.folder === 'inbox' && !m.read; }).length; }
+  function renderFolderCounts() {
+    FOLDERS.forEach(function (f) { var el = $('#cnt-' + f); if (el) el.textContent = String(emailFolderList(f).length); });
+    var inboxBadge = $('#cnt-inbox'); if (inboxBadge) inboxBadge.classList.toggle('has-unread', unreadInboxCount() > 0);
+    $$('.folder-btn, .tab-btn').forEach(function (b) {
+      var on = b.dataset.folder === mailFolder;
+      b.classList.toggle('active', on);
+      if (b.classList.contains('folder-btn')) {
+        if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      } else b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function renderMailList() {
+    renderFolderCounts();
+    var box = $('#mail-list'); if (!box) return;
+    var list = emailFolderList(mailFolder);
+    var titleEl = $('#folder-title'); if (titleEl) titleEl.textContent = FOLDER_NAMES[mailFolder] || 'Письма';
+    var countEl = $('#folder-count'); if (countEl) countEl.textContent = list.length ? list.length + ' ' + plural(list.length, ['письмо', 'письма', 'писем']) : '';
+    if (!list.length) {
+      var msg = mailFolder === 'trash' ? 'Корзина пуста.' : mailFolder === 'drafts' ? 'Черновиков пока нет. Нажмите «Написать письмо» и сохраните черновик.' : mailFolder === 'sent' ? 'Отправленных писем пока нет.' : 'Входящих писем пока нет.';
+      box.innerHTML = '<div class="list-empty">' + msg + '</div>';
+      return;
+    }
+    box.innerHTML = list.map(function (m) {
+      var who = (mailFolder === 'sent' || mailFolder === 'drafts') ? ('Кому: ' + (m.toText || '—')) : (m.fromName || m.fromEmail || 'Без отправителя');
+      var active = m.id === mailOpenId && mailMode === 'reader';
+      return '<button type="button" class="mail-item' + (m.read ? '' : ' unread') + (active ? ' active' : '') + '" data-mail-open="' + esc(m.id) + '"' + (active ? ' aria-current="true"' : '') + '><span class="mail-item-top"><b>' + esc(who) + '</b><small>' + esc(mailDate(m.date)) + '</small></span><span class="mail-item-subj">' + (m.starred ? '★ ' : '') + esc(m.subject || '(без темы)') + '</span><span class="mail-item-snip">' + esc((m.body || '').replace(/\s+/g, ' ').trim().slice(0, 92)) + '</span></button>';
+    }).join('');
+  }
+  function renderMailReader() {
+    var empty = $('#mail-empty'), reader = $('#mail-reader'), compose = $('#mail-compose'), layout = $('#mail-layout');
+    if (!empty) return;
+    if (mailMode === 'reader') {
+      var m = state.emails.find(function (x) { return x.id === mailOpenId; });
+      if (!m) { mailMode = 'empty'; mailOpenId = null; }
+      else {
+        layout.classList.add('editing');
+        empty.hidden = true; compose.hidden = true; reader.hidden = false;
+        $('#mail-subject').textContent = m.subject || '(без темы)';
+        var from = m.fromName ? m.fromName + (m.fromEmail ? ' <' + m.fromEmail + '>' : '') : (m.fromEmail || 'Без отправителя');
+        var to = m.toText || (m.to || []).map(function (x) { return x.name ? x.name + (x.email ? ' <' + x.email + '>' : '') : x.email; }).join(', ') || '—';
+        $('#mail-meta').textContent = 'От: ' + from + ' · Кому: ' + to + ' · ' + mailDate(m.date);
+        $('#mail-body').textContent = m.body || '';
+        $('#mail-star').textContent = m.starred ? '★ В избранном' : '☆ В избранное';
+        var isTrash = m.folder === 'trash';
+        var restore = $('#mail-restore'); if (restore) restore.hidden = !isTrash;
+        var del = $('#mail-delete'); if (del) del.textContent = isTrash ? 'Удалить навсегда' : 'Удалить';
+        $('#mail-reply').hidden = false;
+        renderFolderCounts(); renderMailList();
+        return;
+      }
+    }
+    if (mailMode === 'compose') {
+      layout.classList.add('editing');
+      empty.hidden = true; reader.hidden = true; compose.hidden = false;
+      return;
+    }
+    layout.classList.remove('editing');
+    empty.hidden = false; reader.hidden = true; compose.hidden = true;
+  }
+  function renderMail() { renderFolderCounts(); renderMailList(); renderMailReader(); }
+  function openMail(id) {
+    var m = state.emails.find(function (x) { return x.id === id; });
+    if (!m) return;
+    if (m.folder === 'drafts') {
+      mailFolder = 'drafts';
+      openCompose({ draftId: m.id, to: m.toText || '', subject: m.subject || '', body: m.body || '' });
+      renderMailList();
+      return;
+    }
+    mailFolder = m.folder; mailOpenId = id; mailMode = 'reader'; mailDraftId = null;
+    if (!m.read) { m.read = true; saveState(); }
+    $('#mail-layout').classList.add('editing');
+    renderMailReader(); renderMailList();
+  }
+  function mailBack() {
+    mailMode = 'empty'; mailOpenId = null; mailDraftId = null;
+    $('#mail-layout').classList.remove('editing');
+    renderMailReader(); renderMailList();
+  }
+  function chooseFolder(folder) {
+    if (FOLDERS.indexOf(folder) < 0) return;
+    mailFolder = folder; mailMode = 'empty'; mailOpenId = null; mailDraftId = null;
+    $('#mail-layout').classList.remove('editing');
+    renderMail();
+    if (currentRoute() !== 'mail') go('mail');
+  }
+  function openCompose(opts) {
+    opts = opts || {};
+    mailMode = 'compose'; mailDraftId = opts.draftId || null; mailOpenId = null;
+    $('#mail-layout').classList.add('editing');
+    $('#mail-empty').hidden = true; $('#mail-reader').hidden = true; $('#mail-compose').hidden = false;
+    $('#mail-to').value = opts.to || '';
+    $('#mail-subject-input').value = opts.subject || '';
+    $('#mail-body-input').value = opts.body || '';
+    $('#mail-compose-title').textContent = opts.draftId ? 'Черновик' : 'Новое письмо';
+    setFieldError('#mail-error', '#mail-to', '');
+    $('#mail-to').removeAttribute('aria-invalid');
+    setTimeout(function () { var el = $('#mail-to'); if (el) el.focus(); }, 20);
+  }
+  function parseRecipients(raw) {
+    var parts = String(raw || '').split(/[,;]+/).map(function (s) { return s.trim(); }).filter(function (s) { return !!s; });
+    if (!parts.length) return { error: 'Укажите получателя — например, name@example.com.' };
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var token = parts[i];
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(token)) return { error: 'Проверьте адрес почты: ' + token };
+      out.push({ name: '', email: token });
+    }
+    return { to: out };
+  }
+  function composeData() { return { rawTo: $('#mail-to').value.trim(), subject: $('#mail-subject-input').value.trim(), body: $('#mail-body-input').value.trim() }; }
+  function sendMailFromCompose(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var d = composeData(), pr = parseRecipients(d.rawTo);
+    if (pr.error) { setFieldError('#mail-error', '#mail-to', pr.error); $('#mail-to').focus(); return; }
+    if (!d.subject && !d.body) { setFieldError('#mail-error', '#mail-to', ''); $('#mail-to').removeAttribute('aria-invalid'); setFieldError('#mail-error', null, 'Добавьте тему или текст письма.'); $('#mail-subject-input').focus(); return; }
+    setFieldError('#mail-error', '#mail-to', '');
+    var toText = pr.to.map(function (x) { return x.email; }).join(', ');
+    var mail = { id: uid(), folder: 'sent', fromName: state.profile.name || 'Гость', fromEmail: mailAddress(), to: pr.to, toText: toText, subject: d.subject, body: d.body, date: Date.now(), read: true, starred: false };
+    if (mailDraftId) { var di = state.emails.findIndex(function (m) { return m.id === mailDraftId; }); if (di >= 0) state.emails.splice(di, 1); }
+    state.emails.push(mail);
+    saveState();
+    mailFolder = 'sent'; mailMode = 'empty'; mailOpenId = null; mailDraftId = null;
+    $('#mail-layout').classList.remove('editing');
+    $('#mail-compose').reset();
+    renderMail(); renderSearchResults();
+    showToast('Письмо в «Отправленных» (локальный режим, без реальной доставки)');
+  }
+  function saveMailDraft() {
+    var d = composeData();
+    if (!d.rawTo && !d.subject && !d.body) { setFieldError('#mail-error', null, 'Пустое письмо — нечего сохранять.'); return; }
+    setFieldError('#mail-error', '#mail-to', '');
+    if (mailDraftId) {
+      var m = state.emails.find(function (x) { return x.id === mailDraftId; });
+      if (m) { m.toText = d.rawTo; m.subject = d.subject; m.body = d.body; m.date = Date.now(); } else mailDraftId = null;
+    }
+    if (!mailDraftId) {
+      var draft = { id: uid(), folder: 'drafts', fromName: state.profile.name || 'Гость', fromEmail: mailAddress(), to: [], toText: d.rawTo, subject: d.subject, body: d.body, date: Date.now(), read: true, starred: false };
+      state.emails.push(draft); mailDraftId = draft.id;
+    }
+    saveState(); renderFolderCounts(); renderMailList(); renderSearchResults();
+    showToast('Черновик сохранён');
+  }
+  function replyToOpenMail() {
+    var m = state.emails.find(function (x) { return x.id === mailOpenId; });
+    if (!m) return;
+    var subj = /^re:/i.test(m.subject || '') ? m.subject : 'Re: ' + (m.subject || 'без темы');
+    var quoted = (m.body || '').split('\n').map(function (l) { return '> ' + l; }).join('\n');
+    openCompose({ to: m.fromEmail || '', subject: subj, body: '\n\n---\n' + quoted });
+  }
+  function toggleOpenMailStar() {
+    var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return;
+    m.starred = !m.starred; saveState(); renderMailReader(); renderMailList(); renderSearchResults();
+  }
+  function restoreOpenMail() {
+    var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return;
+    m.folder = 'inbox'; mailMode = 'empty'; mailOpenId = null;
+    $('#mail-layout').classList.remove('editing'); saveState(); renderMail(); renderSearchResults();
+    showToast('Письмо возвращено во «Входящие»');
+  }
+  function deleteOpenMail() {
+    var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return;
+    if (m.folder === 'trash') {
+      askConfirm({ title: 'Удалить письмо навсегда?', text: 'Письмо «' + (m.subject || '(без темы)') + '» будет удалено без возможности восстановления.', confirmLabel: 'Удалить', danger: true }).then(function (ok) {
+        if (!ok) return;
+        var i = state.emails.indexOf(m); if (i >= 0) state.emails.splice(i, 1);
+        mailMode = 'empty'; mailOpenId = null; $('#mail-layout').classList.remove('editing');
+        saveState(); renderMail(); renderSearchResults(); showToast('Письмо удалено навсегда');
+      });
+      return;
+    }
+    var prev = m.folder; m.folder = 'trash'; mailMode = 'empty'; mailOpenId = null;
+    $('#mail-layout').classList.remove('editing');
+    saveState(); renderMail(); renderSearchResults();
+    showToast('Письмо перемещено в корзину', 'Отменить', function () {
+      m.folder = prev; saveState(); renderMail(); renderSearchResults(); showToast('Письмо восстановлено');
+    }, 6500);
+  }
+  /* ===== Сейф Орбиты ===== */
+  function bytesToB64(bytes) { var arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), bin = ''; for (var i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]); return btoa(bin); }
+  function b64ToBytes(b64) { var bin = atob(b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return arr; }
+  async function vaultDeriveKey(password, saltBytes) {
+    var enc = new TextEncoder();
+    var baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function vaultEncrypt(entries, key) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var data = new TextEncoder().encode(JSON.stringify({ entries: entries }));
+    var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, data);
+    return { iv: bytesToB64(iv), data: bytesToB64(ct) };
+  }
+  async function vaultDecrypt(v, key) {
+    var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(v.iv) }, key, b64ToBytes(v.data));
+    var obj = JSON.parse(new TextDecoder().decode(pt));
+    var out = [];
+    (Array.isArray(obj.entries) ? obj.entries : []).forEach(function (e) {
+      if (!e || typeof e !== 'object' || typeof e.title !== 'string') return;
+      out.push({ id: typeof e.id === 'string' && e.id ? e.id : uid(), title: e.title.slice(0, 80), login: String(e.login || '').slice(0, 120), password: String(e.password || '').slice(0, 200), note: String(e.note || '').slice(0, 200), createdAt: Number(e.createdAt) || Date.now() });
+    });
+    return out;
+  }
+  function vaultStatus() { return !state.vault ? 'none' : (vaultKey ? 'open' : 'locked'); }
+  function renderVaultState() {
+    var pill = $('#vault-state-pill'), st = vaultStatus();
+    if (pill) {
+      pill.textContent = st === 'none' ? 'Не настроен' : st === 'open' ? 'Открыт' : 'Заблокирован';
+      pill.className = 'vault-state' + (st === 'open' ? ' open' : st === 'locked' ? ' locked' : '');
+    }
+    var side = $('#side-vault-pill');
+    if (side) {
+      if (st === 'none') { side.hidden = true; side.textContent = ''; side.removeAttribute('title'); }
+      else { side.hidden = false; side.textContent = st === 'open' ? '🔓' : '🔒'; side.title = st === 'open' ? 'Сейф открыт' : 'Сейф заблокирован'; }
+    }
+  }
+  function renderVault() {
+    var setup = $('#vault-setup'), lock = $('#vault-lock'), open = $('#vault-open');
+    if (!setup) return;
+    setup.hidden = true; lock.hidden = true; open.hidden = true;
+    renderVaultState();
+    if (!state.vault) { setup.hidden = false; return; }
+    if (!vaultKey) { lock.hidden = false; return; }
+    open.hidden = false; renderVaultList();
+  }
+  function renderVaultList() {
+    var box = $('#vault-list'); if (!box) return;
+    if (!vaultEntries.length) {
+      box.innerHTML = '<div class="empty-state"><div class="empty-ic" aria-hidden="true">🔐</div><h3>Сейф пуст</h3><p>Добавьте первый пароль или секретную заметку — запись зашифруется мастер-паролем и останется только на этом устройстве.</p></div>';
+      return;
+    }
+    box.innerHTML = vaultEntries.map(function (e) {
+      var shown = !!vaultRevealed[e.id];
+      return '<div class="vault-item" data-vault-id="' + esc(e.id) + '"><div class="vault-item-head"><b>' + esc(e.title) + '</b><small>' + timeAgo(e.createdAt) + '</small></div>' +
+        (e.login ? '<div class="vault-row"><span class="vault-label">Логин</span><code>' + esc(e.login) + '</code><button class="btn btn-sm" type="button" data-vault-copy-login="' + esc(e.id) + '">Копировать</button></div>' : '') +
+        (e.password ? '<div class="vault-row"><span class="vault-label">Пароль</span><code class="vault-pass">' + (shown ? esc(e.password) : '••••••••••') + '</code><button class="btn btn-sm" type="button" data-vault-toggle="' + esc(e.id) + '">' + (shown ? 'Скрыть' : 'Показать') + '</button><button class="btn btn-sm" type="button" data-vault-copy-pass="' + esc(e.id) + '">Копировать</button></div>' : '') +
+        (e.note ? '<div class="vault-row"><span class="vault-label">Заметка</span><span class="vault-note-text">' + esc(e.note) + '</span></div>' : '') +
+        '<div class="vault-item-foot"><button class="icon-btn danger" type="button" data-vault-delete="' + esc(e.id) + '" aria-label="Удалить запись из сейфа: ' + esc(e.title) + '" title="Удалить">✕</button></div></div>';
+    }).join('');
+  }
+  async function vaultCreate() {
+    var err = function (msg) { setFieldError('#vault-setup-error', '#vault-pass1', msg); };
+    if (!window.crypto || !crypto.subtle) { err('Шифрование недоступно в этом браузере. Откройте сайт по HTTPS или в современном браузере.'); return; }
+    var p1 = $('#vault-pass1').value, p2 = $('#vault-pass2').value;
+    if (p1.length < 6) { err('Придумайте мастер-пароль не короче 6 символов.'); $('#vault-pass1').focus(); return; }
+    if (p1 !== p2) { err('Пароли не совпадают. Введите одинаковый мастер-пароль дважды.'); $('#vault-pass2').focus(); return; }
+    setFieldError('#vault-setup-error', '#vault-pass1', '');
+    var btn = $('#vault-create'); btn.disabled = true;
+    try {
+      var salt = crypto.getRandomValues(new Uint8Array(16));
+      var key = await vaultDeriveKey(p1, salt);
+      var enc = await vaultEncrypt([], key);
+      state.vault = { v: 1, salt: bytesToB64(salt), iv: enc.iv, data: enc.data };
+      vaultKey = key; vaultSalt = salt; vaultEntries = []; vaultRevealed = {};
+      saveState();
+      $('#vault-pass1').value = ''; $('#vault-pass2').value = '';
+      renderVault(); renderVaultState(); renderSearchResults();
+      showToast('Сейф создан и зашифрован');
+    } catch (e) { err('Не удалось создать сейф: ' + (e && e.message ? e.message : 'ошибка шифрования')); }
+    finally { btn.disabled = false; }
+  }
+  async function vaultUnlock() {
+    var inp = $('#vault-pass');
+    if (!state.vault) return;
+    if (!window.crypto || !crypto.subtle) { setFieldError('#vault-lock-error', '#vault-pass', 'Шифрование недоступно в этом браузере.'); return; }
+    var p = inp.value;
+    if (!p) { setFieldError('#vault-lock-error', '#vault-pass', 'Введите мастер-пароль.'); inp.focus(); return; }
+    var btn = $('#vault-unlock'); btn.disabled = true;
+    try {
+      var salt = b64ToBytes(state.vault.salt);
+      var key = await vaultDeriveKey(p, salt);
+      var entries = await vaultDecrypt(state.vault, key);
+      vaultKey = key; vaultSalt = salt; vaultEntries = entries; vaultRevealed = {};
+      inp.value = ''; setFieldError('#vault-lock-error', '#vault-pass', '');
+      renderVault(); renderVaultState(); renderSearchResults();
+      showToast('Сейф открыт');
+    } catch (e) {
+      setFieldError('#vault-lock-error', '#vault-pass', 'Неверный мастер-пароль. Проверьте раскладку и попробуйте снова.');
+      inp.focus(); inp.select();
+    }
+    finally { btn.disabled = false; }
+  }
+  function vaultLockNow() {
+    vaultKey = null; vaultSalt = null; vaultEntries = []; vaultRevealed = {};
+    renderVault(); renderVaultState(); renderSearchResults();
+    showToast('Сейф заблокирован');
+  }
+  async function vaultPersist() {
+    if (!vaultKey || !state.vault) return false;
+    try {
+      var enc = await vaultEncrypt(vaultEntries, vaultKey);
+      state.vault = { v: 1, salt: state.vault.salt, iv: enc.iv, data: enc.data };
+      saveState();
+      return true;
+    } catch (e) { showToast('Не удалось сохранить сейф'); return false; }
+  }
+  function vaultCopy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showToast('Скопировано'); }, function () { showToast('Не удалось скопировать — выделите текст вручную'); });
+    } else showToast('Копирование недоступно — выделите текст вручную');
+  }
+  function vaultGenerate() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_';
+    var arr = new Uint32Array(16), out = '';
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr); else for (var k = 0; k < 16; k++) arr[k] = Math.floor(Math.random() * 4294967296);
+    for (var i = 0; i < arr.length; i++) out += chars.charAt(arr[i] % chars.length);
+    $('#vault-secret').value = out;
+    setFieldError('#vault-form-error', '#vault-title', '');
+    showToast('Пароль сгенерирован');
+  }
+
+  /* ===== Единый поиск: почта + сейф ===== */
+  function renderSearchResults() {
+    var box = $('#global-results'); if (!box) return;
+    var q = searchQuery.trim().toLowerCase();
+    if (q.length < 2) {
+      box.innerHTML = '<div class="panel"><div class="empty-state"><div class="empty-ic" aria-hidden="true">🔎</div><h3>Ищите по почте и в сейфе</h3><p>Введите хотя бы два символа. Поиск идёт по всем папкам и, если сейф открыт, по его записям.</p></div></div>';
+      return;
+    }
+    function has(s) { return String(s || '').toLowerCase().indexOf(q) >= 0; }
+    var mails = state.emails.filter(function (m) { return has(m.subject) || has(m.body) || has(m.fromName) || has(m.fromEmail) || has(m.toText); }).sort(function (a, b) { return b.date - a.date; }).slice(0, 10);
+    var vmatches = [];
+    if (vaultKey) vmatches = vaultEntries.filter(function (e) { return has(e.title) || has(e.login) || has(e.note); }).slice(0, 10);
+    var total = mails.length + vmatches.length, html = '';
+    if (total) html += '<div class="search-summary">Найдено: ' + total + '</div>';
+    if (mails.length) {
+      html += '<section class="search-group"><h3>Письма</h3>' + mails.map(function (m) {
+        var who = (m.folder === 'sent' || m.folder === 'drafts') ? ('Кому: ' + (m.toText || '—')) : (m.fromName || m.fromEmail || 'Без отправителя');
+        return '<button type="button" class="search-result" data-search-open="mail:' + esc(m.id) + '"><span class="search-kind">' + (FOLDER_NAMES[m.folder] || 'Письма') + '</span><span class="search-text"><b>' + esc(m.subject || '(без темы)') + '</b><small>' + esc(who + ' · ' + (m.body || '').replace(/\s+/g, ' ').slice(0, 70)) + '</small></span></button>';
+      }).join('') + '</section>';
+    }
+    if (vaultKey && vmatches.length) {
+      html += '<section class="search-group"><h3>Сейф</h3>' + vmatches.map(function (e) {
+        var meta = [e.login, e.note].filter(function (x) { return !!x; }).join(' · ') || 'Запись сейфа';
+        return '<button type="button" class="search-result" data-search-open="vault:' + esc(e.id) + '"><span class="search-kind">Сейф</span><span class="search-text"><b>' + esc(e.title) + '</b><small>' + esc(meta) + '</small></span></button>';
+      }).join('') + '</section>';
+    }
+    if (!total) html += '<div class="panel"><div class="empty-state"><div class="empty-ic" aria-hidden="true">🔍</div><h3>Ничего не найдено</h3><p>По запросу «' + esc(searchQuery.trim()) + '» ничего нет. Проверьте написание или поищите другое слово.</p></div></div>';
+    if (!vaultKey) {
+      var st = vaultStatus();
+      var noticeTitle = st === 'locked' ? '🔒 Сейф заблокирован.' : '🔐 Сейф ещё не настроен.';
+      var noticeText = st === 'locked' ? 'Откройте личный кабинет и введите мастер-пароль, чтобы искать по записям сейфа.' : 'Создайте его в личном кабинете — и поиск начнёт искать и по записям сейфа.';
+      html += '<div class="search-notice" id="vault-search-notice"><b>' + noticeTitle + '</b> ' + noticeText + ' <button class="link-btn" type="button" data-go="cabinet">Открыть кабинет</button></div>';
+    }
+    box.innerHTML = html;
+  }
+  function openSearchResult(key) {
+    var s = String(key || ''), idx = s.indexOf(':'); if (idx < 0) return;
+    var kind = s.slice(0, idx), id = s.slice(idx + 1);
+    if (kind === 'mail') { openMail(id); go('mail'); }
+    else if (kind === 'vault') {
+      go('cabinet');
+      setTimeout(function () {
+        var el = document.querySelector('[data-vault-id="' + id + '"]');
+        if (el) { el.classList.add('flash'); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); setTimeout(function () { el.classList.remove('flash'); }, 2200); }
+      }, 80);
+    }
+  }
+
+  /* ===== Личный кабинет и профиль ===== */
+  function fillProfileForm() {
+    $('#profile-name').value = state.profile.name || 'Гость';
+    $('#profile-username').value = state.username || 'user';
+    setFieldError('#profile-name-error', '#profile-name', '');
+    setFieldError('#profile-username-error', '#profile-username', '');
+    var box = $('#mail-address-box'); if (box) box.classList.remove('invalid');
+  }
+  function renderProfileUI() {
+    var name = state.profile.name || 'Гость', email = mailAddress(), initial = (name.trim().charAt(0) || 'Г').toUpperCase();
+    ['#side-avatar', '#top-avatar', '#profile-avatar'].forEach(function (s) { var el = $(s); if (el) el.textContent = initial; });
+    var sn = $('#side-name'); if (sn) sn.textContent = name;
+    var se = $('#side-email'); if (se) se.textContent = email;
+    var tn = $('#top-name'); if (tn) tn.textContent = name;
+    var pn = $('#profile-display-name'); if (pn) pn.textContent = name;
+    var pe = $('#profile-display-email'); if (pe) pe.textContent = email;
+  }
+  function renderAll() { renderFolderCounts(); renderMailList(); renderProfileUI(); renderVaultState(); renderSearchResults(); }
+  function resetTransientUI() {
+    mailFolder = 'inbox'; mailOpenId = null; mailMode = 'empty'; mailDraftId = null;
+    $('#mail-layout').classList.remove('editing');
+    var mc = $('#mail-compose'); if (mc && mc.reset) mc.reset();
+    setFieldError('#mail-error', '#mail-to', '');
+    vaultKey = null; vaultSalt = null; vaultEntries = []; vaultRevealed = {};
+    ['#vault-pass1', '#vault-pass2', '#vault-pass', '#vault-title', '#vault-login', '#vault-secret', '#vault-note'].forEach(function (s) { var el = $(s); if (el) el.value = ''; });
+    setFieldError('#vault-setup-error', '#vault-pass1', '');
+    setFieldError('#vault-lock-error', '#vault-pass', '');
+    setFieldError('#vault-form-error', '#vault-title', '');
+    var vl = $('#vault-list'); if (vl) vl.innerHTML = '';
+    searchQuery = ''; var gs = $('#global-search-input'); if (gs) gs.value = '';
+  }
+  function resetApp() {
+    askConfirm({
+      title: 'Сбросить приложение?',
+      text: 'Письма и сейф будут заменены стартовыми данными, сейф очищен. Профиль и адрес почты останутся.',
+      confirmLabel: 'Сбросить', danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      state.emails = seedEmails(Date.now()); state.vault = null;
+      resetTransientUI(); saveState(); fillProfileForm(); renderMail(); renderVault(); renderAll();
+      showToast('Приложение сброшено к стартовым данным');
+    });
+  }
+
+  /* ===== Маршрутизация ===== */
+  function currentRoute() {
+    var h = (location.hash || '').replace(/^#\/?/, '');
+    return ROUTES.indexOf(h) >= 0 ? h : 'mail';
+  }
+  function applyRoute(route) {
+    if (ROUTES.indexOf(route) < 0) route = 'mail';
+    $$('.view').forEach(function (v) { v.classList.toggle('active', v.dataset.view === route); });
+    $$('.service-btn, .bottom-btn').forEach(function (b) {
+      var on = b.dataset.go === route;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    var tt = $('#topbar-title'); if (tt) tt.textContent = ROUTE_TITLES[route] || 'Почта Орбиты';
+    if (route === 'mail') renderMail();
+    else if (route === 'search') renderSearchResults();
+    else if (route === 'cabinet') { renderVault(); fillProfileForm(); }
+    window.scrollTo(0, 0);
+  }
+  function go(route) {
+    if (ROUTES.indexOf(route) < 0) route = 'mail';
+    if (location.hash !== '#' + route) location.hash = route;
+    else applyRoute(route);
+  }
+
+  /* ===== События ===== */
+  function bindEvents() {
+    document.addEventListener('click', function (e) {
+      var goBtn = e.target.closest('[data-go]');
+      if (goBtn) { e.preventDefault(); go(goBtn.dataset.go); return; }
+      var fb = e.target.closest('[data-folder]');
+      if (fb) { chooseFolder(fb.dataset.folder); return; }
+      var mo = e.target.closest('[data-mail-open]');
+      if (mo) { openMail(mo.dataset.mailOpen); return; }
+      var sr = e.target.closest('[data-search-open]');
+      if (sr) { openSearchResult(sr.dataset.searchOpen); return; }
+      var vt = e.target.closest('[data-vault-toggle]');
+      if (vt) { var vid = vt.dataset.vaultToggle; vaultRevealed[vid] = !vaultRevealed[vid]; renderVaultList(); return; }
+      var vcl = e.target.closest('[data-vault-copy-login]');
+      if (vcl) { var ve1 = vaultEntries.find(function (x) { return x.id === vcl.dataset.vaultCopyLogin; }); if (ve1) vaultCopy(ve1.login); return; }
+      var vcp = e.target.closest('[data-vault-copy-pass]');
+      if (vcp) { var ve2 = vaultEntries.find(function (x) { return x.id === vcp.dataset.vaultCopyPass; }); if (ve2) vaultCopy(ve2.password); return; }
+      var vd = e.target.closest('[data-vault-delete]');
+      if (vd) {
+        var idv = vd.dataset.vaultDelete, entry = vaultEntries.find(function (x) { return x.id === idv; });
+        if (!entry) return;
+        askConfirm({ title: 'Удалить запись из сейфа?', text: 'Запись «' + entry.title + '» будет удалена без возможности восстановления.', confirmLabel: 'Удалить', danger: true }).then(function (ok) {
+          if (!ok) return;
+          var vi = vaultEntries.findIndex(function (x) { return x.id === idv; });
+          if (vi < 0) return;
+          vaultEntries.splice(vi, 1); delete vaultRevealed[idv];
+          vaultPersist().then(function () { renderVaultList(); renderSearchResults(); showToast('Запись удалена из сейфа'); });
+        });
+        return;
+      }
+    });
+
+    function composeNew() { openCompose({}); }
+    $('#side-compose').addEventListener('click', composeNew);
+    $('#list-compose').addEventListener('click', composeNew);
+    $('#empty-compose').addEventListener('click', composeNew);
+    $('#mail-compose-back').addEventListener('click', mailBack);
+    $('#mail-back').addEventListener('click', mailBack);
+    $('#mail-reply').addEventListener('click', replyToOpenMail);
+    $('#mail-star').addEventListener('click', toggleOpenMailStar);
+    $('#mail-restore').addEventListener('click', restoreOpenMail);
+    $('#mail-delete').addEventListener('click', deleteOpenMail);
+    $('#mail-compose').addEventListener('submit', sendMailFromCompose);
+    $('#mail-save-draft').addEventListener('click', saveMailDraft);
+    $('#mail-to').addEventListener('input', function () { setFieldError('#mail-error', '#mail-to', ''); });
+    $('#mail-subject-input').addEventListener('input', function () { setFieldError('#mail-error', null, ''); });
+    $('#mail-body-input').addEventListener('input', function () { setFieldError('#mail-error', null, ''); });
+
+    $('#vault-create').addEventListener('click', vaultCreate);
+    $('#vault-unlock').addEventListener('click', vaultUnlock);
+    $('#vault-pass').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); vaultUnlock(); } });
+    $('#vault-pass2').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); vaultCreate(); } });
+    $('#vault-pass1').addEventListener('input', function () { setFieldError('#vault-setup-error', '#vault-pass1', ''); });
+    $('#vault-pass2').addEventListener('input', function () { setFieldError('#vault-setup-error', '#vault-pass1', ''); });
+    $('#vault-pass').addEventListener('input', function () { setFieldError('#vault-lock-error', '#vault-pass', ''); });
+    $('#vault-lock-btn').addEventListener('click', vaultLockNow);
+    $('#vault-gen').addEventListener('click', vaultGenerate);
+    $('#vault-forgot').addEventListener('click', function () {
+      askConfirm({ title: 'Сбросить сейф?', text: 'Все записи сейфа будут удалены без возможности восстановления. Мастер-пароль восстановить нельзя — можно только создать сейф заново.', confirmLabel: 'Сбросить', danger: true }).then(function (ok) {
+        if (!ok) return;
+        state.vault = null; vaultKey = null; vaultSalt = null; vaultEntries = []; vaultRevealed = {};
+        saveState(); renderVault(); renderSearchResults(); showToast('Сейф сброшен');
+      });
+    });
+    $('#vault-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!vaultKey) return;
+      var title = $('#vault-title').value.trim();
+      if (!title) { setFieldError('#vault-form-error', '#vault-title', 'Введите название записи — например, «Почта».'); $('#vault-title').focus(); return; }
+      var login = $('#vault-login').value.trim(), pass = $('#vault-secret').value, note = $('#vault-note').value.trim();
+      if (!login && !pass) { setFieldError('#vault-form-error', '#vault-title', 'Добавьте логин или пароль.'); return; }
+      setFieldError('#vault-form-error', '#vault-title', '');
+      var entry = { id: uid(), title: title.slice(0, 80), login: login.slice(0, 120), password: pass.slice(0, 200), note: note.slice(0, 200), createdAt: Date.now() };
+      vaultEntries.unshift(entry);
+      var ok = await vaultPersist();
+      if (!ok) { vaultEntries.shift(); return; }
+      $('#vault-title').value = ''; $('#vault-login').value = ''; $('#vault-secret').value = ''; $('#vault-note').value = '';
+      renderVaultList(); renderSearchResults();
+      showToast('Запись сохранена в сейф');
+    });
+    $('#vault-title').addEventListener('input', function () { setFieldError('#vault-form-error', '#vault-title', ''); });
+
+    $('#profile-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nameInp = $('#profile-name'), userInp = $('#profile-username'), box = $('#mail-address-box');
+      var name = nameInp.value.trim(), uname = userInp.value.trim().toLowerCase();
+      setFieldError('#profile-name-error', '#profile-name', '');
+      setFieldError('#profile-username-error', '#profile-username', '');
+      box.classList.remove('invalid');
+      if (!name) { setFieldError('#profile-name-error', '#profile-name', 'Введите имя — оно показывается в письмах и в профиле.'); nameInp.focus(); return; }
+      if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(uname)) { setFieldError('#profile-username-error', '#profile-username', 'Адрес почты: 3–24 символа — латиница, цифры, точка, дефис или подчёркивание.'); box.classList.add('invalid'); userInp.focus(); return; }
+      state.profile.name = name.slice(0, 60); state.username = uname;
+      saveState(); syncAIProfile(state.profile.name);
+      renderAll(); fillProfileForm();
+      showToast('Профиль сохранён');
+    });
+    $('#profile-name').addEventListener('input', function () { setFieldError('#profile-name-error', '#profile-name', ''); });
+    $('#profile-username').addEventListener('input', function () { setFieldError('#profile-username-error', '#profile-username', ''); var b = $('#mail-address-box'); if (b) b.classList.remove('invalid'); });
+
+    $('#global-search-input').addEventListener('input', function () { searchQuery = this.value; renderSearchResults(); });
+    $('#reset-app-btn').addEventListener('click', resetApp);
+
+    $('#modal-cancel').addEventListener('click', function () { closeModal(false); });
+    $('#modal-ok').addEventListener('click', function () { closeModal(true); });
+    $('#modal').addEventListener('click', function (e) { if (e.target === this) closeModal(false); });
+    document.addEventListener('keydown', function (e) {
+      var modal = $('#modal');
+      if (modal && !modal.hidden) {
+        if (e.key === 'Escape') { e.preventDefault(); closeModal(false); }
+      }
+    });
+
+    var installBtn = $('#install-btn');
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn) installBtn.hidden = false;
+    });
+    if (installBtn) installBtn.addEventListener('click', function () {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(function () {
+        deferredInstallPrompt = null; installBtn.hidden = true;
+      }, function () { deferredInstallPrompt = null; installBtn.hidden = true; });
+    });
+    window.addEventListener('appinstalled', function () { if (installBtn) installBtn.hidden = true; });
+  }
+
+  function init() {
+    state = loadState();
+    if (!state) state = defaultState();
+    var td = $('#topbar-date');
+    if (td) td.textContent = cap(WEEKDAYS[new Date().getDay()]) + ', ' + new Date().getDate() + ' ' + MONTHS_GEN[new Date().getMonth()];
+    bindEvents();
+    fillProfileForm();
+    renderAll();
+    renderVault();
+    renderMail();
+    applyRoute(currentRoute());
+    window.addEventListener('hashchange', function () { applyRoute(currentRoute()); });
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      try { navigator.serviceWorker.register('./sw.js').catch(function () {}); } catch (e) {}
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

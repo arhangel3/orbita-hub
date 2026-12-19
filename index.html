@@ -112,7 +112,7 @@ footer a:hover{color:var(--primary)}
 .eco{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center;background:linear-gradient(135deg,#1a202b,#131821);border:1px solid #ed976040;border-radius:22px;padding:28px;overflow:hidden}
 .eco .title{margin-top:6px}
 .eco-map{position:relative;height:240px;min-width:0}
-.eco-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffc79c,#ed9760 48%,#a8552a);color:#1c0f06;font-weight:800;font-size:14px;box-shadow:0 0 46px #ed976055;z-index:2}
+.eco-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffc79c,#ed9760 48%,#a8552a);color:#1c0f06;font-weight:800;font-size:13px;text-align:center;line-height:1.25;padding:8px;box-shadow:0 0 46px #ed976055;z-index:2}
 .eco-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed #7fb6ff30;pointer-events:none}
 .eco-ring.r1{width:min(56%,180px);aspect-ratio:1/1;border-color:#ed976045}
 .eco-ring.r2{width:min(84%,270px);aspect-ratio:1/1}
@@ -129,7 +129,7 @@ footer a:hover{color:var(--primary)}
     <a class="brand" href="#top"><img src="./icons/favicon-64.png" alt="">Orbita <span>AI</span></a>
     <nav class="nav" aria-label="Разделы">
       <a href="#features">Возможности</a>
-      <a href="./ecosystem/">Экосистема</a>
+      <a href="./mail/">Почта</a>
       <a href="#download">Скачать</a>
       <a href="#account">Аккаунт</a>
       <a href="#faq">Вопросы</a>
@@ -148,7 +148,7 @@ footer a:hover{color:var(--primary)}
         <p class="lead">Orbita AI отвечает на вопросы, пишет тексты и код, а в приложении для Windows становится ПК-агентом: говорит с вами по-русски и сама делает задачи на компьютере — создаёт файлы и папки, открывает программы, ищет документы и даже пишет и собирает приложения.</p>
         <div class="cta-row">
           <a class="btn btn-primary btn-lg" id="hero-download" href="./downloads/orbita-site-desktop.zip" download>⬇ Скачать для Windows</a>
-          <a class="btn btn-primary btn-lg" href="./ecosystem/">🌌 Экосистема Орбиты</a>
+          <a class="btn btn-primary btn-lg" href="./mail/">✉️ Почта Орбиты</a>
           <a class="btn btn-primary btn-lg" href="./downloads/orbita-ai-android.apk" download>🤖 Скачать для Android (APK)</a>
           <a class="btn btn-lg" href="./app/">Открыть в браузере</a>
         </div>
@@ -192,23 +192,23 @@ footer a:hover{color:var(--primary)}
     </div>
   </section>
 
-  <section class="block" id="ecosystem">
+  <section class="block" id="mail-app">
     <div class="wrap">
       <div class="eco">
         <div>
-          <div class="eyebrow">Экосистема</div>
-          <h2 class="title">Одна орбита для всех дел</h2>
-          <p class="sub" style="margin-bottom:18px">Целая экосистема приложений под одним аккаунтом Orbita: почта, диск, контакты, задачи, заметки, календарь, зашифрованный сейф, единый поиск и нейросеть Orbita AI. Данные связаны между собой: из письма — задача или заметка, из контакта — письмо, из заметки — файл на Диске.</p>
+          <div class="eyebrow">Отдельное приложение</div>
+          <h2 class="title">Почта Орбиты</h2>
+          <p class="sub" style="margin-bottom:18px">Самостоятельное приложение для писем: «Входящие», «Отправленные», «Черновики» и «Корзина», единый поиск по всем папкам и записям сейфа, личный кабинет и Сейф Орбиты под мастер-паролем. Письма, профиль и зашифрованный сейф хранятся на вашем устройстве.</p>
           <div class="cta-row">
-            <a class="btn btn-primary btn-lg" href="./ecosystem/">Открыть экосистему</a>
+            <a class="btn btn-primary btn-lg" href="./mail/">Открыть Почту Орбиты</a>
             <a class="btn btn-lg" href="./app/">Открыть Orbita AI</a>
           </div>
-          <div class="hero-note">Работает в браузере на ПК и телефоне. Данные хранятся на вашем устройстве, сейф шифруется мастер-паролем; почта и диск в веб-версии — локальный режим.</div>
+          <div class="hero-note">Работает в браузере на ПК и телефоне и устанавливается как отдельное приложение. Сейф шифруется мастер-паролем (AES-GCM); почта в веб-версии — локальный режим.</div>
         </div>
         <div class="eco-map" aria-hidden="true">
           <span class="eco-ring r2"></span><span class="eco-ring r1"></span>
-          <span class="eco-core">Орбита AI</span>
-          <span class="eco-chip c1">✉️ Почта</span><span class="eco-chip c2">👥 Контакты</span><span class="eco-chip c3">✅ Задачи</span><span class="eco-chip c4">🔐 Сейф</span>
+          <span class="eco-core">Почта Орбиты</span>
+          <span class="eco-chip c1">📥 Письма</span><span class="eco-chip c2">🔍 Единый поиск</span><span class="eco-chip c3">🔐 Сейф</span><span class="eco-chip c4">👤 Кабинет</span>
         </div>
       </div>
     </div>
@@ -293,7 +293,7 @@ footer a:hover{color:var(--primary)}
 <footer>
   <div class="wrap">
     <span>Orbita AI — бесплатный ассистент и ПК-агент.</span>
-    <span><a href="./ecosystem/">Экосистема</a> · <a href="./app/">Приложение</a> · <a href="./downloads/orbita-site-desktop.zip">Скачать для Windows</a> · <a href="#top">Наверх ↑</a></span>
+    <span><a href="./mail/">Почта Орбиты</a> · <a href="./app/">Приложение</a> · <a href="./downloads/orbita-site-desktop.zip">Скачать для Windows</a> · <a href="#top">Наверх ↑</a></span>
   </div>
 </footer>
 
