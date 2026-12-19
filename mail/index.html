@@ -438,6 +438,7 @@ body.modal-open{overflow:hidden}
               <p class="field-error" id="profile-username-error" role="alert" hidden></p>
               <p class="hint" id="profile-username-hint">Этот адрес постоянный: он выдаётся при первом запуске и его нельзя изменить. Настоящие письма на внешние адреса отправляются через «Настоящую почту» ниже.</p>
               <button class="btn btn-primary" type="submit">Сохранить профиль</button>
+              <button class="btn" type="button" id="mail-oauth-btn" style="margin-top:8px;width:100%;justify-content:center">🪐 Войти через Орбиту</button>
             </form>
             <div class="panel account-form" id="mail-prefs-panel">
               <p class="eyebrow">Параметры письма</p>
@@ -859,6 +860,15 @@ body.modal-open{overflow:hidden}
   function detectMailNative() {
     return fetch('/api/mail/info', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (info) {
       MAIL_NATIVE = (info && info.ok) ? info : null;
+      if (MAIL_NATIVE) {
+        var cfg = smtpLoad();
+        var hasAny = cfg && (cfg.email || cfg.host || cfg.imapHost);
+        if (!hasAny) {
+          var email = mailAddress();
+          var auto = { provider: 'orbita', email: email, name: state.profile.name || 'Гость', host: '127.0.0.1', port: 2526, secure: 'none', imapHost: '127.0.0.1', imapPort: 2526, imapSecure: 'none', login: '', pass: '' };
+          smtpStore(auto);
+        }
+      }
       smtpUi();
     }).catch(function () { MAIL_NATIVE = null; smtpUi(); });
   }
@@ -1898,6 +1908,96 @@ body.modal-open{overflow:hidden}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  /* ===== Вход через Орбиту (OAuth 2.0, PKCE) ===== */
+  var MAIL_OAUTH = {
+    client_id: 'orbita_oauth_ARHQ3y59QSBtwyNxpGcIQQ',
+    authz: 'https://orbitachat.ru/oauth/authorize',
+    token: 'https://orbitachat.ru/oauth/token',
+    userinfo: 'https://orbitachat.ru/oauth/userinfo',
+    scope: 'profile email offline_access'
+  };
+  function mailOAuthRedirect() {
+    var path = location.origin + location.pathname;
+    if (path.charAt(path.length - 1) !== '/') path += '/';
+    return path;
+  }
+  function mailOAuthState() {
+    var s = sessionStorage.getItem('mail_oauth_state');
+    if (!s) { s = 'st_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('mail_oauth_state', s); }
+    return s;
+  }
+  function mailOAuthVerifier() {
+    var v = sessionStorage.getItem('mail_oauth_verifier');
+    if (!v) { v = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12) + '_' + Math.random().toString(36).slice(2, 12); sessionStorage.setItem('mail_oauth_verifier', v); }
+    return v;
+  }
+  function mailOAuthStart() {
+    var ver = mailOAuthVerifier(), st = mailOAuthState();
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)).then(function (buf) {
+      var ch = btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      var p = new URLSearchParams({
+        client_id: MAIL_OAUTH.client_id,
+        redirect_uri: mailOAuthRedirect(),
+        response_type: 'code', scope: MAIL_OAUTH.scope,
+        state: st, code_challenge: ch, code_challenge_method: 'S256'
+      });
+      location.href = MAIL_OAUTH.authz + '?' + p.toString();
+    }).catch(function () { if (showToast) showToast('SHA-256 недоступен', true); });
+  }
+  function mailOAuthHandle() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var code = q.get('code'), st = q.get('state'), errr = q.get('error');
+      if (errr === 'access_denied') return;
+      if (!code) return;
+      if (st && st !== mailOAuthState()) return;
+      sessionStorage.removeItem('mail_oauth_state');
+      var ver = sessionStorage.getItem('mail_oauth_verifier') || '';
+      sessionStorage.removeItem('mail_oauth_verifier');
+      fetch(MAIL_OAUTH.token, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: code, redirect_uri: mailOAuthRedirect(), client_id: MAIL_OAUTH.client_id, code_verifier: ver }).toString() })
+        .then(function (r) { return r.json().catch(function () { return null; }); })
+        .then(function (t) {
+          if (!t || !t.access_token) { if (showToast) showToast('Ошибка входа: ' + ((t && t.error_description) || (t && t.error) || 'код не обменялся'), true); return; }
+          return fetch(MAIL_OAUTH.userinfo, { headers: { 'Authorization': 'Bearer ' + t.access_token } }).then(function (r2) { return r2.json(); }).then(function (u) {
+            if (!u || !u.username) throw new Error('Профиль не получен');
+            applyMailOAuthUser(u, t);
+          });
+        })
+        .catch(function (e) { if (showToast) showToast('Вход не завершён: ' + ((e && e.message) || e), true); });
+    } catch (e2) {}
+  }
+  function applyMailOAuthUser(u, t) {
+    try {
+      var name = u.display_name || u.name || u.username;
+      if (state && typeof state === 'object') {
+        state.profile.name = String(name || 'Гость').slice(0, 60);
+        if (u.username && !state.username) state.username = String(u.username).toLowerCase().replace(/^@+/, '');
+        saveState();
+      }
+      try {
+        var p = JSON.parse(localStorage.getItem('orbita_profile') || 'null');
+        if (!p || typeof p !== 'object') p = {};
+        p.name = name;
+        localStorage.setItem('orbita_profile', JSON.stringify(p));
+      } catch (e3) {}
+      try {
+        var link = String(u.username || '').toLowerCase().replace(/^@+/, '');
+        if (link) localStorage.setItem('orbita_link_account', link);
+      } catch (e4) {}
+      if (t && t.access_token) { try { sessionStorage.setItem('mail_oauth_token', t.access_token); } catch (e5) {} }
+      if (state) { renderProfileUI(); fillProfileForm(); }
+      if (showToast) showToast('Вошли через Орбиту: @' + u.username);
+    } catch (e6) {}
+  }
+  var mailOauthBtn = null;
+  function bindMailOAuth() {
+    if (mailOauthBtn) return;
+    mailOauthBtn = $('#mail-oauth-btn');
+    if (mailOauthBtn) mailOauthBtn.addEventListener('click', mailOAuthStart);
+  }
+  bindMailOAuth();
+  mailOAuthHandle();
 })();
 </script>
 </body>

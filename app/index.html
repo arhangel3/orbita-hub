@@ -4506,7 +4506,7 @@ window.__orbitaWeb = !ORBITA_APP;
     if (acc.orbita && acc.orbita.username) {
       html += '<div class="acc-box ok"><b>Аккаунт Orbita подключён</b><span>@' + esc(acc.orbita.username) + (acc.orbita.displayName ? ' · ' + esc(acc.orbita.displayName) : '') + ' — профиль из мессенджера Orbita на этом ПК</span><div class="acc-row"><button class="acc-btn" type="button" data-acc="open-orbita">Открыть Orbita</button><button class="acc-btn" type="button" data-acc="unlink">Отвязать</button></div></div>';
     } else {
-      html += '<div class="acc-box"><b>Аккаунт Orbita не подключён</b><span>Подключите свой аккаунт из мессенджера Orbita, установленного на этом ПК: логин и имя подтянутся автоматически.</span><div class="acc-row"><button class="acc-btn primary" type="button" data-acc="link">Подключить аккаунт Orbita</button><button class="acc-btn" type="button" data-acc="link-manual">Ввести логин вручную</button></div><div id="acc-manual" style="display:none;margin-top:10px"><div class="acc-field"><span>Логин в Orbita</span><input type="text" id="acc-manual-login" placeholder="например, rooma" autocomplete="off"></div><button class="acc-btn primary" type="button" data-acc="link-manual-save">Привязать</button></div><div class="acc-err" id="acc-link-err"></div></div>';
+      html += '<div class="acc-box"><b>Аккаунт Orbita не подключён</b><span>Войдите через Orbita — имя и логин подтянутся автоматически, и аккаунт привяжется к этой копии приложения.</span><div class="acc-row"><button class="acc-btn primary" type="button" data-acc="orbita-oauth">🪐 Войти через Орбиту</button><button class="acc-btn" type="button" data-acc="link">Подключить с этого ПК</button><button class="acc-btn" type="button" data-acc="link-manual">Логин вручную</button></div><div id="acc-manual" style="display:none;margin-top:10px"><div class="acc-field"><span>Логин в Orbita</span><input type="text" id="acc-manual-login" placeholder="например, rooma" autocomplete="off"></div><button class="acc-btn primary" type="button" data-acc="link-manual-save">Привязать</button></div><div class="acc-err" id="acc-link-err"></div></div>';
     }
 
     var others = data.accounts.filter(function (a) { return a.id !== acc.id; });
@@ -4602,6 +4602,10 @@ window.__orbitaWeb = !ORBITA_APP;
       activateAccount(data, target);
       return;
     }
+    if (act === 'orbita-oauth') {
+      orbitaOAuthStart();
+      return;
+    }
     if (act === 'link') {
       if (!acc) return;
       linkOrbitaTo(acc, data).then(function () { renderAccDialog(); syncAccountUI(); })
@@ -4666,6 +4670,89 @@ window.__orbitaWeb = !ORBITA_APP;
   }
 
   window.changeProfile = function () { openAccDialog(); };
+
+  /* ===== Вход через Орбиту (OAuth 2.0, PKCE) ===== */
+  var ORBITA_OAUTH = {
+    client_id: 'orbita_oauth_ARHQ3y59QSBtwyNxpGcIQQ',
+    authz: 'https://orbitachat.ru/oauth/authorize',
+    token: 'https://orbitachat.ru/oauth/token',
+    userinfo: 'https://orbitachat.ru/oauth/userinfo',
+    scope: 'profile email offline_access'
+  };
+  function orbitaOAuthRedirect() {
+    var path = location.origin + location.pathname;
+    if (path.charAt(path.length - 1) !== '/') path += '/';
+    return path;
+  }
+  function orbitaOAuthState() {
+    var s = sessionStorage.getItem('orbita_oauth_state');
+    if (!s) { s = 'st_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('orbita_oauth_state', s); }
+    return s;
+  }
+  function orbitaOAuthVerifier() {
+    var v = sessionStorage.getItem('orbita_oauth_verifier');
+    if (!v) { v = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12) + '_' + Math.random().toString(36).slice(2, 12); sessionStorage.setItem('orbita_oauth_verifier', v); }
+    return v;
+  }
+  function orbitaOAuthStart() {
+    var ver = orbitaOAuthVerifier(), st = orbitaOAuthState();
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)).then(function (buf) {
+      var ch = btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      var p = new URLSearchParams({
+        client_id: ORBITA_OAUTH.client_id,
+        redirect_uri: orbitaOAuthRedirect(),
+        response_type: 'code', scope: ORBITA_OAUTH.scope,
+        state: st, code_challenge: ch, code_challenge_method: 'S256'
+      });
+      location.href = ORBITA_OAUTH.authz + '?' + p.toString();
+    }).catch(function () { showToast('SHA-256 недоступен в этом браузере', true); });
+  }
+  function orbitaOAuthHandle() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var code = q.get('code'), st = q.get('state'), errr = q.get('error');
+      if (errr === 'access_denied') return;
+      if (!code) return;
+      if (st && st !== orbitaOAuthState()) return;
+      sessionStorage.removeItem('orbita_oauth_state');
+      var ver = sessionStorage.getItem('orbita_oauth_verifier') || '';
+      sessionStorage.removeItem('orbita_oauth_verifier');
+      fetch(ORBITA_OAUTH.token, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: code, redirect_uri: orbitaOAuthRedirect(), client_id: ORBITA_OAUTH.client_id, code_verifier: ver }).toString() })
+        .then(function (r) { return r.json().catch(function () { return null; }); })
+        .then(function (t) {
+          if (!t || !t.access_token) { showToast('Ошибка входа: ' + ((t && t.error_description) || (t && t.error) || 'не удалось обменять код'), true); return; }
+          return fetch(ORBITA_OAUTH.userinfo, { headers: { 'Authorization': 'Bearer ' + t.access_token } }).then(function (r2) { return r2.json(); }).then(function (u) {
+            if (!u || !u.username) throw new Error('Профиль не получен');
+            applyOrbitaOAuthUser(u, t);
+          });
+        })
+        .catch(function (e) { showToast('Вход не завершён: ' + ((e && e.message) || e), true); });
+    } catch (e2) {}
+  }
+  function applyOrbitaOAuthUser(u, t) {
+    var data = loadAccounts();
+    var curAcc = currentAccount(data);
+    var login = String(u.username || '').toLowerCase();
+    var found = null;
+    for (var i = 0; i < data.accounts.length; i++) if (data.accounts[i].login === login) found = data.accounts[i];
+    if (found) {
+      found.orbita = { userId: u.sub || '', username: login, displayName: u.display_name || u.name || login, emoji: u.avatar_emoji || '' };
+      if (u.email) found.email = u.email;
+      if (curAcc && curAcc.id !== found.id) saveCurrentAccountData(data);
+      saveAccounts(data);
+      activateAccount(data, found);
+    } else {
+      if (curAcc) saveCurrentAccountData(data);
+      var newAcc = { id: 'acc_' + Date.now().toString(36), name: u.display_name || u.name || login, login: login, salt: '', pass: '', createdAt: Date.now(), chats: [], profile: { name: u.display_name || u.name || login }, orbita: { userId: u.sub || '', username: login, displayName: u.display_name || u.name || login, emoji: u.avatar_emoji || '' }, email: u.email || '' };
+      data.accounts.push(newAcc);
+      saveAccounts(data);
+      localStorage.setItem('orbita_link_account', login);
+      activateAccount(data, newAcc);
+    }
+    if (t && t.access_token) { try { sessionStorage.setItem('orbita_oauth_token', t.access_token); } catch (e3) {} }
+    localStorage.setItem('orbita_profile', JSON.stringify({ name: u.display_name || u.name || login }));
+    showToast('Вошли через Орбиту: @' + login);
+  }
 
 /* ---------- Пульт управления ПК: экран (клики, клавиши, ввод), файлы, программы, окна, процессы, команды, буфер ---------- */
 (function initPcConsole() {
@@ -5015,6 +5102,8 @@ var nativeSaveData = window.saveData;
   syncAccountUI();
 
   if ($('user-input')) $('user-input').removeAttribute('maxlength');
+
+  try { orbitaOAuthHandle(); } catch (e) {}
 })();
 </script>
 
