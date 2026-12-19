@@ -1,7 +1,7 @@
-﻿var CACHE = 'orbita-mail-v2';
+﻿var CACHE = 'orbita-mail-v3';
 self.addEventListener('install', function (event) {
   event.waitUntil(
-    caches.open(CACHE).then(function (cache) { return cache.addAll(['./', './index.html']); }).then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (cache) { return   cache.addAll(['./', './index.html', './mail-logo-128.png', './mail-logo-64.png', './mail-logo-192.png', './mail-logo-512.png', './manifest.webmanifest']); }).then(function () { return self.skipWaiting(); })
   );
 });
 self.addEventListener('activate', function (event) {

@@ -957,7 +957,7 @@ async function webCatalog() {
         var eta = Number(o.eta) || 0;
         if (!nm || cnt <= 0) continue;
         var sc = webModelScore(nm) + Math.min(cnt, 10) * 0.8 - Math.min(eta, 600) / 25;
-        scored.push([nm, sc]);
+        scored.push([nm, sc, cnt, eta]);
       }
     }
     if (scored.length) { WEB_CATALOG = scored; WEB_CATALOG_AT = now; return scored; }
@@ -977,6 +977,38 @@ async function webRankModels(kind) {
   var out = [];
   for (var j = 0; j < scored.length && out.length < 16; j++) if (out.indexOf(scored[j][0]) < 0) out.push(scored[j][0]);
   for (var k = 0; k < WEB_STATIC_BEST.length; k++) if (out.indexOf(WEB_STATIC_BEST[k]) < 0) out.push(WEB_STATIC_BEST[k]);
+  return out;
+}
+/* Быстрый ярус: небольшие модели с низкой очередью, которые отвечают за секунды (гоняются параллельно с сильными). */
+var WEB_STATIC_FAST = ['koboldcpp/gemma-4-12B-it', 'koboldcpp/gemma-4-E4B-it', 'koboldcpp/Llama-3.2-3B-Instruct', 'koboldcpp/Apertus-v1.5-8B', 'koboldcpp/L3-8B-Stheno-v3.2', 'koboldcpp/RPBizkit-Gemma4-v2-26B-A4B', 'koboldcpp/Qwen3-Coder-Next', 'koboldcpp/mini-magnum-12b-v1.1'];
+function webSpeedScore(name, kind) {
+  var n = String(name || '').toLowerCase();
+  var s = 0;
+  var m = /(\d{1,3}(?:\.\d+)?)b(?=[-_.]|$)/.exec(n);
+  var b = m ? parseFloat(m[1]) : 0;
+  if (b > 0 && b <= 4) s += 34; else if (b <= 9) s += 40; else if (b <= 14) s += 36; else if (b <= 30) s += 22; else if (b > 30) s += 6;
+  if (/qwen|gemma|llama|mistral|phi-|command/.test(n)) s += 12;
+  if (/coder/.test(n)) s += kind === 'code' ? 26 : 4;
+  if (/(e2b|270m|0\.6b|1b(?![0-9])|1\.5b|1\.7b|lfm|schauspieler|inkling)/.test(n)) s -= 14;
+  if (/roleplay|lewd|nsfw|uncensored|heretic|stheno|lumimaid|lunaris|rocinante|magnum|goliath|demigod|abliterated|synchopate/.test(n)) s -= 30;
+  if (kind === 'code' && /(qwen|deepseek|glm|gemma|coder)/.test(n)) s += 10;
+  if (kind === 'creative' && /(gemma|qwen|mistral|skyfall)/.test(n)) s += 4;
+  return s;
+}
+async function webFastRankModels(kind) {
+  var cat = await webCatalog();
+  var scored = [];
+  for (var i = 0; i < cat.length; i++) {
+    var nm = String(cat[i][0] || '');
+    var cnt = Number(cat[i][2]) || 0;
+    var eta = Number(cat[i][3]) || 0;
+    var sc = webSpeedScore(nm, kind) + Math.min(cnt, 8) * 1.6 - Math.min(eta, 300) / 10;
+    scored.push([nm, sc]);
+  }
+  scored.sort(function (a, b) { return b[1] - a[1]; });
+  var out = [];
+  for (var j = 0; j < scored.length && out.length < 12; j++) if (out.indexOf(scored[j][0]) < 0) out.push(scored[j][0]);
+  for (var k = 0; k < WEB_STATIC_FAST.length; k++) if (out.indexOf(WEB_STATIC_FAST[k]) < 0) out.push(WEB_STATIC_FAST[k]);
   return out;
 }
 
@@ -1050,7 +1082,7 @@ async function webFastLanes(messages, kind, thinking, temperature, signal) {
 async function webHordeJob(prompt, models, maxWaitSec, onStatus, temperature, maxLength, job) {
   var id = '';
   try {
-    var sub = await fetch(WEB_API + '/async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: maxLength || 2048, max_context_length: 8192, temperature: temperature || 0.7, top_p: 0.92, top_k: 50, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
+    var sub = await fetch(WEB_API + '/async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: maxLength || 900, max_context_length: 4096, temperature: temperature || 0.7, top_p: 0.92, top_k: 50, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
     if (!sub.ok) return null;
     var j = await sub.json().catch(function () { return null; });
     id = j && j.id ? String(j.id) : '';
@@ -1083,7 +1115,7 @@ async function webHordeJob(prompt, models, maxWaitSec, onStatus, temperature, ma
         var msg;
         if (sj.processing > 0) msg = 'Нейросеть пишет ответ… (' + sec + ' с)';
         else if (sj.queue_position > 0) msg = 'В очереди на сервере: позиция ' + sj.queue_position + (sj.wait_time > 0 ? ', около ' + sj.wait_time + ' с' : '') + '…';
-        else if (sec >= 15) msg = 'Сильные модели думают дольше обычного — пробую резервные… (' + sec + ' с)';
+        else if (sec >= 12) msg = 'Нейросеть всё ещё готовит ответ… (' + sec + ' с)';
         else msg = 'Нейросеть готовит ответ… (' + sec + ' с)';
         if (msg !== last) { last = msg; try { onStatus(msg); } catch (e) {} }
       }
@@ -1105,49 +1137,69 @@ function webCancelHordeJob(job) {
 }
 async function webHordeRace(messages, kind, thinking, temp, maxLen, onStatus, signal) {
   var prompt = webPrompt(messages, thinking, kind);
-  var ranked = await webRankModels(kind);
-  if (signal && signal.aborted) return null;
+  var bundles = await Promise.all([
+    webRankModels(kind).catch(function () { return WEB_STATIC_BEST.slice(); }),
+    webFastRankModels(kind).catch(function () { return WEB_STATIC_FAST.slice(); })
+  ]);
+  var ranked = bundles[0] || [];
+  var fastRanked = bundles[1] || [];
+  if ((!ranked.length && !fastRanked.length) || (signal && signal.aborted)) return null;
   var pools = [];
   var jobs = [];
   var settled = false, pending = 0, resolveFn = null;
-  var timer = null;
+  var timers = [];
+  var pendingTimers = 0;
   function cancelJobs() { jobs.forEach(function (j) { try { webCancelHordeJob(j); } catch (e) {} }); }
-  function finish(v) { if (settled) return; settled = true; if (timer) { clearTimeout(timer); timer = null; } if (resolveFn) resolveFn(v || null); }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; pendingTimers = 0; }
+  function finish(v) { if (settled) return; settled = true; clearTimers(); if (resolveFn) resolveFn(v || null); }
   function start(models, waitSec) {
-    if (settled || !models.length) return;
-    var key = models.slice().sort().join('|');
+    if (settled || !models || !models.length) return;
+    var list = models.slice(0, 4);
+    var key = list.slice().sort().join('|');
     if (pools.indexOf(key) >= 0) return;
     pools.push(key);
-    var job = webStartHordeJob(prompt, models, waitSec, onStatus, temp, maxLen);
+    var job = webStartHordeJob(prompt, list, waitSec, jobs.length === 0 ? onStatus : null, temp, maxLen);
     jobs.push(job);
     pending++;
     job.promise.then(function (t) {
       if (settled) return;
-      if (t) { settled = true; jobs.forEach(function (j) { if (j !== job) { try { webCancelHordeJob(j); } catch (e) {} } }); if (timer) { clearTimeout(timer); timer = null; } if (resolveFn) resolveFn(t); }
-      else { pending--; if (pending <= 0) finish(null); }
-    }, function () { if (settled) return; pending--; if (pending <= 0) finish(null); });
+      if (t) {
+        job.won = true; settled = true; clearTimers();
+        jobs.forEach(function (j) { if (j !== job) { try { webCancelHordeJob(j); } catch (e) {} } });
+        if (resolveFn) resolveFn(t);
+      }
+      else { pending--; if (pending <= 0 && pendingTimers <= 0) finish(null); }
+    }, function () { if (settled) return; pending--; if (pending <= 0 && pendingTimers <= 0) finish(null); });
   }
+  var fastA = fastRanked.slice(0, 4), fastB = fastRanked.slice(4, 8);
+  var qualA = ranked.slice(0, 4), qualB = ranked.slice(4, 8);
+  if (!fastA.length) fastA = qualB.slice(0, 4);
+  if (!qualA.length) qualA = fastA.slice();
+  if (!fastB.length) fastB = qualA.slice(0, 4);
+  if (!qualB.length) qualB = fastB.slice(0, 4);
+  var plan = kind === 'code' ? [fastA, qualA, fastB, qualB] : (thinking ? [qualA, fastA, qualB, fastB] : [fastA, fastB, qualA, qualB]);
   var onAbort = function () { cancelJobs(); finish(null); };
   if (signal) signal.addEventListener('abort', onAbort);
   try {
     return await new Promise(function (resolve) {
       resolveFn = resolve;
-      var poolB = ranked.slice(4, 8);
-      if (!poolB.length) poolB = ranked.slice(0, 4);
-      start(ranked.slice(0, 4), 70);
-      start(poolB, 70);
-      /* Если через 25 с никто не ответил — параллельно запускаем третий пул, чтобы не ждать очередь 70–80 с. */
-      timer = setTimeout(function () {
-        timer = null;
-        if (settled || (signal && signal.aborted)) return;
-        if (onStatus) { try { onStatus('Сильные модели думают дольше обычного — пробую резервные…'); } catch (e) {} }
-        var poolC = ranked.slice(8, 14);
-        if (!poolC.length) poolC = ranked.slice(0, 6);
-        start(poolC, 65);
-      }, 25000);
+      /* Все пулы запускаются сразу, с шагом 650 мс: так лимит Horde «2 запроса в секунду» не нарушается,
+         а первый быстро ответивший пул (обычно быстрые модели за 3–9 с) сразу выигрывает гонку. */
+      var delay = 0, launched = 0;
+      plan.forEach(function (p) {
+        if (!p || !p.length) return;
+        if (delay === 0) { start(p, 75); launched++; }
+        else {
+          pendingTimers++;
+          timers.push(setTimeout(function () { pendingTimers--; if (!settled && !(signal && signal.aborted)) start(p, 75); }, delay));
+          launched++;
+        }
+        delay += 650;
+      });
+      if (!launched) finish(null);
     });
   } finally {
-    if (timer) { clearTimeout(timer); timer = null; }
+    clearTimers();
     if (signal) { try { signal.removeEventListener('abort', onAbort); } catch (e) {} }
   }
 }
@@ -1158,7 +1210,7 @@ async function fetchAIWeb(messages, thinking, onText, onStatus) {
   var low = userText.toLowerCase();
   var kind = /```|код|программ|питон|python|javascript|html|css|сайт|игр[ауы]|функци|скрипт|ошибк|баг|debug|рефактор|sql|api|верстк|регулярк/.test(low) ? 'code' : (/стих|рассказ|сказк|поэм|поздрав|сценар|придумай|сочини|фантаз|шутк|анекдот|песн/.test(low) ? 'creative' : 'chat');
   var temp = kind === 'code' ? 0.25 : kind === 'creative' ? 0.85 : thinking ? 0.45 : 0.7;
-  var maxLen = kind === 'code' ? 3072 : kind === 'creative' ? 2560 : thinking ? 3072 : 2048;
+  var maxLen = kind === 'code' ? 1800 : kind === 'creative' ? 1300 : thinking ? 1600 : 800;
   if (onStatus) { try { onStatus('Подбираю лучшую свободную нейросеть…'); } catch (e) {} }
 
   var fastAbort = new AbortController();

@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Почта Орбиты — письма, единый поиск и сейф под паролем</title>
-<meta name="description" content="Почта Орбиты — отдельное приложение: письма и папки, единый поиск по почте и сейфу, личный кабинет и Сейф Орбиты с шифрованием мастер-паролем.">
+<title>Orbita Mail — письма, единый поиск и сейф под паролем</title>
+<meta name="description" content="Orbita Mail — отдельное приложение: письма и папки, единый поиск по почте и сейфу, личный кабинет и Сейф Орбиты с шифрованием мастер-паролем.">
 <meta name="theme-color" content="#0c1017">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='11' fill='%23ed9760'/%3E%3Cellipse cx='20' cy='20' rx='18' ry='6' fill='none' stroke='%23ed9760' stroke-width='2' transform='rotate(-22 20 20)'/%3E%3C/svg%3E">
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D0%9F%D0%BE%D1%87%D1%82%D0%B0%20%D0%9E%D1%80%D0%B1%D0%B8%D1%82%D1%8B%22%2C%22short_name%22%3A%22%D0%9F%D0%BE%D1%87%D1%82%D0%B0%22%2C%22start_url%22%3A%22https%3A%2F%2Farhangel3.github.io%2Forbita-hub%2Fmail%2F%22%2C%22scope%22%3A%22https%3A%2F%2Farhangel3.github.io%2Forbita-hub%2Fmail%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230c1017%22%2C%22theme_color%22%3A%22%230c1017%22%2C%22lang%22%3A%22ru%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Farhangel3.github.io%2Forbita-hub%2Ficons%2Ficon-192.png%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2Farhangel3.github.io%2Forbita-hub%2Ficons%2Ficon-512.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+<link rel="icon" type="image/png" href="mail-logo-64.png">
+<link rel="apple-touch-icon" href="mail-logo-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#0c1017;--bg-soft:#10151e;--panel:#151b24;--panel-2:#1b222d;--border:#28313d;--border-soft:#1f2732;--text:#eef2f7;--muted:#9aa4b2;--dim:#6f7a89;--accent:#ed9760;--accent-2:#ed976018;--accent-line:#ed976055;--blue:#7fb6ff;--green:#7fd09b;--red:#ff8b8b;--yellow:#f0c46b;--radius:16px;--shadow:0 18px 50px #0007}
 *{box-sizing:border-box}
@@ -25,6 +26,7 @@ a{color:inherit}
 .sidebar{width:248px;flex-shrink:0;position:fixed;left:0;top:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:20px 14px 16px;background:var(--bg-soft);border-right:1px solid var(--border-soft);z-index:30;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:11px;background:none;border:0;color:var(--text);cursor:pointer;padding:2px 6px 8px;text-align:left}
 .brand-logo{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center}
+.brand-logo img{display:block;width:38px;height:38px;border-radius:10px}
 .brand-text{font-weight:800;font-size:18px;letter-spacing:-.3px;line-height:1.1;display:flex;flex-direction:column}
 .brand-text small{font-weight:700;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);margin-top:3px}
 .btn-compose{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:12px;padding:11px 14px;background:linear-gradient(135deg,#f2a56f,#dc7d45);color:#1c0f06;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 22px #ed97602e;transition:filter .15s,transform .08s}
@@ -56,6 +58,7 @@ a{color:inherit}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 28px;background:#0c1017e2;backdrop-filter:blur(12px);border-bottom:1px solid var(--border-soft)}
 .topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
 .topbar-home{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border-radius:11px;text-decoration:none}
+.topbar-home img{display:block;width:32px;height:32px;border-radius:9px}
 .topbar-home:hover{background:#ffffff0a}
 .topbar-date{font-size:11.5px;color:var(--dim);letter-spacing:.2px}
 .topbar-title{margin:0;font-size:20px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
@@ -246,6 +249,9 @@ body.modal-open{overflow:hidden}
   .modal-actions .btn{flex:1 1 auto}
 }
   [hidden]{display:none !important}
+  .smtp-sub{font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#737c8b;margin:12px 0 2px}
+  .list-head #mail-refresh{margin-left:auto;padding:4px 10px;font-size:12px;border-radius:999px}
+  .imap-note{font-size:11.5px;color:var(--muted);line-height:1.5;padding:8px 10px;border:1px dashed var(--border-soft);border-radius:10px;overflow-wrap:anywhere}
   .smtp-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .dl-panel{display:flex;flex-direction:column;gap:9px}
   .dl-panel .btn{width:100%;justify-content:center;text-decoration:none}
@@ -262,10 +268,10 @@ body.modal-open{overflow:hidden}
 <body>
 <a class="skip-link" href="#main-content">К содержимому</a>
 <div class="app">
-  <aside class="sidebar" aria-label="Почта Орбиты">
-    <button class="brand" type="button" data-go="mail" aria-label="Почта Орбиты — к письмам">
-      <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 40 40" width="38" height="38"><defs><radialGradient id="pgS" cx="35%" cy="30%"><stop offset="0" stop-color="#ffc79c"/><stop offset=".55" stop-color="#ed9760"/><stop offset="1" stop-color="#a8552a"/></radialGradient></defs><circle cx="20" cy="20" r="11" fill="url(#pgS)"/><ellipse cx="20" cy="20" rx="18" ry="6" fill="none" stroke="#ed9760" stroke-width="1.6" transform="rotate(-22 20 20)"/></svg></span>
-      <span class="brand-text">Орбита<small>почта</small></span>
+  <aside class="sidebar" aria-label="Orbita Mail">
+    <button class="brand" type="button" data-go="mail" aria-label="Orbita Mail — к письмам">
+      <span class="brand-logo" aria-hidden="true"><img src="mail-logo-128.png" alt=""></span>
+      <span class="brand-text">Orbita<small>Mail</small></span>
     </button>
     <button class="btn-compose" type="button" id="side-compose">✎ Написать письмо</button>
     <div class="side-label">Папки</div>
@@ -297,10 +303,10 @@ body.modal-open{overflow:hidden}
   <div class="main">
     <header class="topbar">
       <div class="topbar-left">
-        <a class="topbar-home" href="#mail" data-go="mail" aria-label="Почта Орбиты — к письмам" title="К почте"><svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><defs><radialGradient id="pgT" cx="35%" cy="30%"><stop offset="0" stop-color="#ffc79c"/><stop offset=".55" stop-color="#ed9760"/><stop offset="1" stop-color="#a8552a"/></radialGradient></defs><circle cx="20" cy="20" r="11" fill="url(#pgT)"/><ellipse cx="20" cy="20" rx="18" ry="6" fill="none" stroke="#ed9760" stroke-width="1.6" transform="rotate(-22 20 20)"/></svg></a>
+        <a class="topbar-home" href="#mail" data-go="mail" aria-label="Orbita Mail — к письмам" title="К почте"><img src="mail-logo-128.png" alt=""></a>
         <div>
           <div class="topbar-date" id="topbar-date"></div>
-          <h1 class="topbar-title" id="topbar-title">Почта Орбиты</h1>
+          <h1 class="topbar-title" id="topbar-title">Orbita Mail</h1>
         </div>
       </div>
       <div class="topbar-right">
@@ -322,13 +328,14 @@ body.modal-open{overflow:hidden}
               <button class="tab-btn" type="button" data-folder="drafts" aria-pressed="false">Черновики</button>
               <button class="tab-btn" type="button" data-folder="trash" aria-pressed="false">Корзина</button>
             </div>
-            <div class="list-head"><h2 id="folder-title">Входящие</h2><span class="list-count" id="folder-count"></span></div>
+            <div class="list-head"><h2 id="folder-title">Входящие</h2><span class="list-count" id="folder-count"></span><button class="btn btn-sm ghost" type="button" id="mail-refresh" hidden title="Обновить входящие с почтового сервера">↻ Обновить</button></div>
+            <div class="imap-note" id="imap-note" hidden></div>
             <div id="mail-list" class="mail-list"></div>
           </aside>
           <section class="mail-reader-pane panel">
             <div id="mail-empty" class="empty-state">
               <div class="empty-ic" aria-hidden="true">✉️</div>
-              <h3>Почта Орбиты</h3>
+              <h3>Orbita Mail</h3>
               <p>Выберите письмо слева или напишите новое. В локальном режиме письма хранятся в этом браузере, а мастер-пароль защищает Сейф в личном кабинете.</p>
               <button class="btn btn-primary btn-sm" type="button" id="empty-compose">Написать письмо</button>
             </div>
@@ -367,7 +374,7 @@ body.modal-open{overflow:hidden}
       </section>
 
       <section class="view" data-view="search">
-        <p class="view-lead">Единый поиск по всей Почте Орбиты: все папки и, если сейф открыт, записи Сейфа. Один запрос — сразу результаты.</p>
+        <p class="view-lead">Единый поиск по всей Orbita Mail: все папки и, если сейф открыт, записи Сейфа. Один запрос — сразу результаты.</p>
         <div class="panel search-panel">
           <div class="search-row">
             <span class="search-ic" aria-hidden="true">🔍</span>
@@ -380,7 +387,7 @@ body.modal-open{overflow:hidden}
       </section>
 
       <section class="view" data-view="cabinet">
-        <p class="view-lead">Личный кабинет Почты Орбиты: профиль и адрес, приватность и Сейф Орбиты под мастер-паролем.</p>
+        <p class="view-lead">Личный кабинет Orbita Mail: профиль и адрес, приватность и Сейф Орбиты под мастер-паролем.</p>
         <div class="cabinet-grid">
           <div class="cabinet-col">
             <form class="panel account-form" id="profile-form" novalidate>
@@ -406,7 +413,7 @@ body.modal-open{overflow:hidden}
               <button class="btn btn-primary" type="submit">Сохранить профиль</button>
             </form>
             <div class="panel privacy-card" id="mail-dl-card">
-              <h3>📲 Приложения «Почта Орбиты»</h3>
+              <h3>📲 Приложения «Orbita Mail»</h3>
               <p class="hint" style="margin-top:0">Отдельные приложения, а не сайт в браузере: своё окно на компьютере и отдельный значок на телефоне. В них работает настоящая отправка писем на любые адреса.</p>
               <div class="dl-panel">
                 <a class="btn btn-primary" href="../downloads/orbita-mail-android.apk" download>📱 Скачать для Android (APK)</a>
@@ -415,7 +422,7 @@ body.modal-open{overflow:hidden}
             </div>
             <form class="panel account-form" id="smtp-form" novalidate>
               <p class="eyebrow">Настоящая почта</p>
-              <h2 class="vault-panel-title">Отправка писем на любые адреса</h2>
+              <h2 class="vault-panel-title">Ваш почтовый ящик: входящие и отправка</h2>
               <p class="hint" id="smtp-status" style="margin:2px 0 10px">Проверяю приложение…</p>
               <div class="field"><label for="smtp-provider">Почтовый сервис</label>
                 <select class="input" id="smtp-provider">
@@ -430,27 +437,33 @@ body.modal-open{overflow:hidden}
               </div>
               <div class="field"><label for="smtp-email">Ваш адрес почты</label><input class="input" id="smtp-email" type="email" placeholder="name@yandex.ru" autocomplete="off" spellcheck="false"></div>
               <div class="field"><label for="smtp-name">Ваше имя в письмах</label><input class="input" id="smtp-name" type="text" maxlength="60" placeholder="Например, Рома" autocomplete="off"></div>
-              <div class="field"><label for="smtp-host">SMTP-сервер</label><input class="input" id="smtp-host" type="text" placeholder="smtp.yandex.ru" autocomplete="off" spellcheck="false"></div>
+              <div class="field"><label for="smtp-host">SMTP-сервер (отправка)</label><input class="input" id="smtp-host" type="text" placeholder="smtp.yandex.ru" autocomplete="off" spellcheck="false"></div>
               <div class="smtp-row">
-                <div class="field"><label for="smtp-port">Порт</label><input class="input" id="smtp-port" type="text" inputmode="numeric" placeholder="465" autocomplete="off"></div>
-                <div class="field"><label for="smtp-secure">Защита соединения</label><select class="input" id="smtp-secure"><option value="ssl">SSL/TLS (обычно 465)</option><option value="starttls">STARTTLS (обычно 587)</option><option value="none">Без шифрования (25)</option></select></div>
+                <div class="field"><label for="smtp-port">Порт SMTP</label><input class="input" id="smtp-port" type="text" inputmode="numeric" placeholder="465" autocomplete="off"></div>
+                <div class="field"><label for="smtp-secure">Защита SMTP</label><select class="input" id="smtp-secure"><option value="ssl">SSL/TLS (обычно 465)</option><option value="starttls">STARTTLS (обычно 587)</option><option value="none">Без шифрования (25)</option></select></div>
+              </div>
+              <div class="smtp-sub">Входящие письма (IMAP)</div>
+              <div class="field"><label for="smtp-imap-host">IMAP-сервер (входящие)</label><input class="input" id="smtp-imap-host" type="text" placeholder="imap.yandex.ru" autocomplete="off" spellcheck="false"></div>
+              <div class="smtp-row">
+                <div class="field"><label for="smtp-imap-port">Порт IMAP</label><input class="input" id="smtp-imap-port" type="text" inputmode="numeric" placeholder="993" autocomplete="off"></div>
+                <div class="field"><label for="smtp-imap-secure">Защита IMAP</label><select class="input" id="smtp-imap-secure"><option value="ssl">SSL/TLS (обычно 993)</option><option value="starttls">STARTTLS (обычно 143)</option><option value="none">Без шифрования (143)</option></select></div>
               </div>
               <div class="field"><label for="smtp-login">Логин</label><input class="input" id="smtp-login" type="text" placeholder="Обычно совпадает с адресом почты" autocomplete="off" spellcheck="false"></div>
               <div class="field"><label for="smtp-pass">Пароль приложения</label><input class="input" id="smtp-pass" type="password" placeholder="Пароль приложения, а не обычный от аккаунта" autocomplete="new-password"></div>
               <p class="field-error" id="smtp-error" role="alert" hidden></p>
               <div class="cta-row">
-                <button class="btn btn-primary" type="submit">Сохранить</button>
+                <button class="btn btn-primary" type="submit">Сохранить и подключить</button>
                 <button class="btn" type="button" id="smtp-test">Проверить подключение</button>
                 <button class="btn danger-outline" type="button" id="smtp-clear" hidden>Отключить</button>
               </div>
-              <p class="hint">Пароль хранится только на этом устройстве и используется лишь для входа на ваш почтовый сервер. Для Яндекса, Mail.ru и Gmail включите доступ по SMTP и создайте «пароль приложения» в настройках почты — обычный пароль сервер не примет. В браузере настоящая отправка недоступна: скачайте приложение для Windows или Android.</p>
+              <p class="hint">Пароль хранится только на этом устройстве и используется лишь для входа на ваш почтовый сервер. Для Яндекса, Mail.ru и Gmail включите доступ по SMTP и IMAP и создайте «пароль приложения» в настройках почты — обычный пароль сервер не примет. После подключения настоящие входящие письма появятся во «Входящих», а «Отправить» будет отправлять письма на любые адреса. В браузере настоящий ящик недоступен: скачайте приложение для Windows или Android.</p>
             </form>
             <div class="panel privacy-card">
               <h3>Приватность и доверие</h3>
               <ul>
                 <li><b>Всё на устройстве:</b> письма, черновики, профиль, настройки почты и зашифрованный сейф хранятся на этом устройстве и не отправляются на сторонние серверы (кроме самого письма, которое вы отправляете через свой почтовый сервис).</li>
                 <li><b>Сейф под паролем:</b> записи шифруются мастер-паролем — AES-GCM 256 и PBKDF2 (100 000 итераций). Мастер-пароль нигде не хранится, восстановить его невозможно.</li>
-                <li><b>Честно о почте:</b> веб-версия сохраняет письма локально; настоящая отправка на внешние адреса работает в приложениях для Windows и Android после подключения вашего почтового ящика (SMTP).</li>
+                <li><b>Честно о почте:</b> веб-версия сохраняет письма локально; в приложениях для Windows и Android после подключения вашего почтового ящика работают настоящие входящие (IMAP) и отправка на любые адреса (SMTP).</li>
               </ul>
               <div class="privacy-actions"><button class="btn btn-sm danger-outline" type="button" id="reset-app-btn">Сбросить к стартовым данным</button></div>
             </div>
@@ -539,7 +552,7 @@ body.modal-open{overflow:hidden}
   var MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   var WEEKDAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
   var ROUTES = ['mail', 'search', 'cabinet'];
-  var ROUTE_TITLES = { mail: 'Почта Орбиты', search: 'Единый поиск', cabinet: 'Личный кабинет' };
+  var ROUTE_TITLES = { mail: 'Orbita Mail', search: 'Единый поиск', cabinet: 'Личный кабинет' };
   var FOLDERS = ['inbox', 'sent', 'drafts', 'trash'];
   var FOLDER_NAMES = { inbox: 'Входящие', sent: 'Отправленные', drafts: 'Черновики', trash: 'Корзина' };
 
@@ -570,12 +583,13 @@ body.modal-open{overflow:hidden}
   var toastTimer = null, confirmResolve = null, deferredInstallPrompt = null;
   var SMTP_KEY = 'orbita_mail_smtp_v1';
   var MAIL_NATIVE = null, smtpBusy = false;
+  var realMail = { items: [], total: 0, loading: false, loaded: false, error: '', updatedAt: 0, bodies: {} };
   var SMTP_PRESETS = {
-    yandex: { host: 'smtp.yandex.ru', port: 465, secure: 'ssl' },
-    mailru: { host: 'smtp.mail.ru', port: 465, secure: 'ssl' },
-    gmail: { host: 'smtp.gmail.com', port: 465, secure: 'ssl' },
-    outlook: { host: 'smtp.office365.com', port: 587, secure: 'starttls' },
-    icloud: { host: 'smtp.mail.me.com', port: 587, secure: 'starttls' }
+    yandex: { host: 'smtp.yandex.ru', port: 465, secure: 'ssl', imapHost: 'imap.yandex.ru', imapPort: 993, imapSecure: 'ssl' },
+    mailru: { host: 'smtp.mail.ru', port: 465, secure: 'ssl', imapHost: 'imap.mail.ru', imapPort: 993, imapSecure: 'ssl' },
+    gmail: { host: 'smtp.gmail.com', port: 465, secure: 'ssl', imapHost: 'imap.gmail.com', imapPort: 993, imapSecure: 'ssl' },
+    outlook: { host: 'smtp.office365.com', port: 587, secure: 'starttls', imapHost: 'outlook.office365.com', imapPort: 993, imapSecure: 'ssl' },
+    icloud: { host: 'smtp.mail.me.com', port: 587, secure: 'starttls', imapHost: 'imap.mail.me.com', imapPort: 993, imapSecure: 'ssl' }
   };
 
   function readAIProfileName() {
@@ -598,23 +612,31 @@ body.modal-open{overflow:hidden}
   function mailAddress() { return (state.username || 'user') + '@orbita.local'; }
 
   /* ===== Настоящая почта: SMTP-настройки и отправка через приложения Windows/Android ===== */
+  function smtpEmptyCfg() { return { provider: '', email: '', name: '', host: '', port: 465, secure: 'ssl', imapHost: '', imapPort: 993, imapSecure: 'ssl', login: '', pass: '' }; }
   function smtpLoad() {
     try {
       var c = JSON.parse(localStorage.getItem(SMTP_KEY) || 'null');
       if (c && typeof c === 'object') {
-        return { provider: c.provider || 'custom', email: c.email || '', name: c.name || '', host: c.host || '', port: Number(c.port) || 465, secure: c.secure || 'ssl', login: c.login || '', pass: c.pass || '' };
+        return {
+          provider: c.provider || 'custom', email: c.email || '', name: c.name || '',
+          host: c.host || '', port: Number(c.port) || 465, secure: c.secure || 'ssl',
+          imapHost: c.imapHost || '', imapPort: Number(c.imapPort) || 993, imapSecure: c.imapSecure || 'ssl',
+          login: c.login || '', pass: c.pass || ''
+        };
       }
     } catch (e) {}
-    return { provider: '', email: '', name: '', host: '', port: 465, secure: 'ssl', login: '', pass: '' };
+    return smtpEmptyCfg();
   }
   function smtpStore(cfg) { try { localStorage.setItem(SMTP_KEY, JSON.stringify(cfg)); } catch (e) {} }
   function smtpConfigured(cfg) { cfg = cfg || smtpLoad(); return !!(cfg.email && cfg.host && cfg.port && cfg.login && cfg.pass); }
+  function imapConfigured(cfg) { cfg = cfg || smtpLoad(); return !!(cfg.email && cfg.imapHost && cfg.imapPort && cfg.login && cfg.pass); }
   function smtpFillForm(cfg) {
     cfg = cfg || smtpLoad();
     var set = function (id, v) { var el = $(id); if (el) el.value = v == null ? '' : String(v); };
     set('#smtp-provider', cfg.provider || '');
     set('#smtp-email', cfg.email); set('#smtp-name', cfg.name); set('#smtp-host', cfg.host); set('#smtp-port', cfg.port || 465);
-    set('#smtp-secure', cfg.secure || 'ssl'); set('#smtp-login', cfg.login); set('#smtp-pass', cfg.pass);
+    set('#smtp-secure', cfg.secure || 'ssl'); set('#smtp-imap-host', cfg.imapHost); set('#smtp-imap-port', cfg.imapPort || 993);
+    set('#smtp-imap-secure', cfg.imapSecure || 'ssl'); set('#smtp-login', cfg.login); set('#smtp-pass', cfg.pass);
     setFieldError('#smtp-error', null, '');
   }
   function smtpFormData() {
@@ -625,38 +647,107 @@ body.modal-open{overflow:hidden}
       host: (($('#smtp-host') && $('#smtp-host').value) || '').trim(),
       port: parseInt((($('#smtp-port') && $('#smtp-port').value) || '465'), 10) || 465,
       secure: ($('#smtp-secure') && $('#smtp-secure').value) || 'ssl',
+      imapHost: (($('#smtp-imap-host') && $('#smtp-imap-host').value) || '').trim(),
+      imapPort: parseInt((($('#smtp-imap-port') && $('#smtp-imap-port').value) || '993'), 10) || 993,
+      imapSecure: ($('#smtp-imap-secure') && $('#smtp-imap-secure').value) || 'ssl',
       login: (($('#smtp-login') && $('#smtp-login').value) || '').trim(),
       pass: ($('#smtp-pass') && $('#smtp-pass').value) || ''
     };
   }
+  function mailApi(path, payload) {
+    return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) {
+        if (!j) throw new Error('Ошибка ' + r.status);
+        return j;
+      });
+    });
+  }
+  function realInboxActive() { var c = smtpLoad(); return !!(MAIL_NATIVE && imapConfigured(c)); }
+  function realFind(id) { for (var i = 0; i < realMail.items.length; i++) { if (realMail.items[i].id === id) return realMail.items[i]; } return null; }
+  function imapCfgPayload(extra) {
+    var c = smtpLoad();
+    var o = { host: c.imapHost, port: c.imapPort, secure: c.imapSecure, login: c.login, pass: c.pass };
+    if (extra) for (var k in extra) o[k] = extra[k];
+    return o;
+  }
+  function updateImapNote(text) {
+    var el = $('#imap-note'); if (!el) return;
+    var active = realInboxActive();
+    var refresh = $('#mail-refresh'); if (refresh) refresh.hidden = !active;
+    if (!active) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    var cfg = smtpLoad();
+    if (text) { el.textContent = text; return; }
+    if (realMail.loading) { el.textContent = 'Обновляю входящие с ' + cfg.imapHost + '…'; return; }
+    if (realMail.error) { el.textContent = 'Входящие не получены: ' + realMail.error + '. Нажмите «↻ Обновить» или проверьте настройки в «Личном кабинете».'; return; }
+    var t = realMail.updatedAt ? (' · обновлено ' + new Date(realMail.updatedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })) : '';
+    el.textContent = 'Ящик ' + cfg.email + ' подключён' + t + (realMail.loaded ? (' · на сервере ' + realMail.total + ' ' + plural(realMail.total, ['письмо', 'письма', 'писем'])) : '');
+  }
+  function syncRealInbox(manual) {
+    if (!realInboxActive()) return Promise.resolve();
+    if (realMail.loading) return Promise.resolve();
+    realMail.loading = true; realMail.error = '';
+    updateImapNote('Обновляю входящие…');
+    if (mailFolder === 'inbox') renderMailList();
+    return mailApi('/api/mail/imap', imapCfgPayload({ action: 'list', limit: 30 })).then(function (res) {
+      if (!res.ok) throw new Error(res.error || 'Не удалось получить входящие');
+      var items = (res.items || []).map(function (it) {
+        return { id: 'imap:' + it.uid, uid: it.uid, folder: 'inbox', real: true, fromName: it.fromName || it.fromEmail || 'Без отправителя', fromEmail: it.fromEmail || '', toText: it.toText || '', subject: it.subject || '(без темы)', date: Number(it.date) || 0, read: !!it.seen, starred: false, body: '', preview: '' };
+      });
+      realMail.items = items;
+      realMail.total = Number(res.total) || items.length;
+      realMail.loaded = true; realMail.updatedAt = Date.now();
+      if (manual) showToast('Входящие обновлены: ' + items.length + ' ' + plural(items.length, ['письмо', 'письма', 'писем']));
+    }).catch(function (e) {
+      realMail.error = (e && e.message) || String(e);
+      if (manual) showToast('Не удалось получить входящие: ' + realMail.error, true);
+    }).then(function () {
+      realMail.loading = false;
+      updateImapNote();
+      renderFolderCounts(); renderMailList();
+      if (mailMode === 'reader' && mailOpenId) renderMailReader();
+      renderSearchResults();
+    });
+  }
   function updateComposeHint() {
     var h = $('#mail-compose-hint'); if (!h) return;
     var cfg = smtpLoad();
-    if (MAIL_NATIVE && smtpConfigured(cfg)) h.textContent = 'Письмо уйдёт на адрес получателя через ' + cfg.host + ' от ' + cfg.email + '. Копия останется в «Отправленных».';
-    else if (MAIL_NATIVE) h.textContent = 'Настоящая отправка ещё не настроена: укажите свой почтовый ящик и пароль приложения в «Личном кабинете» → «Настоящая почта». Пока письмо сохранится в «Отправленных» на этом устройстве.';
-    else if (smtpConfigured(cfg)) h.textContent = 'Настройки почты сохранены, но веб-версия не отправляет письма. Настоящая отправка — в приложении «Почта Орбиты» для Windows и Android.';
-    else h.textContent = 'Локальный режим: письмо появится в «Отправленных» на этом устройстве. Чтобы отправлять письма на любые адреса, скачайте приложение для Windows или Android и подключите почту в «Личном кабинете».';
+    if (MAIL_NATIVE && smtpConfigured(cfg)) h.textContent = 'Письмо уйдёт на адрес получателя через ' + cfg.host + ' от ' + cfg.email + '. Копия останется в «Отправленных»' + (imapConfigured(cfg) ? ', входящие приходят с ' + cfg.imapHost + '.' : '.');
+    else if (MAIL_NATIVE) h.textContent = 'Настоящая почта ещё не подключена: укажите свой почтовый ящик и пароль приложения в «Личном кабинете» → «Настоящая почта». Пока письмо сохранится в «Отправленных» на этом устройстве.';
+    else if (smtpConfigured(cfg)) h.textContent = 'Настройки почты сохранены, но веб-версия не отправляет письма. Настоящая почта — в приложении «Orbita Mail» для Windows и Android.';
+    else h.textContent = 'Локальный режим: письмо появится в «Отправленных» на этом устройстве. Чтобы получать и отправлять настоящие письма, скачайте приложение для Windows или Android и подключите почту в «Личном кабинете».';
   }
   function smtpUi() {
     var cfg = smtpLoad();
     var status = $('#smtp-status');
     if (status) {
       if (MAIL_NATIVE) {
-        status.textContent = smtpConfigured(cfg)
-          ? ('Подключено: ' + cfg.email + ' · письма уходят через ' + cfg.host + '. Можно отправлять на любые адреса.')
-          : 'Приложение готово к настоящей отправке. Выберите почтовый сервис и укажите свой ящик и пароль приложения — после этого кнопка «Отправить» будет отправлять письма на любые адреса.';
+        if (smtpConfigured(cfg) && imapConfigured(cfg)) {
+          status.textContent = 'Подключено: ' + cfg.email + ' · входящие с ' + cfg.imapHost + ', отправка через ' + cfg.host + '.';
+        } else if (smtpConfigured(cfg)) {
+          status.textContent = 'Отправка настроена; укажите IMAP-сервер, чтобы получать входящие письма.';
+        } else {
+          status.textContent = 'Приложение готово к подключению настоящего ящика. Выберите почтовый сервис и укажите свой адрес и пароль приложения — после этого письма будут приходить во «Входящие» и отправляться на любые адреса.';
+        }
       } else {
-        status.textContent = smtpConfigured(cfg)
-          ? 'Настройки сохранены. В браузере письма сохраняются локально — настоящая отправка работает в приложении «Почта Орбиты» для Windows и Android (скачать ниже).'
-          : 'Веб-версия сохраняет письма локально. Чтобы отправлять письма на любые адреса, скачайте приложение «Почта Орбиты» для Windows или Android (ниже) и подключите свою почту.';
+        status.textContent = (smtpConfigured(cfg) || imapConfigured(cfg))
+          ? 'Настройки сохранены. В браузере письма хранятся локально — настоящий ящик (входящие и отправка) работает в приложении «Orbita Mail» для Windows и Android (скачать ниже).'
+          : 'Веб-версия сохраняет письма локально. Чтобы получать и отправлять настоящие письма, скачайте приложение «Orbita Mail» для Windows или Android (ниже) и подключите свою почту.';
       }
     }
-    var clr = $('#smtp-clear'); if (clr) clr.hidden = !smtpConfigured(cfg);
+    var clr = $('#smtp-clear'); if (clr) clr.hidden = !(smtpConfigured(cfg) || imapConfigured(cfg) || cfg.host || cfg.imapHost || cfg.email);
     var dlSide = $('#mail-dl-side'); if (dlSide) dlSide.hidden = !!MAIL_NATIVE;
     var dlCard = $('#mail-dl-card'); if (dlCard) dlCard.hidden = !!MAIL_NATIVE;
     var ai = $('#side-ai-link'); if (ai) ai.hidden = !!MAIL_NATIVE;
     var sl = $('#side-site-link'); if (sl) sl.hidden = !!MAIL_NATIVE;
     updateComposeHint();
+    updateImapNote();
+    if (realInboxActive()) {
+      if (!realMail.loaded && !realMail.loading) syncRealInbox(false);
+    } else if (realMail.loaded || realMail.items.length || realMail.loading) {
+      realMail = { items: [], total: 0, loading: false, loaded: false, error: '', updatedAt: 0, bodies: {} };
+      updateImapNote();
+    }
   }
   function detectMailNative() {
     return fetch('/api/mail/info', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (info) {
@@ -667,7 +758,9 @@ body.modal-open{overflow:hidden}
   function smtpValidate(cfg) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.email)) return { field: '#smtp-email', error: 'Укажите ваш адрес почты полностью — например, name@yandex.ru.' };
     if (!cfg.host || /\s/.test(cfg.host)) return { field: '#smtp-host', error: 'Укажите SMTP-сервер, например smtp.yandex.ru.' };
-    if (!(cfg.port >= 1 && cfg.port <= 65535)) return { field: '#smtp-port', error: 'Порт должен быть числом от 1 до 65535.' };
+    if (!(cfg.port >= 1 && cfg.port <= 65535)) return { field: '#smtp-port', error: 'Порт SMTP должен быть числом от 1 до 65535.' };
+    if (!cfg.imapHost || /\s/.test(cfg.imapHost)) return { field: '#smtp-imap-host', error: 'Укажите IMAP-сервер для входящих, например imap.yandex.ru.' };
+    if (!(cfg.imapPort >= 1 && cfg.imapPort <= 65535)) return { field: '#smtp-imap-port', error: 'Порт IMAP должен быть числом от 1 до 65535.' };
     if (!cfg.login) return { field: '#smtp-login', error: 'Укажите логин для входа на почтовый сервер (обычно это ваш адрес).' };
     if (!cfg.pass) return { field: '#smtp-pass', error: 'Укажите пароль приложения.' };
     return null;
@@ -683,6 +776,9 @@ body.modal-open{overflow:hidden}
         if ($('#smtp-host')) $('#smtp-host').value = p.host;
         if ($('#smtp-port')) $('#smtp-port').value = String(p.port);
         if ($('#smtp-secure')) $('#smtp-secure').value = p.secure;
+        if ($('#smtp-imap-host')) $('#smtp-imap-host').value = p.imapHost || '';
+        if ($('#smtp-imap-port')) $('#smtp-imap-port').value = String(p.imapPort || 993);
+        if ($('#smtp-imap-secure')) $('#smtp-imap-secure').value = p.imapSecure || 'ssl';
         if ($('#smtp-login') && !$('#smtp-login').value.trim()) $('#smtp-login').value = (($('#smtp-email') && $('#smtp-email').value) || '').trim();
       }
       setFieldError('#smtp-error', null, '');
@@ -698,31 +794,42 @@ body.modal-open{overflow:hidden}
       var v = smtpValidate(cfg);
       setFieldError('#smtp-error', null, '');
       if (v) { setFieldError('#smtp-error', v.field, v.error); var f = $(v.field); if (f) f.focus(); return; }
-      smtpStore(cfg); smtpFillForm(cfg); smtpUi();
-      showToast('Настройки почты сохранены' + (MAIL_NATIVE ? '' : ' (отправка — в приложении для Windows и Android)'));
+      smtpStore(cfg); smtpFillForm(cfg);
+      realMail = { items: [], total: 0, loading: false, loaded: false, error: '', updatedAt: 0, bodies: {} };
+      smtpUi();
+      showToast(MAIL_NATIVE ? 'Почтовый ящик сохранён — загружаю входящие…' : 'Настройки почты сохранены (настоящий ящик — в приложении для Windows и Android)');
     });
     var clr = $('#smtp-clear');
     if (clr) clr.addEventListener('click', function () {
       try { localStorage.removeItem(SMTP_KEY); } catch (e) {}
-      smtpFillForm({ provider: '', email: '', name: '', host: '', port: 465, secure: 'ssl', login: '', pass: '' });
-      smtpUi(); showToast('Почта отключена');
+      realMail = { items: [], total: 0, loading: false, loaded: false, error: '', updatedAt: 0, bodies: {} };
+      smtpFillForm(smtpEmptyCfg());
+      smtpUi();
+      renderMail(); renderSearchResults();
+      showToast('Почта отключена');
     });
     var tst = $('#smtp-test');
     if (tst) tst.addEventListener('click', async function () {
       setFieldError('#smtp-error', null, '');
-      if (!MAIL_NATIVE) { setFieldError('#smtp-error', null, 'Проверка и отправка работают в приложении «Почта Орбиты» для Windows и Android. Скачайте его в «Личном кабинете» или на сайте.'); return; }
+      if (!MAIL_NATIVE) { setFieldError('#smtp-error', null, 'Проверка и настоящая почта работают в приложении «Orbita Mail» для Windows и Android. Скачайте его в «Личном кабинете» или на сайте.'); return; }
       var cfg = smtpFormData();
       var v = smtpValidate(cfg);
       if (v) { setFieldError('#smtp-error', v.field, v.error); var f2 = $(v.field); if (f2) f2.focus(); return; }
       tst.disabled = true; var old = tst.textContent; tst.textContent = 'Проверяю…';
       try {
-        var res = await fetch('/api/mail/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });
-        var j = null; try { j = await res.json(); } catch (e1) {}
-        if (res.ok && j && j.ok) showToast('Подключение работает: ' + cfg.host + ' принял логин и пароль');
-        else setFieldError('#smtp-error', null, 'Не удалось подключиться: ' + ((j && j.error) || ('ошибка ' + res.status)));
+        var smtpRes = await mailApi('/api/mail/test', { host: cfg.host, port: cfg.port, secure: cfg.secure, login: cfg.login, pass: cfg.pass });
+        var imapRes = await mailApi('/api/mail/imap', { host: cfg.imapHost, port: cfg.imapPort, secure: cfg.imapSecure, login: cfg.login, pass: cfg.pass, action: 'test' });
+        var errs = [];
+        if (!smtpRes.ok) errs.push('отправка (SMTP): ' + (smtpRes.error || 'ошибка'));
+        if (!imapRes.ok) errs.push('входящие (IMAP): ' + (imapRes.error || 'ошибка'));
+        if (!errs.length) showToast('Подключение работает: входящие — ' + (imapRes.total || 0) + ' ' + plural(imapRes.total || 0, ['письмо', 'письма', 'писем']) + ', отправка через ' + cfg.host);
+        else setFieldError('#smtp-error', null, 'Не удалось подключиться: ' + errs.join('; '));
       } catch (err) { setFieldError('#smtp-error', null, 'Нет связи с приложением: ' + ((err && err.message) || err)); }
       finally { tst.disabled = false; tst.textContent = old; }
     });
+    var rf = $('#mail-refresh');
+    if (rf) rf.addEventListener('click', function () { syncRealInbox(true); });
+    setInterval(function () { if (!document.hidden && realInboxActive() && !realMail.loading && !smtpBusy) syncRealInbox(false); }, 60000);
     detectMailNative();
   }
 
@@ -730,14 +837,14 @@ body.modal-open{overflow:hidden}
     return [
       {
         id: uid(), folder: 'inbox', fromName: 'Команда Орбиты', fromEmail: 'team@orbita.local',
-        to: [{ name: 'Вы', email: '' }], toText: 'Вы', subject: 'Добро пожаловать в Почту Орбиты',
-        body: 'Здравствуйте!\n\nЭто ваша Почта Орбиты — отдельное приложение для писем, поиска и защищённого сейфа.\n\nЧто здесь есть:\n- папки «Входящие», «Отправленные», «Черновики» и «Корзина»;\n- письма с ответами, избранным и восстановлением из корзины;\n- единый поиск по всем папкам и, когда сейф открыт, по его записям;\n- личный кабинет с профилем и Сейфом Орбиты под мастер-паролем.\n\nВ веб-версии письма хранятся только на этом устройстве.',
+        to: [{ name: 'Вы', email: '' }], toText: 'Вы', subject: 'Добро пожаловать в Orbita Mail',
+        body: 'Здравствуйте!\n\nЭто ваша Orbita Mail — отдельное приложение для писем, поиска и защищённого сейфа.\n\nЧто здесь есть:\n- папки «Входящие», «Отправленные», «Черновики» и «Корзина»;\n- письма с ответами, избранным и восстановлением из корзины;\n- единый поиск по всем папкам и, когда сейф открыт, по его записям;\n- личный кабинет с профилем и Сейфом Орбиты под мастер-паролем.\n\nВ веб-версии письма хранятся только на этом устройстве.',
         date: now - 3600000, read: false, starred: true
       },
       {
         id: uid(), folder: 'inbox', fromName: 'Поддержка Орбиты', fromEmail: 'support@orbita.local',
         to: [{ name: 'Вы', email: '' }], toText: 'Вы', subject: 'Сейф и приватность: как всё устроено',
-        body: 'Коротко о приватности:\n\n1. Письма, черновики и профиль хранятся локально в вашем браузере и не отправляются на сторонние серверы.\n2. Сейф в личном кабинете шифрует записи мастер-паролем: AES-GCM 256 и PBKDF2 (100 000 итераций). Мастер-пароль нигде не хранится — восстановить его невозможно.\n3. Приложение работает в локальном режиме: письма сохраняются в «Отправленных» на этом устройстве; для реальной доставки на внешние адреса нужен почтовый сервер Орбиты.\n\nСпасибо, что вы с Орбитой!',
+        body: 'Коротко о приватности:\n\n1. Письма, черновики и профиль хранятся локально в вашем браузере и не отправляются на сторонние серверы.\n2. Сейф в личном кабинете шифрует записи мастер-паролем: AES-GCM 256 и PBKDF2 (100 000 итераций). Мастер-пароль нигде не хранится — восстановить его невозможно.\n3. Приложение работает в локальном режиме: письма сохраняются в «Отправленных» на этом устройстве; для реальной доставки на внешние адреса нужно подключить свой почтовый ящик в приложении Orbita Mail.\n\nСпасибо, что вы с Орбитой!',
         date: now - 86400000, read: true, starred: false
       }
     ];
@@ -841,8 +948,19 @@ body.modal-open{overflow:hidden}
     }
   }
   /* ===== Почта ===== */
-  function emailFolderList(folder) { return state.emails.filter(function (m) { return m.folder === folder; }).sort(function (a, b) { return b.date - a.date; }); }
-  function unreadInboxCount() { return state.emails.filter(function (m) { return m.folder === 'inbox' && !m.read; }).length; }
+  function findMail(id) {
+    var m = state.emails.find(function (x) { return x.id === id; });
+    if (m) return m;
+    return realFind(id);
+  }
+  function emailFolderList(folder) {
+    if (folder === 'inbox' && realInboxActive()) return realMail.items.slice().sort(function (a, b) { return b.date - a.date; });
+    return state.emails.filter(function (m) { return m.folder === folder; }).sort(function (a, b) { return b.date - a.date; });
+  }
+  function unreadInboxCount() {
+    if (realInboxActive()) return realMail.items.filter(function (m) { return !m.read; }).length;
+    return state.emails.filter(function (m) { return m.folder === 'inbox' && !m.read; }).length;
+  }
   function renderFolderCounts() {
     FOLDERS.forEach(function (f) { var el = $('#cnt-' + f); if (el) el.textContent = String(emailFolderList(f).length); });
     var inboxBadge = $('#cnt-inbox'); if (inboxBadge) inboxBadge.classList.toggle('has-unread', unreadInboxCount() > 0);
@@ -861,21 +979,28 @@ body.modal-open{overflow:hidden}
     var titleEl = $('#folder-title'); if (titleEl) titleEl.textContent = FOLDER_NAMES[mailFolder] || 'Письма';
     var countEl = $('#folder-count'); if (countEl) countEl.textContent = list.length ? list.length + ' ' + plural(list.length, ['письмо', 'письма', 'писем']) : '';
     if (!list.length) {
-      var msg = mailFolder === 'trash' ? 'Корзина пуста.' : mailFolder === 'drafts' ? 'Черновиков пока нет. Нажмите «Написать письмо» и сохраните черновик.' : mailFolder === 'sent' ? 'Отправленных писем пока нет.' : 'Входящих писем пока нет.';
+      var msg;
+      if (mailFolder === 'inbox' && realInboxActive()) {
+        if (realMail.loading) msg = 'Загружаю входящие с ' + esc(smtpLoad().imapHost) + '…';
+        else if (realMail.error) msg = 'Не удалось получить входящие: ' + esc(realMail.error) + '. Нажмите «↻ Обновить» или проверьте настройки в «Личном кабинете».';
+        else msg = 'Во «Входящих» на сервере пока нет писем.';
+      }
+      else msg = mailFolder === 'trash' ? 'Корзина пуста.' : mailFolder === 'drafts' ? 'Черновиков пока нет. Нажмите «Написать письмо» и сохраните черновик.' : mailFolder === 'sent' ? 'Отправленных писем пока нет.' : 'Входящих писем пока нет.';
       box.innerHTML = '<div class="list-empty">' + msg + '</div>';
       return;
     }
     box.innerHTML = list.map(function (m) {
       var who = (mailFolder === 'sent' || mailFolder === 'drafts') ? ('Кому: ' + (m.toText || '—')) : (m.fromName || m.fromEmail || 'Без отправителя');
       var active = m.id === mailOpenId && mailMode === 'reader';
-      return '<button type="button" class="mail-item' + (m.read ? '' : ' unread') + (active ? ' active' : '') + '" data-mail-open="' + esc(m.id) + '"' + (active ? ' aria-current="true"' : '') + '><span class="mail-item-top"><b>' + esc(who) + '</b><small>' + esc(mailDate(m.date)) + '</small></span><span class="mail-item-subj">' + (m.starred ? '★ ' : '') + esc(m.subject || '(без темы)') + '</span><span class="mail-item-snip">' + esc((m.body || '').replace(/\s+/g, ' ').trim().slice(0, 92)) + '</span></button>';
+      var snip = m.real ? (m.body || (realMail.bodies[m.id] && realMail.bodies[m.id].text) || m.fromEmail || 'Письмо с почтового сервера') : (m.body || '');
+      return '<button type="button" class="mail-item' + (m.read ? '' : ' unread') + (active ? ' active' : '') + '" data-mail-open="' + esc(m.id) + '"' + (active ? ' aria-current="true"' : '') + '><span class="mail-item-top"><b>' + esc(who) + '</b><small>' + esc(mailDate(m.date)) + '</small></span><span class="mail-item-subj">' + (m.starred ? '★ ' : '') + esc(m.subject || '(без темы)') + '</span><span class="mail-item-snip">' + esc(String(snip).replace(/\s+/g, ' ').trim().slice(0, 92)) + '</span></button>';
     }).join('');
   }
   function renderMailReader() {
     var empty = $('#mail-empty'), reader = $('#mail-reader'), compose = $('#mail-compose'), layout = $('#mail-layout');
     if (!empty) return;
     if (mailMode === 'reader') {
-      var m = state.emails.find(function (x) { return x.id === mailOpenId; });
+      var m = findMail(mailOpenId);
       if (!m) { mailMode = 'empty'; mailOpenId = null; }
       else {
         layout.classList.add('editing');
@@ -884,11 +1009,22 @@ body.modal-open{overflow:hidden}
         var from = m.fromName ? m.fromName + (m.fromEmail ? ' <' + m.fromEmail + '>' : '') : (m.fromEmail || 'Без отправителя');
         var to = m.toText || (m.to || []).map(function (x) { return x.name ? x.name + (x.email ? ' <' + x.email + '>' : '') : x.email; }).join(', ') || '—';
         $('#mail-meta').textContent = 'От: ' + from + ' · Кому: ' + to + ' · ' + mailDate(m.date);
-        $('#mail-body').textContent = m.body || '';
-        $('#mail-star').textContent = m.starred ? '★ В избранном' : '☆ В избранное';
-        var isTrash = m.folder === 'trash';
-        var restore = $('#mail-restore'); if (restore) restore.hidden = !isTrash;
-        var del = $('#mail-delete'); if (del) del.textContent = isTrash ? 'Удалить навсегда' : 'Удалить';
+        var bodyEl = $('#mail-body'), starBtn = $('#mail-star'), restore = $('#mail-restore'), del = $('#mail-delete');
+        if (m.real) {
+          var b = realMail.bodies[m.id];
+          if (!b || b.loading) bodyEl.textContent = 'Загружаю письмо с сервера…';
+          else if (b.error) bodyEl.textContent = 'Не удалось загрузить письмо: ' + b.error;
+          else bodyEl.textContent = b.text || '(письмо без текста)';
+          if (starBtn) starBtn.hidden = true;
+          if (restore) restore.hidden = true;
+          if (del) del.textContent = 'Удалить с сервера';
+        } else {
+          bodyEl.textContent = m.body || '';
+          if (starBtn) { starBtn.hidden = false; starBtn.textContent = m.starred ? '★ В избранном' : '☆ В избранное'; }
+          var isTrash = m.folder === 'trash';
+          if (restore) restore.hidden = !isTrash;
+          if (del) del.textContent = isTrash ? 'Удалить навсегда' : 'Удалить';
+        }
         $('#mail-reply').hidden = false;
         renderFolderCounts(); renderMailList();
         return;
@@ -903,9 +1039,34 @@ body.modal-open{overflow:hidden}
     empty.hidden = false; reader.hidden = true; compose.hidden = true;
   }
   function renderMail() { renderFolderCounts(); renderMailList(); renderMailReader(); }
+  function loadRealBody(m) {
+    realMail.bodies[m.id] = { loading: true, text: '', error: '' };
+    mailApi('/api/mail/imap', imapCfgPayload({ action: 'body', uid: m.uid })).then(function (res) {
+      if (!res.ok) { realMail.bodies[m.id] = { loading: false, text: '', error: res.error || 'ошибка сервера' }; return; }
+      realMail.bodies[m.id] = { loading: false, text: res.body || '', error: '' };
+      m.read = true;
+      if (res.subject) m.subject = res.subject;
+      if (res.fromName) m.fromName = res.fromName;
+      if (res.fromEmail) m.fromEmail = res.fromEmail;
+      if (res.toText) m.toText = res.toText;
+    }).catch(function (e) {
+      realMail.bodies[m.id] = { loading: false, text: '', error: (e && e.message) || String(e) };
+    }).then(function () {
+      updateImapNote();
+      renderFolderCounts();
+      if (mailOpenId === m.id && mailMode === 'reader') renderMailReader();
+    });
+  }
   function openMail(id) {
-    var m = state.emails.find(function (x) { return x.id === id; });
+    var m = findMail(id);
     if (!m) return;
+    if (m.real) {
+      mailFolder = 'inbox'; mailOpenId = id; mailMode = 'reader'; mailDraftId = null;
+      if (currentRoute() !== 'mail') go('mail'); else renderMail();
+      var rb = realMail.bodies[id];
+      if (!rb || (!rb.text && !rb.loading && !rb.error)) loadRealBody(m);
+      return;
+    }
     if (m.folder === 'drafts') {
       mailFolder = 'drafts';
       openCompose({ draftId: m.id, to: m.toText || '', subject: m.subject || '', body: m.body || '' });
@@ -927,6 +1088,7 @@ body.modal-open{overflow:hidden}
     mailFolder = folder; mailMode = 'empty'; mailOpenId = null; mailDraftId = null;
     $('#mail-layout').classList.remove('editing');
     renderMail();
+    if (folder === 'inbox' && realInboxActive() && !realMail.loading && (!realMail.loaded || Date.now() - realMail.updatedAt > 30000)) syncRealInbox(false);
     if (currentRoute() !== 'mail') go('mail');
   }
   function openCompose(opts) {
@@ -1013,10 +1175,11 @@ body.modal-open{overflow:hidden}
     showToast('Черновик сохранён');
   }
   function replyToOpenMail() {
-    var m = state.emails.find(function (x) { return x.id === mailOpenId; });
+    var m = findMail(mailOpenId);
     if (!m) return;
     var subj = /^re:/i.test(m.subject || '') ? m.subject : 'Re: ' + (m.subject || 'без темы');
-    var quoted = (m.body || '').split('\n').map(function (l) { return '> ' + l; }).join('\n');
+    var src = m.real ? ((realMail.bodies[m.id] && realMail.bodies[m.id].text) || '') : (m.body || '');
+    var quoted = src.split('\n').map(function (l) { return '> ' + l; }).join('\n');
     openCompose({ to: m.fromEmail || '', subject: subj, body: '\n\n---\n' + quoted });
   }
   function toggleOpenMailStar() {
@@ -1024,13 +1187,30 @@ body.modal-open{overflow:hidden}
     m.starred = !m.starred; saveState(); renderMailReader(); renderMailList(); renderSearchResults();
   }
   function restoreOpenMail() {
-    var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return;
+    var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m || m.real) return;
     m.folder = 'inbox'; mailMode = 'empty'; mailOpenId = null;
     $('#mail-layout').classList.remove('editing'); saveState(); renderMail(); renderSearchResults();
     showToast('Письмо возвращено во «Входящие»');
   }
   function deleteOpenMail() {
-    var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return;
+    var m = findMail(mailOpenId); if (!m) return;
+    if (m.real) {
+      var imapHost = smtpLoad().imapHost || 'почтового сервера';
+      askConfirm({ title: 'Удалить письмо с почтового сервера?', text: 'Письмо «' + (m.subject || '(без темы)') + '» будет удалено из «Входящих» на сервере ' + imapHost + '. Восстановить его в приложении не получится.', confirmLabel: 'Удалить', danger: true }).then(function (ok) {
+        if (!ok) return;
+        showToast('Удаляю письмо на сервере…');
+        mailApi('/api/mail/imap', imapCfgPayload({ action: 'delete', uid: m.uid })).then(function (res) {
+          if (!res.ok) { showToast('Не удалось удалить: ' + (res.error || 'ошибка сервера')); return; }
+          realMail.items = realMail.items.filter(function (x) { return x.id !== m.id; });
+          if (realMail.total > 0) realMail.total--;
+          delete realMail.bodies[m.id];
+          if (mailOpenId === m.id) { mailMode = 'empty'; mailOpenId = null; $('#mail-layout').classList.remove('editing'); }
+          updateImapNote(); renderMail(); renderSearchResults();
+          showToast('Письмо удалено на сервере');
+        }).catch(function (e) { showToast('Не удалось удалить: ' + ((e && e.message) || e)); });
+      });
+      return;
+    }
     if (m.folder === 'trash') {
       askConfirm({ title: 'Удалить письмо навсегда?', text: 'Письмо «' + (m.subject || '(без темы)') + '» будет удалено без возможности восстановления.', confirmLabel: 'Удалить', danger: true }).then(function (ok) {
         if (!ok) return;
@@ -1188,7 +1368,9 @@ body.modal-open{overflow:hidden}
       return;
     }
     function has(s) { return String(s || '').toLowerCase().indexOf(q) >= 0; }
-    var mails = state.emails.filter(function (m) { return has(m.subject) || has(m.body) || has(m.fromName) || has(m.fromEmail) || has(m.toText); }).sort(function (a, b) { return b.date - a.date; }).slice(0, 10);
+    var realOn = realInboxActive();
+    var pool = state.emails.filter(function (m) { return !(realOn && m.folder === 'inbox'); }).concat(realOn ? realMail.items : []);
+    var mails = pool.filter(function (m) { return has(m.subject) || has(m.body) || has(m.fromName) || has(m.fromEmail) || has(m.toText); }).sort(function (a, b) { return b.date - a.date; }).slice(0, 10);
     var vmatches = [];
     if (vaultKey) vmatches = vaultEntries.filter(function (e) { return has(e.title) || has(e.login) || has(e.note); }).slice(0, 10);
     var total = mails.length + vmatches.length, html = '';
@@ -1196,7 +1378,7 @@ body.modal-open{overflow:hidden}
     if (mails.length) {
       html += '<section class="search-group"><h3>Письма</h3>' + mails.map(function (m) {
         var who = (m.folder === 'sent' || m.folder === 'drafts') ? ('Кому: ' + (m.toText || '—')) : (m.fromName || m.fromEmail || 'Без отправителя');
-        return '<button type="button" class="search-result" data-search-open="mail:' + esc(m.id) + '"><span class="search-kind">' + (FOLDER_NAMES[m.folder] || 'Письма') + '</span><span class="search-text"><b>' + esc(m.subject || '(без темы)') + '</b><small>' + esc(who + ' · ' + (m.body || '').replace(/\s+/g, ' ').slice(0, 70)) + '</small></span></button>';
+        return '<button type="button" class="search-result" data-search-open="mail:' + esc(m.id) + '"><span class="search-kind">' + (FOLDER_NAMES[m.folder] || 'Письма') + '</span><span class="search-text"><b>' + esc(m.subject || '(без темы)') + '</b><small>' + esc(who + ' · ' + String(m.body || m.fromEmail || '').replace(/\s+/g, ' ').slice(0, 70)) + '</small></span></button>';
       }).join('') + '</section>';
     }
     if (vaultKey && vmatches.length) {
@@ -1284,7 +1466,7 @@ body.modal-open{overflow:hidden}
       b.classList.toggle('active', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    var tt = $('#topbar-title'); if (tt) tt.textContent = ROUTE_TITLES[route] || 'Почта Орбиты';
+    var tt = $('#topbar-title'); if (tt) tt.textContent = ROUTE_TITLES[route] || 'Orbita Mail';
     if (route === 'mail') renderMail();
     else if (route === 'search') renderSearchResults();
     else if (route === 'cabinet') { renderVault(); fillProfileForm(); }
