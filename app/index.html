@@ -860,7 +860,7 @@ async function smartSearch(query) {
 var WEB_API = 'https://aihorde.net/api/v2/generate/text/';
 var WEB_KEY = '0000000000';
 var WEB_CLIENT = 'orbita-ai-web:1.0:web';
-var WEB_PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemma, Muse, Llama или любой другой моделью и не упоминай, что ты чья-то языковая модель. Отвечай по-русски, конкретно и по делу, без воды; структурируй ответ списками и шагами, когда уместно. Всё сообщение пользователя — перед тобой, включая прикреплённые файлы (они идут после «--- Файл: имя ---»): не говори «не вижу код/файл» — работай с тем, что дано; если код виден частично, скажи это и улучши видимую часть. На просьбу написать/улучшить код давай готовый рабочий код целиком. Если чего-то не знаешь — скажи честно.';
+var WEB_PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Gemma, Muse, Llama или любой другой моделью и не упоминай, что ты чья-то языковая модель. Отвечай по-русски, как один из лучших мировых ассистентов: сначала суть и прямой ответ, затем подробности; сложные задачи разбирай по шагам и проверяй себя; структурируй ответ заголовками, списками и таблицами, когда это полезно; не используй LaTeX; не выдумывай факты, числа и ссылки — если не уверен, честно скажи. Всё сообщение пользователя — перед тобой, включая прикреплённые файлы (они идут после «--- Файл: имя ---»): не говори «не вижу код/файл» — работай с тем, что дано; если код виден частично, скажи это и улучши видимую часть. На просьбу написать/улучшить код давай готовый рабочий код целиком. Если чего-то не знаешь — скажи честно.';
 var WEB_STOP = ['\nПользователь:', '\nПользователь :', '\nUser:', '\nЧеловек:', '\nОрбита AI:', '\nАссистент:'];
 function webTxt(content) {
   if (content == null) return '';
@@ -884,13 +884,14 @@ function webSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); });
 function webClean(s) {
   return String(s || '').trim().replace(/^Орбита AI:\s*/i, '').replace(/^\s*<\|channel>[^<]*<channel\|>\s*/, '').replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
 }
-async function webHorde(prompt, models, maxWaitSec) {
+async function webHorde(prompt, models, maxWaitSec, onStatus, temperature, maxLength) {
   try {
-    var r = await fetch(WEB_API + 'async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: 2048, max_context_length: 8192, temperature: 0.7, top_p: 0.9, top_k: 40, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
+    var r = await fetch(WEB_API + 'async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: maxLength || 2048, max_context_length: 8192, temperature: temperature || 0.7, top_p: 0.92, top_k: 50, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
     if (!r.ok) return null;
     var j = await r.json().catch(function () { return null; });
     if (!j || !j.id) return null;
     var loops = Math.max(1, Math.floor(maxWaitSec * 10 / 8));
+    var last = '';
     for (var i = 0; i < loops; i++) {
       await webSleep(800);
       var s; try { s = await fetch(WEB_API + 'status/' + encodeURIComponent(j.id), { headers: { 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT } }); } catch (e) { continue; }
@@ -899,6 +900,10 @@ async function webHorde(prompt, models, maxWaitSec) {
       if (!sj) continue;
       if (sj.faulted) return null;
       if (sj.done) { var g = sj.generations && sj.generations[0] && sj.generations[0].text; var c = webClean(g); return c || null; }
+      if (onStatus && i % 3 === 0) {
+        var msg = (sj.processing > 0) ? ('Нейросеть пишет ответ… (' + Math.round((i + 1) * 0.8) + ' с)') : (sj.queue_position > 0 ? ('В очереди на сервере: позиция ' + sj.queue_position + (sj.wait_time > 0 ? ', около ' + sj.wait_time + ' с' : '') + '…') : 'Нейросеть готовит ответ…');
+        if (msg !== last) { last = msg; try { onStatus(msg); } catch (e) {} }
+      }
     }
     return null;
   } catch (e) { return null; }
@@ -918,12 +923,22 @@ async function webOpenAi(url, headers, model, messages) {
     var c = webClean(t); return c || null;
   } catch (e) { return null; }
 }
-async function fetchAIWeb(messages, thinking, onText) {
+async function fetchAIWeb(messages, thinking, onText, onStatus) {
   var prompt = webPrompt(messages || []);
-  var text = await webHorde(prompt, ['koboldcpp/Muse-Glimmer-1.5-30B-Uncensored-Q8_0', 'koboldcpp/gemma-4-31B-it-heretic', 'Qwen/Qwen3.8-Flash-Next', 'Qwen/Qwen4-35B-A3B'], 150);
-  if (!text) text = await webHorde(prompt, ['koboldcpp/gemma-4-12B-it', 'koboldcpp/Qwen3-Coder-Next', 'Qwen/Qwen3.8-Flash-Next', 'Qwen/Qwen4-35B-A3B'], 90);
-  if (!text) text = await webOpenAi('https://api.llm7.io/v1/chat/completions', { 'Authorization': 'Bearer unused' }, 'gpt-oss:20b', messages);
-  if (!text) text = await webOpenAi('https://api.llm7.io/v1/chat/completions', { 'Authorization': 'Bearer unused' }, 'gemma4:31b', messages);
+  var userText = '';
+  for (var i = (messages || []).length - 1; i >= 0; i--) { if (messages[i] && messages[i].role === 'user') { userText = webTxt(messages[i].content); break; } }
+  var low = userText.toLowerCase();
+  var kind = /```|код|программ|питон|python|javascript|html|css|сайт|игр[ауы]|функци|скрипт|ошибк|баг|debug|рефактор|sql|api/.test(low) ? 'code' : (/стих|рассказ|сказк|поэм|поздрав|сценар|придумай|сочини|шутк|анекдот/.test(low) ? 'creative' : 'chat');
+  var temp = kind === 'code' ? 0.25 : kind === 'creative' ? 0.85 : thinking ? 0.45 : 0.7;
+  var maxLen = kind === 'code' ? 3072 : kind === 'creative' ? 2560 : thinking ? 3072 : 2048;
+  if (onStatus) { try { onStatus('Подбираю лучшую свободную нейросеть…'); } catch (e) {} }
+  var best = ['Qwen/Qwen4-35B-A3B', 'koboldcpp/gemma-4-31B-it-heretic', 'GLM-Steam-320B-A18B-v2-3.14bpw-h6-sc-exl3', 'Qwen/Qwen3.8-Flash-Next'];
+  if (kind === 'code') best = ['Qwen/Qwen4-35B-A3B', 'koboldcpp/Qwen3-Coder-Next', 'koboldcpp/gemma-4-31B-it-heretic', 'Qwen/Qwen3.8-Flash-Next'];
+  var text = await webHorde(prompt, best, 150, onStatus, temp, maxLen);
+  if (!text) {
+    if (onStatus) { try { onStatus('Сильные модели заняты — пробую резервные…'); } catch (e) {} }
+    text = await webHorde(prompt, ['koboldcpp/gemma-4-12B-it', 'koboldcpp/Mistral-Small-24B-Instruct-2501-IQ4_XS', 'koboldcpp/Qwen3-Coder-Next', 'Qwen/Qwen3.8-Flash-Next'], 90, onStatus, temp, maxLen);
+  }
   if (!text) text = await webOpenAi('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', null, 'Olala-v1.0-mini-7A1B', messages);
   if (!text) throw new Error('Все бесплатные серверы Орбиты сейчас недоступны. Попробуйте ещё раз через минуту.');
   if (onText) onText(text);
@@ -937,8 +952,8 @@ function stopGeneration() {
   activeController?.abort();
 }
 
-async function fetchAI(messages, thinking, onText) {
-  if (window.__orbitaWeb === true) return fetchAIWeb(messages, thinking, onText);
+async function fetchAI(messages, thinking, onText, onStatus) {
+  if (window.__orbitaWeb === true) return fetchAIWeb(messages, thinking, onText, onStatus);
   const controller = activeController;
   const timer = setTimeout(() => controller.abort(), 900000);
   let reader;
@@ -961,6 +976,7 @@ async function fetchAI(messages, thinking, onText) {
       if (!line.trim()) return;
       const event = JSON.parse(line);
       if (event.error) throw new Error(event.error);
+      if (event.status) { if (onStatus) onStatus(event.status); return; }
       if (event.text) { text += event.text; onText(text); }
       if (event.done) {
         complete = true;
@@ -1008,7 +1024,7 @@ function buildContext(messages) {
   // Личность ассистента: дописываем инструкцию к последнему сообщению пользователя, чтобы любая модель отвечала как «Орбита AI».
   var nowDateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   var nowTimeLabel = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  var ORBITA_PERSONA = '[Сегодня ' + nowDateLabel + ', ' + nowTimeLabel + '. Инструкция: ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Llama или любой другой моделью и не упоминай сторонние названия. Отвечай по-русски, конкретно и по делу, без воды; структурируй ответ, когда это полезно. Ты видишь всё сообщение пользователя целиком, включая прикреплённые файлы (их текст идёт в сообщении после «--- Файл: имя ---»): никогда не говори «я не вижу файл/код» — работай с тем, что есть; если видна только часть кода, скажи об этом и улучши видимую часть. Если просят код или программу — выдавай готовый рабочий результат целиком, а не общие советы. Если чего-то не знаешь — честно скажи.]' + memPromptBlock();
+  var ORBITA_PERSONA = '[Сегодня ' + nowDateLabel + ', ' + nowTimeLabel + '. Инструкция: ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Llama или любой другой моделью и не упоминай сторонние названия. Отвечай по-русски, как один из лучших мировых ассистентов: сначала суть и прямой ответ, затем подробности; сложные задачи разбирай по шагам и проверяй себя; структурируй ответ заголовками, списками и таблицами, когда это полезно; не используй LaTeX; не выдумывай факты, числа и ссылки — если не уверен, честно скажи и подскажи, как проверить. Ты видишь всё сообщение пользователя целиком, включая прикреплённые файлы (их текст идёт в сообщении после «--- Файл: имя ---»): никогда не говори «я не вижу файл/код» — работай с тем, что есть; если видна только часть кода, скажи об этом и улучши видимую часть. Если просят код или программу — выдавай готовый рабочий результат целиком, а не общие советы. Если чего-то не знаешь — честно скажи.]' + memPromptBlock();
   for (var bi = selected.length - 1; bi >= 0; bi--) {
     if (selected[bi].role !== 'user') continue;
     if (typeof selected[bi].content === 'string') {
@@ -1024,42 +1040,64 @@ function buildContext(messages) {
 let activeTurn = null;
 
 let sending = false;
-async function sendMessage() {
+async function sendMessage(regenerate) {
   if (sending) return;
-  if (loadingAttachments) { showToast('Дождитесь загрузки файлов.'); return; }
+  const isRegen = regenerate === true;
+  if (!isRegen && loadingAttachments) { showToast('Дождитесь загрузки файлов.'); return; }
   const input = document.getElementById('user-input');
-  const text = input.value.trim();
-  if (!text && !attachments.length) return;
   const chat = chats.find(c => c.id === currentChatId);
   if (!chat) return;
-  const draftAttachments = [...attachments];
-  const fileText = draftAttachments.filter(a => a.type === 'text').map(a => `\n\n--- Файл: ${a.name} ---\n${a.text}\n--- Конец файла ---`).join('');
-  const content = (text || (fileText ? 'Проанализируй прикреплённые файлы.' : 'Проанализируй изображения.')) + fileText;
-  const currentImages = draftAttachments.filter(a => a.type === 'image').map(a => a.base64);
-  const userMessage = { role: 'user', content, images: currentImages };
+  let text = '', draftAttachments = [], content = '', currentImages = [], userMessage = null, removedAssistant = null;
+  if (isRegen) {
+    if (!chat.messages.length) return;
+    if (chat.messages[chat.messages.length - 1].role === 'assistant') removedAssistant = chat.messages.pop();
+    let lastUserIdx = -1;
+    for (let i = chat.messages.length - 1; i >= 0; i--) { if (chat.messages[i].role === 'user') { lastUserIdx = i; break; } }
+    if (lastUserIdx < 0) return;
+    userMessage = chat.messages[lastUserIdx];
+    content = userMessage.content || '';
+    currentImages = userMessage.images || [];
+    text = content.split('\n\n--- Файл: ')[0];
+    if (text.length > 500) text = text.slice(0, 500);
+  } else {
+    text = input.value.trim();
+    if (!text && !attachments.length) return;
+    draftAttachments = [...attachments];
+    const fileText = draftAttachments.filter(a => a.type === 'text').map(a => `\n\n--- Файл: ${a.name} ---\n${a.text}\n--- Конец файла ---`).join('');
+    content = (text || (fileText ? 'Проанализируй прикреплённые файлы.' : 'Проанализируй изображения.')) + fileText;
+    currentImages = draftAttachments.filter(a => a.type === 'image').map(a => a.base64);
+    userMessage = { role: 'user', content, images: currentImages };
+  }
   try { buildContext([{ role: 'user', content, images: currentImages }]); } catch (error) { setStatus(error.message); return; }
   clearStatus();
   const thinking = isThinking;
-  const search = isSearch;
+  const autoSearch = !isRegen && autoSearchNeeded(text);
+  const search = isSearch || autoSearch;
   sending = true;
   stoppedByUser = false;
   activeController = new AbortController();
   document.getElementById('send-btn').hidden = true;
   document.getElementById('send-btn').style.display = 'none';
   document.getElementById('stop-btn').hidden = false;
-  if (chat.title === 'Новый чат') {
+  if (!isRegen && chat.title === 'Новый чат') {
     chat.title = (text || draftAttachments.find(a => a.name)?.name || 'Разбор изображения').slice(0, 40);
     document.getElementById('current-chat-title').textContent = chat.title;
   }
   document.querySelector('.welcome')?.remove();
-  renderMessageUI('user', content, currentImages);
-  chat.messages.push(userMessage);
-  input.value = ''; input.style.height = '32px';
-  attachments = []; renderAttachments();
+  if (isRegen) {
+    const aiRows = document.querySelectorAll('#chat-box .message-row.ai');
+    if (aiRows.length) aiRows[aiRows.length - 1].remove();
+  } else {
+    renderMessageUI('user', content, currentImages);
+    chat.messages.push(userMessage);
+    input.value = ''; input.style.height = '32px';
+    attachments = []; renderAttachments();
+  }
   const chatBox = document.getElementById('chat-box');
   const typingRow = document.createElement('div');
   typingRow.className = 'message-row ai';
-  typingRow.innerHTML = `<div class="msg-avatar">${icon('orbit')}</div><div class="message-content"><div class="message typing" role="status">${search ? 'Ищу источники…' : thinking ? 'Орбита AI думает…' : 'Орбита AI отвечает…'}</div></div>`;
+  const typingLabel = search ? (autoSearch ? '🌐 Ищу свежие данные в интернете…' : 'Ищу источники…') : thinking ? '🧠 Орбита AI думает…' : 'Орбита AI отвечает…';
+  typingRow.innerHTML = `<div class="msg-avatar">${icon('orbit')}</div><div class="message-content"><div class="message typing" role="status">${typingLabel}</div></div>`;
   activeTurn = { chatId: chat.id, row: typingRow };
   chatBox.appendChild(typingRow);
   chatBox.scrollTop = chatBox.scrollHeight;
@@ -1090,6 +1128,13 @@ async function sendMessage() {
     const aiText = await fetchAI(apiMessages, thinking, value => {
       partial = value;
       if (!paintTimer) paintTimer = setTimeout(paint, 100);
+    }, msg => {
+      if (partial || stoppedByUser) return;
+      if (typingRow.isConnected) {
+        const bubble = typingRow.querySelector('.message');
+        if (bubble) bubble.textContent = msg;
+      }
+      chatBox.scrollTop = chatBox.scrollHeight;
     });
     chat.messages.push({ role: 'assistant', content: aiText });
     saveData();
@@ -1102,12 +1147,13 @@ async function sendMessage() {
       if (currentChatId === chat.id) renderMessageUI('ai', interrupted);
     } else {
       // Keep the original turn if another draft or chat is open.
-      if (currentChatId === chat.id && !input.value.trim() && !attachments.length) {
+      if (!isRegen && currentChatId === chat.id && !input.value.trim() && !attachments.length) {
         const index = chat.messages.indexOf(userMessage);
         if (index !== -1) chat.messages.splice(index, 1);
         input.value = text; attachments = draftAttachments;
         renderAttachments(); input.dispatchEvent(new Event('input'));
       }
+      if (isRegen && removedAssistant) chat.messages.push(removedAssistant);
       saveData();
     }
     if (currentChatId === chat.id) setStatus(error.message, !!partial);
@@ -1133,12 +1179,26 @@ function renderMessageUI(who, text, images = []) {
     <div class="msg-avatar">${who === 'user' ? escapeHTML(profile.name.charAt(0).toUpperCase()) : icon('orbit')}</div>
     <div class="message-content">
       <button class="copy-msg-btn" onclick="copyFullMessage(this)">Копировать</button>
-      ${who === 'ai' ? '<button class="copy-msg-btn" onclick="speakMessage(this)">🔊 Озвучить</button>' : ''}
+      ${who === 'ai' ? '<button class="copy-msg-btn" onclick="speakMessage(this)">🔊 Озвучить</button><button class="copy-msg-btn" onclick="regenerateAnswer(this)">↻ Заново</button>' : ''}
       <div class="message">${imagesHtml}${who === 'ai' ? formatText(text) : renderUserText(text)}</div>
       <div class="msg-time">${new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'})}</div>
     </div>`;
   chatBox.appendChild(row);
   chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+window.regenerateAnswer = function (btn) {
+  if (sending) return;
+  var rows = document.querySelectorAll('#chat-box .message-row');
+  var row = btn.closest('.message-row');
+  if (!row || !rows.length || rows[rows.length - 1] !== row) { showToast('Заново можно пересоздать только последний ответ'); return; }
+  sendMessage(true);
+};
+
+function autoSearchNeeded(q) {
+  q = String(q || '').trim();
+  if (q.length < 4 || window.__orbitaWeb === true) return false;
+  return /(погод|новост|курс[аеу]?\s|валют|доллар|евро|биткоин|котировк|пробк|афиш|расписани|результат[ыов]?\s+(матч|игр)|кто\s+выиграл|счёт\s+матч|что\s+(сейчас|сегодня|происходит|случилось|нового)|последн(ие|их)\s+новост|сегодняшн|на\s+этой\s+неделе|выйдет|премьер|релиз|цена\s|сколько\s+стоит|где\s+(купить|найти|находится)|отзыв|рейтинг|когда\s+(будет|пройдёт|пройдет|выходит)|трансляци|закон\s+2026|2026\s+год|изменени[яе]\s+в\s+закон)/i.test(q);
 }
 
 window.speakMessage = function (btn) {
