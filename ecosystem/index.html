@@ -108,9 +108,10 @@ a{color:inherit}
 .orbit-node{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;background:#1a212c;border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 8px 20px #0007;z-index:2;transition:border-color .15s,transform .15s,background .15s}
 .orbit-node:hover{border-color:var(--accent-line);background:#202834;transform:translate(-50%,-50%) scale(1.05)}
 .node-tasks{left:21%;top:27%}
-.node-notes{left:80%;top:39%}
-.node-cal{left:36%;top:82%}
-.node-data{left:78%;top:78%}
+.node-notes{left:80%;top:36%}
+.node-cal{left:36%;top:84%}
+.node-disk{left:20%;top:65%}
+.node-mail{left:80%;top:72%}
 .node-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#1c0f06;font-size:10.5px;font-weight:800}
 .node-badge.zero{display:none}
 .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
@@ -328,6 +329,151 @@ body.modal-open{overflow:hidden}
   .data-stats{grid-template-columns:1fr 1fr}
   .modal-actions .btn{flex:1 1 auto}
 }
+/* ===== Единый аккаунт, каталог приложений, поиск ===== */
+.nav-group-label{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim);font-weight:800;padding:9px 12px 3px}
+.nav-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:auto;border-radius:999px;background:var(--accent);color:#1c0f06;font-size:10.5px;font-weight:800}
+.nav-count.zero{display:none}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.topbar-icon-btn{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:999px;border:1px solid var(--border-soft);background:var(--panel);color:var(--muted);font-size:15px;cursor:pointer;text-decoration:none;flex-shrink:0}
+.topbar-icon-btn:hover{color:var(--accent);border-color:var(--accent-line)}
+.account-banner{display:flex;align-items:center;gap:14px;margin-bottom:14px;background:linear-gradient(135deg,#171e29,#121720)}
+.account-banner-text{flex:1;min-width:0}
+.account-banner-text .eyebrow{margin-bottom:4px}
+.account-banner-text h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.4px;overflow-wrap:anywhere}
+.account-banner-text p{margin:2px 0 0;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.apps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:16px}
+.app-card{display:flex;align-items:flex-start;gap:12px;text-align:left;background:var(--panel);border:1px solid var(--border-soft);border-radius:15px;padding:14px;color:var(--text);cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+button.app-card:hover{border-color:var(--accent-line);transform:translateY(-1px);background:#1a212c}
+.app-card.static{cursor:default;opacity:.92}
+.app-icon{width:40px;height:40px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;font-size:19px;background:var(--accent-2);border:1px solid #ed976040}
+.app-info{min-width:0;flex:1}
+.app-info h3,.app-info .app-title{display:block;margin:0 0 3px;font-size:14.5px;font-weight:800;letter-spacing:-.2px;line-height:1.3}
+.app-info p,.app-info .app-desc{display:block;margin:0;font-size:12px;color:var(--muted);line-height:1.55}
+.app-meta{display:inline-block;margin-top:7px;font-size:11px;font-weight:700;color:var(--accent);background:#ed976012;border:1px solid #ed976038;border-radius:999px;padding:2px 8px}
+.app-meta.neutral{color:var(--muted);border-color:var(--border-soft);background:#ffffff06}
+.privacy-panel h3{margin:0 0 8px;font-size:15px;font-weight:800}
+.privacy-panel ul{margin:0;padding-left:19px;color:var(--muted);font-size:12.8px;line-height:1.75}
+.privacy-panel b{color:var(--text)}
+/* ===== Почта ===== */
+.mail-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.mail-layout>*{min-width:0}
+.mail-list-pane{display:flex;flex-direction:column;gap:9px;padding:14px}
+.mail-top{display:flex}
+.mail-top .btn{flex:1}
+.mail-folders{display:flex;flex-wrap:wrap;gap:5px}
+.folder-btn{border:1px solid var(--border-soft);background:transparent;color:var(--muted);border-radius:9px;padding:5px 8px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.3}
+.folder-btn span{opacity:.75;margin-left:2px}
+.folder-btn:hover{color:var(--text)}
+.folder-btn.active{background:var(--accent-2);border-color:var(--accent-line);color:var(--accent)}
+.mail-list{display:flex;flex-direction:column;gap:5px;max-height:540px;overflow-y:auto}
+.mail-item{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;max-width:100%;overflow:hidden;text-align:left;background:transparent;border:1px solid transparent;border-radius:11px;padding:9px 10px;color:var(--text);cursor:pointer}
+.mail-item:hover{background:#ffffff06}
+.mail-item.active{background:var(--accent-2);border-color:var(--accent-line)}
+.mail-item.unread .mail-item-top b{color:var(--text)}
+.mail-item.unread .mail-item-top b::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:middle}
+.mail-item-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mail-item-top b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--muted)}
+.mail-item-top small{font-size:10.5px;color:var(--dim);flex-shrink:0}
+.mail-item-subj{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail-item-snip{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail-reader-pane{min-height:420px;display:flex;flex-direction:column}
+.mail-toolbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px}
+.mail-toolbar .back-btn{display:inline-flex;margin-right:auto}
+.mail-subject{font-size:20px;font-weight:800;letter-spacing:-.3px;line-height:1.25;margin:2px 0 6px;overflow-wrap:anywhere}
+.mail-meta{font-size:12px;color:var(--dim);margin-bottom:12px;overflow-wrap:anywhere}
+.mail-body{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.7;background:var(--panel-2);border:1px solid var(--border-soft);border-radius:12px;padding:14px;min-height:180px}
+.mail-integrations{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.mail-compose-form{display:flex;flex-direction:column;gap:10px}
+.mail-compose-form .mail-body-input{min-height:200px;resize:vertical;line-height:1.6}
+/* ===== Диск ===== */
+.disk-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;padding:14px}
+.disk-top .input{flex:1 1 200px}
+.disk-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.disk-layout>*{min-width:0}
+.disk-list{display:flex;flex-direction:column;gap:8px}
+.disk-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;color:var(--text);cursor:pointer}
+.disk-item:hover{border-color:var(--border)}
+.disk-item.active{border-color:var(--accent-line);background:#ed976010}
+.disk-ic{font-size:20px;flex-shrink:0}
+.disk-main{min-width:0;display:flex;flex-direction:column}
+.disk-main b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.disk-main small{font-size:11.5px;color:var(--dim)}
+.disk-preview-pane{min-height:320px;display:flex;flex-direction:column}
+.disk-preview-head{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.disk-preview-head b{font-size:15.5px;overflow-wrap:anywhere}
+.disk-preview-head small{font-size:11.5px;color:var(--dim)}
+.disk-view{flex:1;min-height:140px;margin-bottom:12px}
+.disk-view img{max-width:100%;max-height:340px;border-radius:12px;display:block}
+.disk-view audio,.disk-view video{width:100%}
+.disk-text{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f141c;border:1px solid var(--border-soft);border-radius:10px;padding:12px;font-family:Consolas,'Courier New',monospace;font-size:12.5px;line-height:1.6;max-height:340px;overflow:auto;margin:0}
+.disk-note{color:var(--muted);font-size:13px;line-height:1.65}
+/* ===== Контакты ===== */
+.contacts-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.contacts-toolbar .input{flex:1 1 240px}
+.contacts-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.contact-card{background:var(--panel);border:1px solid var(--border-soft);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.contact-card.editing{border-color:var(--accent-line)}
+.contact-head{display:flex;align-items:center;gap:10px;min-width:0}
+.contact-title{min-width:0;flex:1}
+.contact-title b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contact-title small{display:block;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contact-fav{color:var(--yellow);font-size:16px;flex-shrink:0}
+.contact-lines{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.contact-note{font-size:12px;color:var(--dim);line-height:1.5;overflow-wrap:anywhere}
+.contact-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:auto;padding-top:6px;border-top:1px solid var(--border-soft)}
+.contact-actions .icon-btn{margin-left:auto}
+.contact-actions .icon-btn + .icon-btn{margin-left:0}
+/* ===== Сейф ===== */
+.vault-panel{max-width:780px}
+.vault-panel h3{margin:0 0 8px;font-size:16px;font-weight:800}
+.vault-setup-form,.vault-lock-form{max-width:430px;display:flex;flex-direction:column;gap:11px}
+.vault-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.vault-toolbar h3{margin:0}
+.vault-form{display:grid;grid-template-columns:1.1fr 1fr 1fr 1.1fr;gap:10px;align-items:end;padding:13px;background:var(--panel-2);border:1px solid var(--border-soft);border-radius:12px;margin-bottom:14px}
+.vault-form .vault-form-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vault-form .field-error{grid-column:1/-1;margin:0}
+.vault-list{display:flex;flex-direction:column;gap:10px}
+.vault-item{background:var(--panel-2);border:1px solid var(--border-soft);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.vault-item-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.vault-item-head b{font-size:14px;overflow-wrap:anywhere}
+.vault-item-head small{font-size:11px;color:var(--dim);flex-shrink:0}
+.vault-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:13px;min-width:0}
+.vault-label{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;font-weight:700;min-width:54px}
+.vault-row code{background:#0f141c;border:1px solid var(--border-soft);border-radius:7px;padding:3px 7px;font-family:Consolas,'Courier New',monospace;font-size:12.5px;overflow-wrap:anywhere;max-width:100%}
+.vault-note-text{color:var(--muted);overflow-wrap:anywhere}
+.vault-item-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:2px}
+/* ===== Единый поиск ===== */
+.search-panel{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.search-input{font-size:16px;min-height:48px}
+.search-results{display:flex;flex-direction:column;gap:12px}
+.search-group{background:var(--panel);border:1px solid var(--border-soft);border-radius:14px;padding:14px}
+.search-group h3{margin:0 0 8px;font-size:13px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--muted)}
+.search-result{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:8px 9px;color:var(--text);cursor:pointer}
+.search-result:hover{background:#ffffff07;border-color:var(--border-soft)}
+.search-result .search-kind{flex-shrink:0;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--accent-2);border:1px solid #ed976040;color:var(--accent);margin-top:2px}
+.search-result .search-text{min-width:0;display:flex;flex-direction:column;gap:1px}
+.search-result b{font-size:13.5px;font-weight:700;overflow-wrap:anywhere}
+.search-result small{font-size:11.5px;color:var(--dim);overflow-wrap:anywhere}
+@media (max-width:1020px){
+  .disk-layout{grid-template-columns:1fr}
+  .vault-form{grid-template-columns:1fr 1fr}
+}
+@media (max-width:900px){
+  .mail-layout{grid-template-columns:1fr}
+  .mail-layout.editing .mail-list-pane{display:none}
+  .mail-layout:not(.editing) .mail-reader-pane{display:none}
+  .mail-list{max-height:none}
+  .topbar-icon-btn{width:32px;height:32px}
+}
+@media (max-width:560px){
+  .account-banner{flex-wrap:wrap}
+  .account-banner .btn{width:100%}
+  .apps-grid{grid-template-columns:1fr}
+  .vault-form{grid-template-columns:1fr}
+  .contacts-list{grid-template-columns:1fr}
+  .disk-top .btn,.disk-top .file-btn{width:100%}
+  .disk-top .input{flex-basis:100%}
+}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important;scroll-behavior:auto !important}
 }
@@ -343,10 +489,18 @@ body.modal-open{overflow:hidden}
     </button>
     <nav class="side-nav" aria-label="Навигация">
       <button class="nav-btn active" type="button" data-go="home" aria-current="page"><span class="nav-ic">🪐</span>Обзор</button>
+      <button class="nav-btn" type="button" data-go="search"><span class="nav-ic">🔍</span>Поиск</button>
+      <div class="nav-group-label">Приложения</div>
+      <button class="nav-btn" type="button" data-go="mail"><span class="nav-ic">✉️</span>Почта<span class="nav-count zero" id="nav-mail-count">0</span></button>
+      <button class="nav-btn" type="button" data-go="disk"><span class="nav-ic">🗂</span>Диск</button>
+      <button class="nav-btn" type="button" data-go="contacts"><span class="nav-ic">👥</span>Контакты</button>
       <button class="nav-btn" type="button" data-go="tasks"><span class="nav-ic">✅</span>Задачи</button>
       <button class="nav-btn" type="button" data-go="notes"><span class="nav-ic">📝</span>Заметки</button>
       <button class="nav-btn" type="button" data-go="calendar"><span class="nav-ic">📅</span>Календарь</button>
+      <button class="nav-btn" type="button" data-go="vault"><span class="nav-ic">🔐</span>Сейф</button>
       <button class="nav-btn" type="button" data-go="ai"><span class="nav-ic">✦</span>Орбита AI</button>
+      <button class="nav-btn" type="button" data-go="apps"><span class="nav-ic">🧩</span>Все приложения</button>
+      <div class="nav-group-label">Аккаунт</div>
       <button class="nav-btn" type="button" data-go="profile"><span class="nav-ic">⚙️</span>Профиль и данные</button>
     </nav>
     <div class="side-spacer"></div>
@@ -367,9 +521,13 @@ body.modal-open{overflow:hidden}
           <h1 class="topbar-title" id="topbar-title">Обзор</h1>
         </div>
       </div>
-      <button class="profile-chip" type="button" data-go="profile" aria-label="Профиль и данные">
-        <span class="avatar" id="top-avatar">Г</span><span class="profile-chip-name" id="top-name">Гость</span>
-      </button>
+      <div class="topbar-right">
+        <button class="topbar-icon-btn" type="button" data-go="apps" aria-label="Все приложения" title="Все приложения">🧩</button>
+        <button class="topbar-icon-btn" type="button" data-go="search" aria-label="Поиск по экосистеме" title="Поиск по экосистеме">🔍</button>
+        <button class="profile-chip" type="button" data-go="profile" aria-label="Профиль и данные">
+          <span class="avatar" id="top-avatar">Г</span><span class="profile-chip-name" id="top-name">Гость</span>
+        </button>
+      </div>
     </header>
 
     <main class="content" id="content">
@@ -400,7 +558,8 @@ body.modal-open{overflow:hidden}
             <button class="orbit-node node-tasks" type="button" data-go="tasks"><span aria-hidden="true">✅</span> Задачи <span class="node-badge" id="orbit-badge-tasks">0</span></button>
             <button class="orbit-node node-notes" type="button" data-go="notes"><span aria-hidden="true">📝</span> Заметки <span class="node-badge" id="orbit-badge-notes">0</span></button>
             <button class="orbit-node node-cal" type="button" data-go="calendar"><span aria-hidden="true">📅</span> Календарь</button>
-            <button class="orbit-node node-data" type="button" data-go="profile"><span aria-hidden="true">⚙️</span> Данные</button>
+            <button class="orbit-node node-disk" type="button" data-go="disk"><span aria-hidden="true">🗂</span> Диск</button>
+            <button class="orbit-node node-mail" type="button" data-go="mail"><span aria-hidden="true">✉️</span> Почта <span class="node-badge" id="orbit-badge-mail">0</span></button>
             <button class="orbit-core" type="button" data-go="ai" aria-label="Орбита AI — открыть раздел"><span class="core-planet" aria-hidden="true"></span><b>Орбита AI</b><small>открыть →</small></button>
           </div>
         </div>
@@ -465,6 +624,7 @@ body.modal-open{overflow:hidden}
               <div class="note-toolbar">
                 <button class="btn btn-sm ghost back-btn" type="button" id="note-back">← К списку</button>
                 <button class="btn btn-sm" type="button" id="note-preview-btn">Предпросмотр</button>
+                <button class="btn btn-sm" type="button" id="note-to-disk">📎 На Диск</button>
                 <button class="btn btn-sm danger-outline" type="button" id="note-delete">Удалить</button>
               </div>
               <label class="sr-only" for="note-title">Заголовок заметки</label>
@@ -558,14 +718,201 @@ body.modal-open{overflow:hidden}
           </div>
         </div>
       </section>
+
+      <section class="view" data-view="apps">
+        <div class="panel account-banner">
+          <span class="avatar avatar-lg" id="apps-avatar">Г</span>
+          <div class="account-banner-text">
+            <p class="eyebrow">Единый аккаунт Orbita</p>
+            <h2 id="apps-name">Гость</h2>
+            <p id="apps-username">один вход для всех приложений</p>
+          </div>
+          <button class="btn" type="button" data-go="profile">Профиль и данные</button>
+        </div>
+        <p class="view-lead">Все приложения Орбиты работают под одним аккаунтом — без отдельных регистраций. Данные связаны: из письма можно создать задачу или заметку, из контакта — написать письмо, а найти всё поможет единый поиск.</p>
+        <div id="apps-grid" class="apps-grid"></div>
+        <div class="panel privacy-panel">
+          <h3>Почему можно доверять</h3>
+          <ul>
+            <li><b>Один аккаунт Orbita</b> — имя и ник общие для чата, почты, диска, задач, заметок, календаря, контактов и сейфа.</li>
+            <li><b>Данные остаются у вас:</b> переписка, файлы, контакты и задачи хранятся в этом браузере и не отправляются на сторонние серверы.</li>
+            <li><b>Сейф зашифрован:</b> пароли и секретные записи шифруются мастер-паролем (AES-GCM, PBKDF2) прямо на устройстве.</li>
+            <li><b>Честно о режиме:</b> в веб-версии Почта и Диск работают локально; для реальной доставки писем и синхронизации между устройствами нужен сервер Орбиты.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="view" data-view="mail">
+        <p class="view-lead">Почта Орбиты: входящие, отправленные, черновики и корзина. Письма хранятся на этом устройстве; для реальной доставки на внешние адреса нужен почтовый сервер Орбиты.</p>
+        <div class="mail-layout" id="mail-layout">
+          <aside class="mail-list-pane panel">
+            <div class="mail-top"><button class="btn btn-primary btn-sm" type="button" id="mail-compose-btn">✎ Написать письмо</button></div>
+            <div class="mail-folders" role="tablist" aria-label="Папки почты">
+              <button class="folder-btn active" type="button" data-mail-folder="inbox" role="tab" aria-selected="true">Входящие <span id="mail-count-inbox">0</span></button>
+              <button class="folder-btn" type="button" data-mail-folder="sent" role="tab" aria-selected="false">Отправленные <span id="mail-count-sent">0</span></button>
+              <button class="folder-btn" type="button" data-mail-folder="drafts" role="tab" aria-selected="false">Черновики <span id="mail-count-drafts">0</span></button>
+              <button class="folder-btn" type="button" data-mail-folder="trash" role="tab" aria-selected="false">Корзина <span id="mail-count-trash">0</span></button>
+            </div>
+            <label class="sr-only" for="mail-search">Поиск по письмам</label>
+            <input class="input input-sm" id="mail-search" type="search" placeholder="Поиск по письмам…" autocomplete="off">
+            <div id="mail-list" class="mail-list"></div>
+          </aside>
+          <section class="mail-reader-pane panel">
+            <div id="mail-empty" class="empty-state">
+              <div class="empty-ic" aria-hidden="true">✉️</div>
+              <h3>Почта Орбиты</h3>
+              <p>Выберите письмо слева или напишите новое. В локальном режиме письма сохраняются в этом браузере.</p>
+              <button class="btn btn-primary btn-sm" type="button" id="mail-empty-compose">Написать письмо</button>
+            </div>
+            <div id="mail-reader" hidden>
+              <div class="mail-toolbar">
+                <button class="btn btn-sm ghost back-btn" type="button" id="mail-back">← К списку</button>
+                <button class="btn btn-sm" type="button" id="mail-reply">↩ Ответить</button>
+                <button class="btn btn-sm" type="button" id="mail-star">☆ В избранное</button>
+                <button class="btn btn-sm" type="button" id="mail-restore" hidden>Восстановить</button>
+                <button class="btn btn-sm danger-outline" type="button" id="mail-delete">Удалить</button>
+              </div>
+              <div class="mail-subject" id="mail-subject"></div>
+              <div class="mail-meta" id="mail-meta"></div>
+              <div class="mail-body" id="mail-body"></div>
+              <div class="mail-integrations">
+                <button class="btn btn-sm" type="button" id="mail-to-task">✅ Создать задачу</button>
+                <button class="btn btn-sm" type="button" id="mail-to-note">📝 Сохранить в заметки</button>
+              </div>
+            </div>
+            <form id="mail-compose" class="mail-compose-form" hidden novalidate>
+              <div class="note-toolbar">
+                <button class="btn btn-sm ghost back-btn" type="button" id="mail-compose-back">← К списку</button>
+                <b id="mail-compose-title">Новое письмо</b>
+              </div>
+              <div class="field">
+                <label for="mail-to">Кому</label>
+                <input class="input" id="mail-to" type="text" placeholder="name@example.com или имя из контактов" list="mail-contacts" autocomplete="off" aria-describedby="mail-error">
+                <datalist id="mail-contacts"></datalist>
+              </div>
+              <div class="field"><label for="mail-subject-input">Тема</label><input class="input" id="mail-subject-input" type="text" placeholder="Тема письма" maxlength="200" autocomplete="off"></div>
+              <div class="field"><label for="mail-body-input">Текст</label><textarea class="input mail-body-input" id="mail-body-input" placeholder="Напишите письмо…"></textarea></div>
+              <p class="field-error" id="mail-error" role="alert" hidden></p>
+              <div class="cta-row">
+                <button class="btn btn-primary" type="submit">Отправить</button>
+                <button class="btn" type="button" id="mail-save-draft">Сохранить черновик</button>
+              </div>
+              <p class="hint">Локальный режим: письмо появится в «Отправленных» на этом устройстве. Реальная доставка на внешние адреса не выполняется.</p>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" data-view="disk">
+        <p class="view-lead">Диск Орбиты: файлы хранятся в этом браузере (до 1,5 МБ на файл, общий лимит около 2,5 МБ). Открывайте, скачивайте и удаляйте их без интернета.</p>
+        <div class="panel disk-top">
+          <label class="btn btn-primary file-btn" for="disk-file">⬆ Загрузить файлы<input type="file" id="disk-file" multiple hidden></label>
+          <label class="sr-only" for="disk-search">Поиск по файлам</label>
+          <input class="input input-sm" id="disk-search" type="search" placeholder="Поиск по файлам…" autocomplete="off">
+          <span class="toolbar-note" id="disk-usage"></span>
+        </div>
+        <p class="field-error" id="disk-error" role="alert" hidden></p>
+        <div class="disk-layout">
+          <div id="disk-list" class="disk-list"></div>
+          <section class="panel disk-preview-pane">
+            <div id="disk-empty" class="empty-state">
+              <div class="empty-ic" aria-hidden="true">🗂</div>
+              <h3>Файлы на Диске</h3>
+              <p>Выберите файл слева, чтобы открыть предпросмотр и скачать его. Сюда же можно сохранить заметку кнопкой «📎 На Диск».</p>
+            </div>
+            <div id="disk-preview" hidden>
+              <div class="disk-preview-head"><b id="disk-file-name"></b><small id="disk-file-meta"></small></div>
+              <div id="disk-file-view" class="disk-view"></div>
+              <div class="cta-row">
+                <button class="btn btn-sm" type="button" id="disk-download">⬇ Скачать</button>
+                <button class="btn btn-sm danger-outline" type="button" id="disk-delete">Удалить</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" data-view="contacts">
+        <p class="view-lead">Контакты Орбиты: один список для писем, задач и связи. Нажмите «Письмо» или «Задача», чтобы сразу перейти к делу.</p>
+        <form class="panel add-form" id="contact-form" novalidate>
+          <div class="form-grid">
+            <div class="field grow"><label for="contact-name">Имя</label><input class="input" id="contact-name" type="text" placeholder="Имя и фамилия" maxlength="80" autocomplete="off" aria-describedby="contact-error"></div>
+            <div class="field"><label for="contact-email">E-mail</label><input class="input" id="contact-email" type="email" placeholder="name@example.com" maxlength="120" autocomplete="off"></div>
+            <div class="field"><label for="contact-phone">Телефон</label><input class="input" id="contact-phone" type="tel" placeholder="+7 900 000-00-00" maxlength="40" autocomplete="off"></div>
+            <div class="field"><label for="contact-company">Компания</label><input class="input" id="contact-company" type="text" placeholder="Необязательно" maxlength="80" autocomplete="off"></div>
+            <button class="btn btn-primary add-btn" type="submit" id="contact-submit">Добавить контакт</button>
+            <button class="btn add-btn" type="button" id="contact-cancel" hidden>Отмена</button>
+          </div>
+          <p class="field-error" id="contact-error" role="alert" hidden></p>
+        </form>
+        <div class="contacts-toolbar">
+          <label class="sr-only" for="contacts-search">Поиск по контактам</label>
+          <input class="input input-sm" id="contacts-search" type="search" placeholder="Поиск по имени, почте или компании…" autocomplete="off">
+          <span class="toolbar-note" id="contacts-note"></span>
+        </div>
+        <div id="contacts-list" class="contacts-list"></div>
+      </section>
+
+      <section class="view" data-view="vault">
+        <p class="view-lead">Сейф Орбиты: пароли и секретные записи шифруются мастер-паролем (AES-GCM, PBKDF2) прямо в браузере. Мастер-пароль нигде не хранится — восстановить его невозможно.</p>
+        <div class="panel vault-panel">
+          <div id="vault-setup" hidden>
+            <h3>Создайте мастер-пароль</h3>
+            <p class="hint" style="margin:0 0 12px">Он защищает сейф. Запомните его: без пароля записи расшифровать нельзя.</p>
+            <div class="vault-setup-form">
+              <div class="field"><label for="vault-pass1">Мастер-пароль</label><input class="input" id="vault-pass1" type="password" autocomplete="new-password" placeholder="Не короче 6 символов"></div>
+              <div class="field"><label for="vault-pass2">Повторите пароль</label><input class="input" id="vault-pass2" type="password" autocomplete="new-password" placeholder="Ещё раз"></div>
+              <p class="field-error" id="vault-setup-error" role="alert" hidden></p>
+              <div><button class="btn btn-primary" type="button" id="vault-create">Создать сейф</button></div>
+            </div>
+          </div>
+          <div id="vault-lock" hidden>
+            <h3>🔒 Сейф заблокирован</h3>
+            <p class="hint" style="margin:0 0 12px">Введите мастер-пароль, чтобы открыть пароли и секретные записи.</p>
+            <div class="vault-lock-form">
+              <div class="field"><label for="vault-pass">Мастер-пароль</label><input class="input" id="vault-pass" type="password" autocomplete="current-password"></div>
+              <p class="field-error" id="vault-lock-error" role="alert" hidden></p>
+              <div class="cta-row">
+                <button class="btn btn-primary" type="button" id="vault-unlock">Открыть сейф</button>
+                <button class="btn danger-outline" type="button" id="vault-forgot">Забыли пароль? Сбросить сейф</button>
+              </div>
+            </div>
+          </div>
+          <div id="vault-open" hidden>
+            <div class="vault-toolbar"><h3>🔓 Сейф открыт</h3><button class="btn btn-sm" type="button" id="vault-lock-btn">Заблокировать</button></div>
+            <form id="vault-form" class="vault-form" novalidate>
+              <div class="field"><label for="vault-title">Название</label><input class="input" id="vault-title" type="text" placeholder="Например, Почта" maxlength="80" autocomplete="off" aria-describedby="vault-form-error"></div>
+              <div class="field"><label for="vault-login">Логин</label><input class="input" id="vault-login" type="text" placeholder="Логин или e-mail" maxlength="120" autocomplete="off"></div>
+              <div class="field"><label for="vault-secret">Пароль</label><input class="input" id="vault-secret" type="text" placeholder="Пароль" maxlength="200" autocomplete="off"></div>
+              <div class="field"><label for="vault-note">Заметка</label><input class="input" id="vault-note" type="text" placeholder="Необязательно" maxlength="200" autocomplete="off"></div>
+              <div class="vault-form-actions">
+                <button class="btn btn-primary btn-sm" type="submit">Сохранить запись</button>
+                <button class="btn btn-sm" type="button" id="vault-gen">Сгенерировать пароль</button>
+              </div>
+              <p class="field-error" id="vault-form-error" role="alert" hidden></p>
+            </form>
+            <div id="vault-list" class="vault-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view="search">
+        <p class="view-lead">Единый поиск по всей экосистеме: задачи, заметки, письма, контакты и файлы. Один запрос — все приложения.</p>
+        <div class="panel search-panel">
+          <label class="sr-only" for="global-search-input">Поиск по экосистеме</label>
+          <input class="input search-input" id="global-search-input" type="search" placeholder="Что ищем? Например, «встреча», «отчёт», «Команда Орбиты»…" autocomplete="off">
+          <p class="hint" style="margin:0">Начните вводить запрос — результаты появятся сразу, без отправки.</p>
+        </div>
+        <div id="global-results" class="search-results"></div>
+      </section>
     </main>
   </div>
 </div>
 
 <nav class="bottom-nav" aria-label="Основные разделы">
   <button class="bottom-btn active" type="button" data-go="home" aria-current="page"><span aria-hidden="true">🪐</span>Обзор</button>
-  <button class="bottom-btn" type="button" data-go="tasks"><span aria-hidden="true">✅</span>Задачи</button>
-  <button class="bottom-btn" type="button" data-go="notes"><span aria-hidden="true">📝</span>Заметки</button>
+  <button class="bottom-btn" type="button" data-go="mail"><span aria-hidden="true">✉️</span>Почта</button>
+  <button class="bottom-btn" type="button" data-go="apps"><span aria-hidden="true">🧩</span>Приложения</button>
   <button class="bottom-btn" type="button" data-go="calendar"><span aria-hidden="true">📅</span>Календарь</button>
   <button class="bottom-btn" type="button" data-go="ai"><span aria-hidden="true">✦</span>ИИ</button>
 </nav>
@@ -594,8 +941,8 @@ body.modal-open{overflow:hidden}
   var MONTH_INDEX = { 'январь': 0, 'января': 0, 'февраль': 1, 'февраля': 1, 'март': 2, 'марта': 2, 'апрель': 3, 'апреля': 3, 'май': 4, 'мая': 4, 'июнь': 5, 'июня': 5, 'июль': 6, 'июля': 6, 'август': 7, 'августа': 7, 'сентябрь': 8, 'сентября': 8, 'октябрь': 9, 'октября': 9, 'ноябрь': 10, 'ноября': 10, 'декабрь': 11, 'декабря': 11 };
   var WEEKDAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
   var WEEKDAY_NUM = { 'понедельник': 1, 'вторник': 2, 'среду': 3, 'среда': 3, 'четверг': 4, 'пятницу': 5, 'пятница': 5, 'субботу': 6, 'суббота': 6, 'воскресенье': 0 };
-  var ROUTES = ['home', 'tasks', 'notes', 'calendar', 'ai', 'profile'];
-  var ROUTE_TITLES = { home: 'Обзор', tasks: 'Задачи', notes: 'Заметки', calendar: 'Календарь', ai: 'Орбита AI', profile: 'Профиль и данные' };
+  var ROUTES = ['home', 'search', 'apps', 'mail', 'disk', 'contacts', 'tasks', 'notes', 'calendar', 'vault', 'ai', 'profile'];
+  var ROUTE_TITLES = { home: 'Обзор', search: 'Поиск по экосистеме', apps: 'Все приложения', mail: 'Почта Орбиты', disk: 'Диск Орбиты', contacts: 'Контакты Орбиты', tasks: 'Задачи', notes: 'Заметки', calendar: 'Календарь', vault: 'Сейф Орбиты', ai: 'Орбита AI', profile: 'Профиль и данные' };
 
   function pad2(n) { return String(n).padStart(2, '0'); }
   function toISO(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -646,6 +993,12 @@ body.modal-open{overflow:hidden}
   var taskFilter = 'all';
   var calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), selectedDate = todayISO();
   var toastTimer = null, confirmResolve = null;
+  var mailFolder = 'inbox', mailOpenId = null, mailMode = 'empty', mailSearch = '', mailDraftId = null;
+  var diskSearch = '', diskOpenId = null;
+  var contactSearch = '', contactEditId = null;
+  var searchQuery = '';
+  var vaultKey = null, vaultSalt = null, vaultEntries = [], vaultRevealed = {};
+  var MAX_FILE_SIZE = 1.5 * 1024 * 1024, MAX_DISK_CHARS = 3500000;
 
   function readAIProfileName() {
     try { var p = JSON.parse(localStorage.getItem('orbita_profile') || 'null'); if (p && typeof p.name === 'string' && p.name.trim()) return p.name.trim(); } catch (e) {}
@@ -663,10 +1016,49 @@ body.modal-open{overflow:hidden}
       localStorage.setItem('orbita_profile', JSON.stringify(p));
     } catch (e) {}
   }
+  function utf8ToBase64(str) {
+    var bytes = new TextEncoder().encode(String(str == null ? '' : str)), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function base64ToUtf8(b64) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function makeTextFile(name, text, ts) {
+    var enc = new TextEncoder().encode(String(text || ''));
+    return { id: uid(), name: String(name || 'file.txt').slice(0, 160), type: 'text/plain', size: enc.length, dataUrl: 'data:text/plain;charset=utf-8;base64,' + utf8ToBase64(text || ''), createdAt: ts || Date.now() };
+  }
+  function seedContacts(now) {
+    return [
+      { id: uid(), name: 'Команда Орбиты', email: 'team@orbita.local', phone: '', company: 'Орбита', note: 'Локальный контакт для примеров', favorite: true, createdAt: now - 7200000, updatedAt: now - 7200000 },
+      { id: uid(), name: 'Поддержка Орбиты', email: 'support@orbita.local', phone: '', company: 'Орбита', note: 'Локальный контакт для примеров', favorite: false, createdAt: now - 7000000, updatedAt: now - 7000000 }
+    ];
+  }
+  function seedEmails(now) {
+    return [
+      {
+        id: uid(), folder: 'inbox', fromName: 'Команда Орбиты', fromEmail: 'team@orbita.local',
+        to: [{ name: 'Вы', email: '' }], toText: 'Вы', subject: 'Добро пожаловать в экосистему Орбиты',
+        body: 'Здравствуйте!\n\nЭто письмо уже лежит во «Входящих» Почты Орбиты — как и всё остальное, оно привязано к вашему единому аккаунту: один профиль для почты, диска, задач, заметок, календаря, контактов и сейфа.\n\nПопробуйте:\n- ответить или написать письмо;\n- создать задачу из письма кнопкой «Создать задачу»;\n- сохранить письмо в заметки;\n- найти что угодно через единый поиск.\n\nВ веб-версии письма хранятся только на этом устройстве.',
+        date: now - 3600000, read: false, starred: true
+      },
+      {
+        id: uid(), folder: 'inbox', fromName: 'Поддержка Орбиты', fromEmail: 'support@orbita.local',
+        to: [{ name: 'Вы', email: '' }], toText: 'Вы', subject: 'Как всё устроено и где хранятся данные',
+        body: 'Коротко о приватности:\n\n1. Задачи, заметки, письма, контакты и файлы хранятся локально в вашем браузере и не отправляются на сторонние серверы.\n2. Сейф шифрует записи мастер-паролем (AES-GCM, PBKDF2) прямо на устройстве — мы не знаем ваш пароль.\n3. Резервная копия всех данных находится в разделе «Профиль и данные».\n4. Почта и Диск в веб-версии работают в локальном режиме: для реальной доставки писем и синхронизации между устройствами нужен сервер Орбиты.\n\nСпасибо, что вы с Орбитой!',
+        date: now - 86400000, read: true, starred: false
+      }
+    ];
+  }
+  function seedFiles(now) {
+    return [makeTextFile('Добро пожаловать на Диск Орбиты.txt', 'Это первый файл на Диске Орбиты.\n\nЗдесь можно хранить небольшие файлы (до 1,5 МБ каждый): текст, картинки, аудио и видео. Файлы остаются в вашем браузере и доступны без интернета.\n\nСовет: откройте заметку и нажмите «📎 На Диск» — она сохранится сюда как Markdown-файл.\n', now - 5000000)];
+  }
   function defaultState() {
     var t = todayISO(), now = Date.now();
     return {
-      version: 1,
+      version: 2,
       profile: { name: readAIProfileName() || 'Гость' },
       username: readAIAccount(),
       tasks: [
@@ -675,19 +1067,54 @@ body.modal-open{overflow:hidden}
       ],
       notes: [{
         id: uid(), title: 'Добро пожаловать в экосистему Орбиты',
-        body: 'Здесь собрано всё для дня:\n\n- **Задачи** — с датой, временем и важностью\n- **Заметки** — с автосохранением и предпросмотром\n- **Календарь** — все дела по дням\n- **Орбита AI** — нейросеть, которая отвечает и помогает\n\nПопробуйте быстрый ввод на главной: напишите «завтра в 10:00 встреча с командой» или «Заметка: идеи для проекта» — Орбита сама разберёт дату, время и тип записи.',
+        body: 'Здесь собрано всё для дня:\n\n- **Задачи** — с датой, временем и важностью\n- **Заметки** — с автосохранением и предпросмотром\n- **Почта** — письма, черновики и корзина\n- **Диск** — файлы на устройстве\n- **Контакты** — один список для писем и задач\n- **Сейф** — пароли под мастер-паролем\n- **Календарь** — все дела по дням\n- **Орбита AI** — нейросеть, которая отвечает и помогает\n\nПопробуйте быстрый ввод на главной: напишите «завтра в 10:00 встреча с командой» или «Заметка: идеи для проекта» — Орбита сама разберёт дату, время и тип записи.',
         createdAt: now, updatedAt: now
-      }]
+      }],
+      contacts: seedContacts(now),
+      emails: seedEmails(now),
+      files: seedFiles(now),
+      vault: null
     };
+  }
+  function normalizeEmail(e) {
+    if (!e || typeof e !== 'object') return null;
+    var folder = ['inbox', 'sent', 'drafts', 'trash'].indexOf(e.folder) >= 0 ? e.folder : 'inbox', to = [];
+    if (Array.isArray(e.to)) e.to.forEach(function (x) { if (x && typeof x === 'object') to.push({ name: String(x.name || '').slice(0, 80), email: String(x.email || '').slice(0, 120) }); });
+    return {
+      id: typeof e.id === 'string' && e.id ? e.id : uid(), folder: folder,
+      fromName: String(e.fromName || '').slice(0, 80), fromEmail: String(e.fromEmail || '').slice(0, 120),
+      to: to, toText: String(e.toText || '').slice(0, 300), subject: String(e.subject || '').slice(0, 200),
+      body: String(e.body || '').slice(0, 20000), date: Number(e.date) || Date.now(), read: e.read === true, starred: e.starred === true
+    };
+  }
+  function normalizeContact(c) {
+    if (!c || typeof c !== 'object' || typeof c.name !== 'string' || !c.name.trim()) return null;
+    return {
+      id: typeof c.id === 'string' && c.id ? c.id : uid(), name: c.name.trim().slice(0, 80),
+      email: typeof c.email === 'string' ? c.email.trim().slice(0, 120) : '', phone: typeof c.phone === 'string' ? c.phone.trim().slice(0, 40) : '',
+      company: typeof c.company === 'string' ? c.company.trim().slice(0, 80) : '', note: typeof c.note === 'string' ? c.note.trim().slice(0, 300) : '',
+      favorite: c.favorite === true, createdAt: Number(c.createdAt) || Date.now(), updatedAt: Number(c.updatedAt) || Date.now()
+    };
+  }
+  function normalizeFile(f) {
+    if (!f || typeof f !== 'object' || typeof f.name !== 'string' || !f.name.trim() || typeof f.dataUrl !== 'string' || f.dataUrl.indexOf('data:') !== 0 || f.dataUrl.length > MAX_DISK_CHARS) return null;
+    return { id: typeof f.id === 'string' && f.id ? f.id : uid(), name: f.name.trim().slice(0, 160), type: String(f.type || 'application/octet-stream').slice(0, 100), size: Number(f.size) || 0, dataUrl: f.dataUrl, createdAt: Number(f.createdAt) || Date.now() };
+  }
+  function normalizeVault(v) {
+    if (!v || typeof v !== 'object' || v.v !== 1 || typeof v.salt !== 'string' || typeof v.iv !== 'string' || typeof v.data !== 'string') return null;
+    return { v: 1, salt: v.salt, iv: v.iv, data: v.data };
   }
   function normalizeState(raw) {
     if (!raw || typeof raw !== 'object') return null;
     if (raw.app && raw.app !== 'orbita-ecosystem') return null;
+    var now = Date.now();
+    var hasNew = Object.prototype.hasOwnProperty.call(raw, 'contacts') || Object.prototype.hasOwnProperty.call(raw, 'emails') || Object.prototype.hasOwnProperty.call(raw, 'files') || Object.prototype.hasOwnProperty.call(raw, 'vault');
     var out = {
-      version: 1,
+      version: 2,
       profile: { name: (raw.profile && typeof raw.profile.name === 'string' && raw.profile.name.trim()) ? raw.profile.name.trim().slice(0, 60) : 'Гость' },
       username: typeof raw.username === 'string' ? raw.username.trim().replace(/^@+/, '').slice(0, 32) : '',
-      tasks: [], notes: []
+      tasks: [], notes: [],
+      contacts: hasNew ? [] : seedContacts(now), emails: hasNew ? [] : seedEmails(now), files: hasNew ? [] : seedFiles(now), vault: null
     };
     (Array.isArray(raw.tasks) ? raw.tasks : []).forEach(function (t) {
       if (!t || typeof t !== 'object' || typeof t.title !== 'string' || !t.title.trim()) return;
@@ -711,6 +1138,12 @@ body.modal-open{overflow:hidden}
         updatedAt: Number(n.updatedAt) || Number(n.createdAt) || Date.now()
       });
     });
+    if (hasNew) {
+      (Array.isArray(raw.contacts) ? raw.contacts : []).forEach(function (c) { var n = normalizeContact(c); if (n) out.contacts.push(n); });
+      (Array.isArray(raw.emails) ? raw.emails : []).forEach(function (e) { var n = normalizeEmail(e); if (n) out.emails.push(n); });
+      (Array.isArray(raw.files) ? raw.files : []).forEach(function (f) { var n = normalizeFile(f); if (n) out.files.push(n); });
+      out.vault = normalizeVault(raw.vault);
+    }
     return out;
   }
   function loadState() {
@@ -1129,10 +1562,11 @@ body.modal-open{overflow:hidden}
     var box = $('#profile-stats');
     if (box) {
       var active = state.tasks.filter(function (t) { return !t.done; }).length, done = state.tasks.length - active;
-      var dated = state.tasks.filter(function (t) { return !!t.due; }).length;
       box.innerHTML = '<div class="data-stat"><b>' + state.tasks.length + '</b><span>задач (активных ' + active + ', выполнено ' + done + ')</span></div>' +
         '<div class="data-stat"><b>' + state.notes.length + '</b><span>' + plural(state.notes.length, ['заметка', 'заметки', 'заметок']) + '</span></div>' +
-        '<div class="data-stat"><b>' + dated + '</b><span>задач с датой (видны в календаре)</span></div>' +
+        '<div class="data-stat"><b>' + state.emails.length + '</b><span>писем в Почте</span></div>' +
+        '<div class="data-stat"><b>' + state.contacts.length + '</b><span>' + plural(state.contacts.length, ['контакт', 'контакта', 'контактов']) + '</span></div>' +
+        '<div class="data-stat"><b>' + state.files.length + '</b><span>' + plural(state.files.length, ['файл', 'файла', 'файлов']) + ' на Диске</span></div>' +
         '<div class="data-stat"><b>' + (storageOk ? 'На устройстве' : 'В памяти') + '</b><span>' + (storageOk ? 'хранятся в браузере' : 'хранилище недоступно') + '</span></div>';
     }
   }
@@ -1142,7 +1576,7 @@ body.modal-open{overflow:hidden}
     setFieldError('#profile-name-error', '#profile-name', '');
   }
   function exportData() {
-    var payload = { app: 'orbita-ecosystem', version: 1, exportedAt: new Date().toISOString(), profile: state.profile, username: state.username, tasks: state.tasks, notes: state.notes };
+    var payload = { app: 'orbita-ecosystem', version: 2, exportedAt: new Date().toISOString(), profile: state.profile, username: state.username, tasks: state.tasks, notes: state.notes, contacts: state.contacts, emails: state.emails, files: state.files, vault: state.vault };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var filename = 'orbita-ekosistema-' + todayISO() + '.json';
@@ -1163,21 +1597,524 @@ body.modal-open{overflow:hidden}
     setFieldError('#import-error', null, '');
     askConfirm({
       title: 'Заменить данные?',
-      text: 'В файле: задач — ' + normalized.tasks.length + ', заметок — ' + normalized.notes.length + '. Текущие задачи и заметки будут заменены.',
+      text: 'В файле: задач — ' + normalized.tasks.length + ', заметок — ' + normalized.notes.length + ', писем — ' + normalized.emails.length + ', контактов — ' + normalized.contacts.length + ', файлов — ' + normalized.files.length + '. Текущие данные всех приложений будут заменены.',
       confirmLabel: 'Загрузить', danger: true
     }).then(function (ok) {
       if (!ok) return;
       state = normalized;
-      activeNoteId = state.notes.length ? state.notes[0].id : null;
-      editorNoteId = null; notesSearch = ''; notesEditing = false;
-      var s = $('#notes-search'); if (s) s.value = '';
-      $('#notes-layout').classList.remove('editing');
-      var n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); selectedDate = todayISO();
+      resetTransientUI();
       saveState(); syncAIProfile(state.profile.name);
-      renderAll(); fillProfileForm(); fillNoteEditor(activeNoteId); renderNotesList();
+      renderAll(); fillProfileForm(); fillNoteEditor(activeNoteId); renderNotesList(); renderMail(); renderDisk(); renderContacts(); renderVault();
       showToast('Данные загружены из резервной копии');
     });
   }
+  /* ===== Каталог приложений и единый аккаунт ===== */
+  function renderApps() {
+    var name = state.profile.name || 'Гость', uname = state.username || '';
+    var initial = (name.trim().charAt(0) || 'Г').toUpperCase();
+    var av = $('#apps-avatar'); if (av) av.textContent = initial;
+    var an = $('#apps-name'); if (an) an.textContent = name;
+    var au = $('#apps-username'); if (au) au.textContent = uname ? '@' + uname + ' · один аккаунт для всех приложений' : 'один аккаунт для всех приложений';
+    var grid = $('#apps-grid'); if (!grid) return;
+    var active = state.tasks.filter(function (t) { return !t.done; }).length;
+    var unread = unreadMailCount();
+    var today = todayISO(), weekEnd = toISO(addDays(new Date(), 7));
+    var week = state.tasks.filter(function (t) { return !t.done && t.due && t.due >= today && t.due <= weekEnd; }).length;
+    var vaultStatus = !state.vault ? 'Не настроен' : (vaultKey ? 'Открыт' : 'Заблокирован');
+    var cards = [
+      { go: 'mail', ic: '✉️', title: 'Почта Орбиты', desc: 'Письма, черновики, корзина. Из письма можно создать задачу или заметку.', meta: 'Писем: ' + state.emails.length + (unread ? ' · новых: ' + unread : '') },
+      { go: 'disk', ic: '🗂', title: 'Диск Орбиты', desc: 'Небольшие файлы и заметки в Markdown — открыть, скачать, удалить.', meta: 'Файлов: ' + state.files.length },
+      { go: 'contacts', ic: '👥', title: 'Контакты Орбиты', desc: 'Один список для писем и задач. Напишите контакту или создайте задачу в один клик.', meta: 'Контактов: ' + state.contacts.length },
+      { go: 'tasks', ic: '✅', title: 'Задачи', desc: 'Планы с датой, временем и важностью. Есть быстрый ввод обычными словами.', meta: 'Активных: ' + active + ' из ' + state.tasks.length },
+      { go: 'notes', ic: '📝', title: 'Заметки', desc: 'Редактор с автосохранением, предпросмотром и сохранением на Диск.', meta: 'Заметок: ' + state.notes.length },
+      { go: 'calendar', ic: '📅', title: 'Календарь', desc: 'Все дела с датами по дням. Добавляйте задачи прямо на выбранный день.', meta: 'Событий на неделе: ' + week },
+      { go: 'vault', ic: '🔐', title: 'Сейф', desc: 'Пароли и секреты под мастер-паролем: шифрование AES-GCM в браузере.', meta: 'Сейф: ' + vaultStatus.toLowerCase() },
+      { go: 'search', ic: '🔍', title: 'Единый поиск', desc: 'Один запрос по задачам, заметкам, письмам, контактам и файлам.', meta: 'Всё сразу' },
+      { go: 'ai', ic: '✦', title: 'Орбита AI', desc: 'Нейросеть: чат, код, интернет-поиск и ПК-агент в приложении для Windows.', meta: 'Открыть раздел' },
+      { go: 'profile', ic: '⚙️', title: 'Профиль и данные', desc: 'Единый профиль, резервная копия, перенос данных и очистка.', meta: uname ? '@' + uname : 'Профиль' }
+    ];
+    var html = cards.map(function (c) {
+      return '<button class="app-card" type="button" data-go="' + c.go + '"><span class="app-icon" aria-hidden="true">' + c.ic + '</span><span class="app-info"><span class="app-title">' + c.title + '</span><span class="app-desc">' + c.desc + '</span><span class="app-meta">' + esc(c.meta) + '</span></span></button>';
+    }).join('');
+    html += '<div class="app-card static"><span class="app-icon" aria-hidden="true">💬</span><span class="app-info"><span class="app-title">Орбита Мессенджер</span><span class="app-desc">Ваш мессенджер Orbita. Аккаунт из него используется в экосистеме.</span><span class="app-meta neutral">' + (uname ? 'Аккаунт @' + esc(uname) + ' связан' : 'Подключите аккаунт в Orbita AI') + '</span></span></div>';
+    grid.innerHTML = html;
+  }
+
+  /* ===== Почта Орбиты ===== */
+  function mailDate(ts) {
+    var d = new Date(Number(ts) || 0), now = new Date();
+    if (d.toDateString() === now.toDateString()) return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    return d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] + (d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '');
+  }
+  function emailFolderList(folder) { return state.emails.filter(function (m) { return m.folder === folder; }).sort(function (a, b) { return b.date - a.date; }); }
+  function unreadMailCount() { return state.emails.filter(function (m) { return m.folder === 'inbox' && !m.read; }).length; }
+  function renderMailBadges() {
+    var counts = { inbox: emailFolderList('inbox').length, sent: emailFolderList('sent').length, drafts: emailFolderList('drafts').length, trash: emailFolderList('trash').length };
+    ['inbox', 'sent', 'drafts', 'trash'].forEach(function (f) { var el = $('#mail-count-' + f); if (el) el.textContent = String(counts[f]); });
+    $$('.folder-btn').forEach(function (b) { var on = b.dataset.mailFolder === mailFolder; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    var unread = unreadMailCount();
+    var nc = $('#nav-mail-count'); if (nc) { nc.textContent = String(unread); nc.classList.toggle('zero', !unread); }
+    setBadge('#orbit-badge-mail', unread);
+  }
+  function renderMailList() {
+    renderMailBadges();
+    var box = $('#mail-list'); if (!box) return;
+    var q = mailSearch.trim().toLowerCase();
+    var list = emailFolderList(mailFolder).filter(function (m) { return !q || ((m.subject || '') + ' ' + (m.body || '') + ' ' + (m.fromName || '') + ' ' + (m.fromEmail || '') + ' ' + (m.toText || '')).toLowerCase().indexOf(q) >= 0; });
+    if (!list.length) {
+      var msg = mailSearch.trim() ? 'Ничего не найдено по запросу «' + mailSearch.trim() + '».' : (mailFolder === 'trash' ? 'Корзина пуста.' : mailFolder === 'drafts' ? 'Черновиков пока нет.' : mailFolder === 'sent' ? 'Отправленных писем пока нет.' : 'Входящих писем пока нет.');
+      box.innerHTML = '<div class="notes-empty-note">' + esc(msg) + '</div>';
+      return;
+    }
+    box.innerHTML = list.map(function (m) {
+      var title = (mailFolder === 'sent' || mailFolder === 'drafts') ? ('Кому: ' + (m.toText || '—')) : (m.fromName || m.fromEmail || 'Без отправителя');
+      var active = m.id === mailOpenId && mailMode === 'reader';
+      return '<button type="button" class="mail-item' + (m.read ? '' : ' unread') + (active ? ' active' : '') + '" data-mail-open="' + esc(m.id) + '"' + (active ? ' aria-current="true"' : '') + '><span class="mail-item-top"><b>' + esc(title) + '</b><small>' + esc(mailDate(m.date)) + '</small></span><span class="mail-item-subj">' + (m.starred ? '★ ' : '') + esc(m.subject || '(без темы)') + '</span><span class="mail-item-snip">' + esc((m.body || '').replace(/\s+/g, ' ').trim().slice(0, 90)) + '</span></button>';
+    }).join('');
+  }
+  function renderMailContactOptions() {
+    var dl = $('#mail-contacts'); if (!dl) return;
+    dl.innerHTML = state.contacts.filter(function (c) { return !!c.email; }).map(function (c) { return '<option value="' + esc(c.email) + '">' + esc(c.name) + '</option>'; }).join('');
+  }
+  function renderMailReader() {
+    var empty = $('#mail-empty'), reader = $('#mail-reader'), compose = $('#mail-compose');
+    if (!empty) return;
+    var layout = $('#mail-layout');
+    if (mailMode === 'reader') {
+      var m = state.emails.find(function (x) { return x.id === mailOpenId; });
+      if (!m) { mailMode = 'empty'; mailOpenId = null; }
+      else {
+        layout.classList.add('editing');
+        empty.hidden = true; compose.hidden = true; reader.hidden = false;
+        $('#mail-subject').textContent = m.subject || '(без темы)';
+        var from = m.fromName ? m.fromName + (m.fromEmail ? ' <' + m.fromEmail + '>' : '') : (m.fromEmail || 'Без отправителя');
+        var to = m.toText || (m.to || []).map(function (x) { return x.name ? x.name + (x.email ? ' <' + x.email + '>' : '') : x.email; }).join(', ') || '—';
+        $('#mail-meta').textContent = 'От: ' + from + ' · Кому: ' + to + ' · ' + mailDate(m.date);
+        $('#mail-body').textContent = m.body || '';
+        $('#mail-star').textContent = m.starred ? '★ В избранном' : '☆ В избранное';
+        var isTrash = m.folder === 'trash';
+        var restore = $('#mail-restore'); if (restore) restore.hidden = !isTrash;
+        var del = $('#mail-delete'); if (del) del.textContent = isTrash ? 'Удалить навсегда' : 'Удалить';
+        $('#mail-reply').hidden = false;
+        renderMailBadges(); renderMailList();
+        return;
+      }
+    }
+    if (mailMode === 'compose') {
+      layout.classList.add('editing');
+      empty.hidden = true; reader.hidden = true; compose.hidden = false;
+      renderMailBadges();
+      return;
+    }
+    layout.classList.remove('editing');
+    empty.hidden = false; reader.hidden = true; compose.hidden = true;
+  }
+  function renderMail() { renderMailBadges(); renderMailContactOptions(); renderMailList(); renderMailReader(); }
+  function openMail(id) {
+    var m = state.emails.find(function (x) { return x.id === id; });
+    if (!m) return;
+    if (m.folder === 'drafts') {
+      mailFolder = 'drafts';
+      openCompose({ draftId: m.id, to: m.toText || '', subject: m.subject || '', body: m.body || '' });
+      renderMailList();
+      return;
+    }
+    mailFolder = m.folder;
+    mailOpenId = id; mailMode = 'reader'; mailDraftId = null;
+    if (!m.read) { m.read = true; saveState(); }
+    $('#mail-layout').classList.add('editing');
+    renderMailReader(); renderMailList(); renderApps(); renderProfileStats();
+  }
+  function mailBack() {
+    mailMode = 'empty'; mailOpenId = null; mailDraftId = null;
+    $('#mail-layout').classList.remove('editing');
+    renderMailReader(); renderMailList();
+  }
+  function setMailFolder(folder) {
+    if (['inbox', 'sent', 'drafts', 'trash'].indexOf(folder) < 0) return;
+    mailFolder = folder; mailMode = 'empty'; mailOpenId = null; mailDraftId = null; mailSearch = '';
+    var s = $('#mail-search'); if (s) s.value = '';
+    $('#mail-layout').classList.remove('editing');
+    renderMail();
+  }
+  function openCompose(opts) {
+    opts = opts || {};
+    mailMode = 'compose'; mailDraftId = opts.draftId || null; mailOpenId = null;
+    $('#mail-layout').classList.add('editing');
+    $('#mail-empty').hidden = true; $('#mail-reader').hidden = true; $('#mail-compose').hidden = false;
+    $('#mail-to').value = opts.to || '';
+    $('#mail-subject-input').value = opts.subject || '';
+    $('#mail-body-input').value = opts.body || '';
+    $('#mail-compose-title').textContent = opts.draftId ? 'Черновик' : 'Новое письмо';
+    setFieldError('#mail-error', null, '');
+    renderMailContactOptions();
+    setTimeout(function () { var el = $('#mail-to'); if (el) el.focus(); }, 20);
+  }
+  function parseRecipients(raw) {
+    var parts = String(raw || '').split(/[,;]+/).map(function (s) { return s.trim(); }).filter(function (s) { return !!s; });
+    if (!parts.length) return { error: 'Укажите получателя — адрес почты или имя из контактов.' };
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var token = parts[i];
+      if (token.indexOf('@') >= 0) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(token)) return { error: 'Проверьте адрес почты: ' + token };
+        var known = state.contacts.find(function (c) { return c.email && c.email.toLowerCase() === token.toLowerCase(); });
+        out.push({ name: known ? known.name : '', email: token });
+      } else {
+        var c = state.contacts.find(function (x) { return x.name.toLowerCase() === token.toLowerCase(); });
+        if (!c) return { error: 'Не понял получателя «' + token + '». Укажите адрес вида name@example.com или имя из контактов.' };
+        if (!c.email) return { error: 'У контакта «' + c.name + '» не указан e-mail — добавьте его в Контактах.' };
+        out.push({ name: c.name, email: c.email });
+      }
+    }
+    return { to: out };
+  }
+  function composeData() { return { rawTo: $('#mail-to').value.trim(), subject: $('#mail-subject-input').value.trim(), body: $('#mail-body-input').value.trim() }; }
+  function sendMailFromCompose(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var d = composeData(), pr = parseRecipients(d.rawTo);
+    if (pr.error) { setFieldError('#mail-error', '#mail-to', pr.error); $('#mail-to').focus(); return; }
+    if (!d.subject && !d.body) { setFieldError('#mail-error', null, 'Добавьте тему или текст письма.'); $('#mail-subject-input').focus(); return; }
+    setFieldError('#mail-error', '#mail-to', '');
+    var toText = pr.to.map(function (x) { return x.name ? x.name + (x.email ? ' <' + x.email + '>' : '') : x.email; }).join(', ');
+    var mail = { id: uid(), folder: 'sent', fromName: state.profile.name || 'Гость', fromEmail: state.username ? state.username + '@orbita.local' : 'me@orbita.local', to: pr.to, toText: toText, subject: d.subject, body: d.body, date: Date.now(), read: true, starred: false };
+    if (mailDraftId) { var di = state.emails.findIndex(function (m) { return m.id === mailDraftId; }); if (di >= 0) state.emails.splice(di, 1); }
+    state.emails.push(mail);
+    saveState();
+    mailFolder = 'sent'; mailMode = 'empty'; mailOpenId = null; mailDraftId = null; mailSearch = '';
+    $('#mail-search').value = '';
+    $('#mail-layout').classList.remove('editing');
+    $('#mail-compose').reset();
+    renderMail(); renderAll();
+    showToast('Письмо в «Отправленных» (локальный режим, без реальной доставки)');
+  }
+  function saveMailDraft() {
+    var d = composeData();
+    if (!d.rawTo && !d.subject && !d.body) { setFieldError('#mail-error', null, 'Пустое письмо — нечего сохранять.'); return; }
+    setFieldError('#mail-error', '#mail-to', '');
+    if (mailDraftId) {
+      var m = state.emails.find(function (x) { return x.id === mailDraftId; });
+      if (m) { m.toText = d.rawTo; m.subject = d.subject; m.body = d.body; m.date = Date.now(); } else mailDraftId = null;
+    }
+    if (!mailDraftId) {
+      var draft = { id: uid(), folder: 'drafts', fromName: state.profile.name || 'Гость', fromEmail: '', to: [], toText: d.rawTo, subject: d.subject, body: d.body, date: Date.now(), read: true, starred: false };
+      state.emails.push(draft); mailDraftId = draft.id;
+    }
+    saveState(); renderMailBadges(); renderMailList(); renderApps(); renderProfileStats();
+    showToast('Черновик сохранён');
+  }
+  function replyToOpenMail() {
+    var m = state.emails.find(function (x) { return x.id === mailOpenId; });
+    if (!m) return;
+    var subj = /^re:/i.test(m.subject || '') ? m.subject : 'Re: ' + (m.subject || 'без темы');
+    var quoted = (m.body || '').split('\n').map(function (l) { return '> ' + l; }).join('\n');
+    openCompose({ to: m.fromEmail || m.fromName, subject: subj, body: '\n\n---\n' + quoted });
+  }
+  function toggleOpenMailStar() { var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return; m.starred = !m.starred; saveState(); renderMailReader(); renderApps(); }
+  function restoreOpenMail() { var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return; m.folder = 'inbox'; mailMode = 'empty'; mailOpenId = null; $('#mail-layout').classList.remove('editing'); saveState(); renderMail(); renderAll(); showToast('Письмо возвращено во «Входящие»'); }
+  function deleteOpenMail() {
+    var m = state.emails.find(function (x) { return x.id === mailOpenId; });
+    if (!m) return;
+    if (m.folder === 'trash') {
+      askConfirm({ title: 'Удалить письмо навсегда?', text: 'Письмо «' + (m.subject || 'без темы') + '» будет удалено без возможности восстановления.', confirmLabel: 'Удалить', danger: true }).then(function (ok) {
+        if (!ok) return;
+        var i = state.emails.indexOf(m); if (i >= 0) state.emails.splice(i, 1);
+        mailMode = 'empty'; mailOpenId = null; $('#mail-layout').classList.remove('editing');
+        saveState(); renderMail(); renderAll(); showToast('Письмо удалено навсегда');
+      });
+      return;
+    }
+    var prev = m.folder; m.folder = 'trash'; mailMode = 'empty'; mailOpenId = null; $('#mail-layout').classList.remove('editing');
+    saveState(); renderMail(); renderAll();
+    showToast('Письмо перемещено в корзину', 'Отменить', function () { m.folder = prev; saveState(); renderMail(); renderAll(); showToast('Письмо восстановлено'); }, 6500);
+  }
+  function mailToTask() {
+    var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return;
+    state.tasks.push({ id: uid(), title: ('Ответить на письмо: ' + (m.subject || '(без темы)')).slice(0, 190), due: todayISO(), time: '', priority: 'normal', done: false, createdAt: Date.now() });
+    saveState(); renderAll(); showToast('Задача создана из письма', 'Открыть', function () { go('tasks'); }, 5000);
+  }
+  function mailToNote() {
+    var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return;
+    var now = Date.now();
+    var n = { id: uid(), title: ('Письмо: ' + (m.subject || 'без темы')).slice(0, 120), body: 'От: ' + (m.fromName || m.fromEmail || '—') + '\nКому: ' + (m.toText || '—') + '\nТема: ' + (m.subject || '(без темы)') + '\n\n' + (m.body || ''), createdAt: now, updatedAt: now };
+    state.notes.unshift(n); saveState(); renderAll();
+    showToast('Письмо сохранено в заметки', 'Открыть', function () { openNote(n.id, false); go('notes'); }, 5000);
+  }
+
+  /* ===== Диск Орбиты ===== */
+  function formatSize(bytes) { var b = Number(bytes) || 0; if (b < 1024) return b + ' Б'; if (b < 1048576) return (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' КБ'; return (b / 1048576).toFixed(1) + ' МБ'; }
+  function fileIcon(f) { var t = f.type || ''; if (t.indexOf('image/') === 0) return '🖼'; if (t.indexOf('audio/') === 0) return '🎵'; if (t.indexOf('video/') === 0) return '🎬'; if (t.indexOf('text/') === 0 || /\.(md|txt|json|csv|js|html|css)$/i.test(f.name)) return '📄'; if (t.indexOf('zip') >= 0 || t.indexOf('rar') >= 0) return '🗜'; return '📎'; }
+  function fileIsText(f) { return (f.type || '').indexOf('text/') === 0 || /\.(txt|md|markdown|json|csv|js|ts|css|html|xml|log|ini|yml|yaml)$/i.test(f.name); }
+  function dataUrlText(f) {
+    try {
+      var i = f.dataUrl.indexOf(','); if (i < 0) return '';
+      if (f.dataUrl.slice(0, i).indexOf(';base64') >= 0) return base64ToUtf8(f.dataUrl.slice(i + 1));
+      return decodeURIComponent(f.dataUrl.slice(i + 1));
+    } catch (e) { return ''; }
+  }
+  function diskTotalBytes() { return state.files.reduce(function (s, f) { return s + (Number(f.size) || 0); }, 0); }
+  function renderDiskList() {
+    var box = $('#disk-list'); if (!box) return;
+    var q = diskSearch.trim().toLowerCase();
+    var list = state.files.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).filter(function (f) { return !q || f.name.toLowerCase().indexOf(q) >= 0; });
+    var usage = $('#disk-usage'); if (usage) usage.textContent = 'Файлов: ' + state.files.length + ' · занято ' + formatSize(diskTotalBytes()) + ' · до 1,5 МБ на файл';
+    if (!list.length) { box.innerHTML = '<div class="panel"><div class="empty-state"><div class="empty-ic" aria-hidden="true">🗂</div><h3>' + (diskSearch.trim() ? 'Ничего не найдено' : 'Диск пока пуст') + '</h3><p>' + (diskSearch.trim() ? 'Попробуйте другой запрос.' : 'Загрузите файл кнопкой выше или сохраните заметку кнопкой «📎 На Диск».') + '</p></div></div>'; return; }
+    box.innerHTML = list.map(function (f) {
+      return '<button type="button" class="disk-item' + (f.id === diskOpenId ? ' active' : '') + '" data-disk-open="' + esc(f.id) + '"><span class="disk-ic" aria-hidden="true">' + fileIcon(f) + '</span><span class="disk-main"><b>' + esc(f.name) + '</b><small>' + formatSize(f.size) + ' · ' + timeAgo(f.createdAt) + '</small></span></button>';
+    }).join('');
+  }
+  function renderDiskPreview() {
+    var empty = $('#disk-empty'), prev = $('#disk-preview'); if (!empty) return;
+    var f = state.files.find(function (x) { return x.id === diskOpenId; });
+    if (!f) { diskOpenId = null; empty.hidden = false; prev.hidden = true; return; }
+    empty.hidden = true; prev.hidden = false;
+    $('#disk-file-name').textContent = f.name;
+    $('#disk-file-meta').textContent = formatSize(f.size) + ' · добавлен ' + timeAgo(f.createdAt) + ' · ' + (f.type || 'файл');
+    var view = $('#disk-file-view');
+    if ((f.type || '').indexOf('image/') === 0) view.innerHTML = '<img src="' + esc(f.dataUrl) + '" alt="' + esc(f.name) + '">';
+    else if (fileIsText(f)) view.innerHTML = '<pre class="disk-text">' + esc(dataUrlText(f)) + '</pre>';
+    else if ((f.type || '').indexOf('audio/') === 0) view.innerHTML = '<audio controls src="' + esc(f.dataUrl) + '"></audio>';
+    else if ((f.type || '').indexOf('video/') === 0) view.innerHTML = '<video controls src="' + esc(f.dataUrl) + '"></video>';
+    else view.innerHTML = '<div class="disk-note">Предпросмотр недоступен — скачайте файл, чтобы открыть его.</div>';
+  }
+  function renderDisk() { renderDiskList(); renderDiskPreview(); }
+  function openDiskFile(id) { diskOpenId = id; renderDiskList(); renderDiskPreview(); }
+  function deleteDiskFile() {
+    var i = state.files.findIndex(function (f) { return f.id === diskOpenId; }); if (i < 0) return;
+    var removed = state.files.splice(i, 1)[0]; diskOpenId = null;
+    saveState(); renderAll(); renderDisk();
+    showToast('Файл удалён', 'Отменить', function () {
+      if (state.files.some(function (f) { return f.id === removed.id; })) return;
+      state.files.splice(Math.min(i, state.files.length), 0, removed);
+      saveState(); renderAll(); renderDisk(); showToast('Файл восстановлен');
+    }, 6500);
+  }
+  function downloadDiskFile() {
+    var f = state.files.find(function (x) { return x.id === diskOpenId; }); if (!f) return;
+    var a = document.createElement('a'); a.href = f.dataUrl; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    showToast('Файл скачан: ' + f.name);
+  }
+  function addTextFileToDisk(name, text) {
+    var clean = String(name || 'file.txt').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'file.txt';
+    if (!/\.[a-z0-9]{1,6}$/i.test(clean)) clean += '.txt';
+    var base = clean, n = 2;
+    while (state.files.some(function (f) { return f.name === clean; })) { clean = base.replace(/(\.[^.]+)$/, ' (' + n + ')$1'); n++; }
+    var f = makeTextFile(clean, text, Date.now());
+    var used = state.files.reduce(function (s, x) { return s + x.dataUrl.length; }, 0);
+    if (used + f.dataUrl.length > MAX_DISK_CHARS) { showToast('На Диске мало места: лимит около 2,5 МБ'); return null; }
+    state.files.unshift(f); saveState(); renderAll(); renderDisk(); return f;
+  }
+
+  /* ===== Контакты Орбиты ===== */
+  function renderContactsList() {
+    var box = $('#contacts-list'); if (!box) return;
+    var q = contactSearch.trim().toLowerCase();
+    var list = state.contacts.filter(function (c) { return !q || ((c.name || '') + ' ' + (c.email || '') + ' ' + (c.phone || '') + ' ' + (c.company || '') + ' ' + (c.note || '')).toLowerCase().indexOf(q) >= 0; })
+      .sort(function (a, b) { if (a.favorite !== b.favorite) return a.favorite ? -1 : 1; return a.name.localeCompare(b.name, 'ru'); });
+    var note = $('#contacts-note'); if (note) note.textContent = 'Всего контактов: ' + state.contacts.length;
+    if (!list.length) { box.innerHTML = '<div class="panel" style="grid-column:1/-1"><div class="empty-state"><div class="empty-ic" aria-hidden="true">👥</div><h3>' + (contactSearch.trim() ? 'Ничего не найдено' : 'Контактов пока нет') + '</h3><p>' + (contactSearch.trim() ? 'Попробуйте изменить запрос.' : 'Добавьте первый контакт в форме выше — из него можно сразу написать письмо или создать задачу.') + '</p></div></div>'; return; }
+    box.innerHTML = list.map(function (c) {
+      var init = (c.name.trim().charAt(0) || '?').toUpperCase(), lines = '';
+      if (c.email) lines += '<div>✉️ ' + esc(c.email) + '</div>';
+      if (c.phone) lines += '<div>📞 ' + esc(c.phone) + '</div>';
+      if (c.note) lines += '<div class="contact-note">' + esc(c.note) + '</div>';
+      return '<article class="contact-card' + (c.id === contactEditId ? ' editing' : '') + '" data-contact-id="' + esc(c.id) + '"><div class="contact-head"><span class="avatar">' + esc(init) + '</span><div class="contact-title"><b>' + esc(c.name) + '</b>' + (c.company ? '<small>' + esc(c.company) + '</small>' : '') + '</div>' + (c.favorite ? '<span class="contact-fav" title="Избранный" aria-label="Избранный контакт">★</span>' : '') + '</div>' + (lines ? '<div class="contact-lines">' + lines + '</div>' : '') + '<div class="contact-actions"><button class="btn btn-sm" type="button" data-contact-mail="' + esc(c.id) + '">✉️ Письмо</button><button class="btn btn-sm" type="button" data-contact-task="' + esc(c.id) + '">✅ Задача</button><button class="btn btn-sm" type="button" data-contact-fav="' + esc(c.id) + '" aria-label="' + (c.favorite ? 'Убрать из избранного' : 'В избранное') + ': ' + esc(c.name) + '" aria-pressed="' + (c.favorite ? 'true' : 'false') + '" title="Избранное">' + (c.favorite ? '★' : '☆') + '</button><button class="btn btn-sm" type="button" data-contact-edit="' + esc(c.id) + '" aria-label="Изменить контакт: ' + esc(c.name) + '" title="Изменить">✎</button><button class="icon-btn danger" type="button" data-contact-delete="' + esc(c.id) + '" aria-label="Удалить контакт: ' + esc(c.name) + '" title="Удалить">✕</button></div></article>';
+    }).join('');
+  }
+  function fillContactForm(c) {
+    contactEditId = c ? c.id : null;
+    $('#contact-name').value = c ? c.name : '';
+    $('#contact-email').value = c ? c.email : '';
+    $('#contact-phone').value = c ? c.phone : '';
+    $('#contact-company').value = c ? c.company : '';
+    $('#contact-submit').textContent = c ? 'Сохранить изменения' : 'Добавить контакт';
+    $('#contact-cancel').hidden = !c;
+    $('#contact-error').hidden = true; $('#contact-error').textContent = '';
+    $('#contact-name').removeAttribute('aria-invalid'); $('#contact-email').removeAttribute('aria-invalid');
+  }
+  function resetContactForm() { if ($('#contact-form')) fillContactForm(null); }
+  function renderContacts() { renderContactsList(); renderMailContactOptions(); }
+  function startContactEdit(id) { var c = state.contacts.find(function (x) { return x.id === id; }); if (!c) return; fillContactForm(c); renderContactsList(); var el = $('#contact-name'); if (el) el.focus(); }
+
+  /* ===== Сейф Орбиты: шифрование в браузере ===== */
+  function bytesToB64(bytes) { var arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), bin = ''; for (var i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]); return btoa(bin); }
+  function b64ToBytes(b64) { var bin = atob(b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return arr; }
+  async function vaultDeriveKey(password, saltBytes) {
+    var enc = new TextEncoder();
+    var baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function vaultEncrypt(entries, key) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var data = new TextEncoder().encode(JSON.stringify({ entries: entries }));
+    var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, data);
+    return { iv: bytesToB64(iv), data: bytesToB64(ct) };
+  }
+  async function vaultDecrypt(v, key) {
+    var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(v.iv) }, key, b64ToBytes(v.data));
+    var obj = JSON.parse(new TextDecoder().decode(pt));
+    var out = [];
+    (Array.isArray(obj.entries) ? obj.entries : []).forEach(function (e) {
+      if (!e || typeof e !== 'object' || typeof e.title !== 'string') return;
+      out.push({ id: typeof e.id === 'string' && e.id ? e.id : uid(), title: e.title.slice(0, 80), login: String(e.login || '').slice(0, 120), password: String(e.password || '').slice(0, 200), note: String(e.note || '').slice(0, 200), createdAt: Number(e.createdAt) || Date.now() });
+    });
+    return out;
+  }
+  function renderVault() {
+    var setup = $('#vault-setup'), lock = $('#vault-lock'), open = $('#vault-open');
+    if (!setup) return;
+    setup.hidden = true; lock.hidden = true; open.hidden = true;
+    if (!state.vault) { setup.hidden = false; return; }
+    if (!vaultKey) { lock.hidden = false; return; }
+    open.hidden = false; renderVaultList();
+  }
+  function renderVaultList() {
+    var box = $('#vault-list'); if (!box) return;
+    if (!vaultEntries.length) {
+      box.innerHTML = '<div class="empty-state"><div class="empty-ic" aria-hidden="true">🔐</div><h3>Сейф пуст</h3><p>Добавьте первый пароль или секретную заметку — запись зашифруется мастер-паролем и останется только на этом устройстве.</p></div>';
+      return;
+    }
+    box.innerHTML = vaultEntries.map(function (e) {
+      var shown = !!vaultRevealed[e.id];
+      return '<div class="vault-item"><div class="vault-item-head"><b>' + esc(e.title) + '</b><small>' + timeAgo(e.createdAt) + '</small></div>' +
+        (e.login ? '<div class="vault-row"><span class="vault-label">Логин</span><code>' + esc(e.login) + '</code><button class="btn btn-sm" type="button" data-vault-copy-login="' + esc(e.id) + '">Копировать</button></div>' : '') +
+        (e.password ? '<div class="vault-row"><span class="vault-label">Пароль</span><code class="vault-pass">' + (shown ? esc(e.password) : '••••••••••') + '</code><button class="btn btn-sm" type="button" data-vault-toggle="' + esc(e.id) + '">' + (shown ? 'Скрыть' : 'Показать') + '</button><button class="btn btn-sm" type="button" data-vault-copy-pass="' + esc(e.id) + '">Копировать</button></div>' : '') +
+        (e.note ? '<div class="vault-row"><span class="vault-label">Заметка</span><span class="vault-note-text">' + esc(e.note) + '</span></div>' : '') +
+        '<div class="vault-item-foot"><button class="icon-btn danger" type="button" data-vault-delete="' + esc(e.id) + '" aria-label="Удалить запись из сейфа: ' + esc(e.title) + '" title="Удалить">✕</button></div></div>';
+    }).join('');
+  }
+  async function vaultCreate() {
+    var err = function (msg) { setFieldError('#vault-setup-error', '#vault-pass1', msg); };
+    if (!window.crypto || !crypto.subtle) { err('Шифрование недоступно в этом браузере. Откройте сайт по HTTPS или в современном браузере.'); return; }
+    var p1 = $('#vault-pass1').value, p2 = $('#vault-pass2').value;
+    if (p1.length < 6) { err('Придумайте мастер-пароль не короче 6 символов.'); $('#vault-pass1').focus(); return; }
+    if (p1 !== p2) { err('Пароли не совпадают. Введите одинаковый мастер-пароль дважды.'); $('#vault-pass2').focus(); return; }
+    setFieldError('#vault-setup-error', '#vault-pass1', '');
+    var btn = $('#vault-create'); btn.disabled = true;
+    try {
+      var salt = crypto.getRandomValues(new Uint8Array(16));
+      var key = await vaultDeriveKey(p1, salt);
+      var enc = await vaultEncrypt([], key);
+      state.vault = { v: 1, salt: bytesToB64(salt), iv: enc.iv, data: enc.data };
+      vaultKey = key; vaultSalt = salt; vaultEntries = []; vaultRevealed = {};
+      saveState();
+      $('#vault-pass1').value = ''; $('#vault-pass2').value = '';
+      renderVault(); renderAll();
+      showToast('Сейф создан и зашифрован');
+    } catch (e) { err('Не удалось создать сейф: ' + (e && e.message ? e.message : 'ошибка шифрования')); }
+    finally { btn.disabled = false; }
+  }
+  async function vaultUnlock() {
+    var inp = $('#vault-pass');
+    if (!state.vault) return;
+    if (!window.crypto || !crypto.subtle) { setFieldError('#vault-lock-error', '#vault-pass', 'Шифрование недоступно в этом браузере.'); return; }
+    var p = inp.value;
+    if (!p) { setFieldError('#vault-lock-error', '#vault-pass', 'Введите мастер-пароль.'); inp.focus(); return; }
+    var btn = $('#vault-unlock'); btn.disabled = true;
+    try {
+      var salt = b64ToBytes(state.vault.salt);
+      var key = await vaultDeriveKey(p, salt);
+      var entries = await vaultDecrypt(state.vault, key);
+      vaultKey = key; vaultSalt = salt; vaultEntries = entries; vaultRevealed = {};
+      inp.value = ''; setFieldError('#vault-lock-error', '#vault-pass', '');
+      renderVault(); renderAll();
+      showToast('Сейф открыт');
+    } catch (e) {
+      setFieldError('#vault-lock-error', '#vault-pass', 'Неверный мастер-пароль. Проверьте раскладку и попробуйте снова.');
+      inp.focus(); inp.select();
+    }
+    finally { btn.disabled = false; }
+  }
+  function vaultLockNow() {
+    vaultKey = null; vaultSalt = null; vaultEntries = []; vaultRevealed = {};
+    renderVault(); renderAll();
+    showToast('Сейф заблокирован');
+  }
+  async function vaultPersist() {
+    if (!vaultKey || !state.vault) return false;
+    try {
+      var enc = await vaultEncrypt(vaultEntries, vaultKey);
+      state.vault = { v: 1, salt: state.vault.salt, iv: enc.iv, data: enc.data };
+      saveState(); renderApps(); renderProfileStats();
+      return true;
+    } catch (e) { showToast('Не удалось сохранить сейф'); return false; }
+  }
+  function vaultCopy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showToast('Скопировано'); }, function () { showToast('Не удалось скопировать — выделите текст вручную'); });
+    } else showToast('Копирование недоступно — выделите текст вручную');
+  }
+  function vaultGenerate() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_';
+    var arr = new Uint32Array(16), out = '';
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr); else for (var k = 0; k < 16; k++) arr[k] = Math.floor(Math.random() * 4294967296);
+    for (var i = 0; i < arr.length; i++) out += chars.charAt(arr[i] % chars.length);
+    $('#vault-secret').value = out;
+    setFieldError('#vault-form-error', '#vault-title', '');
+    showToast('Пароль сгенерирован');
+  }
+
+  /* ===== Единый поиск по экосистеме ===== */
+  function renderSearchResults() {
+    var box = $('#global-results'); if (!box) return;
+    var q = searchQuery.trim().toLowerCase();
+    if (q.length < 2) {
+      box.innerHTML = '<div class="panel"><div class="empty-state"><div class="empty-ic" aria-hidden="true">🔎</div><h3>' + (q.length === 1 ? 'Введите ещё хотя бы один символ' : 'Ищите по всему сразу') + '</h3><p>Задачи, заметки, письма, контакты и файлы — в одном месте. Например, попробуйте «встреча», «план» или «Команда Орбиты».</p></div></div>';
+      return;
+    }
+    function has(s) { return String(s || '').toLowerCase().indexOf(q) >= 0; }
+    var groups = [];
+    var tasks = state.tasks.filter(function (t) { return has(t.title); }).slice(0, 6);
+    if (tasks.length) groups.push({ title: 'Задачи', kind: 'Задача', prefix: 'task:', items: tasks.map(function (t) { return { id: t.id, title: t.title, meta: t.done ? 'Выполнена' : isOverdue(t) ? 'Просрочена' : t.due ? formatDateHuman(t.due) + (t.time ? ', ' + t.time : '') : 'Без даты' }; }) });
+    var notes = state.notes.filter(function (n) { return has(n.title) || has(n.body); }).slice(0, 6);
+    if (notes.length) groups.push({ title: 'Заметки', kind: 'Заметка', prefix: 'note:', items: notes.map(function (n) { return { id: n.id, title: n.title || 'Без названия', meta: mdSnippet(n.body, 80) }; }) });
+    var mails = state.emails.filter(function (m) { return has(m.subject) || has(m.body) || has(m.fromName) || has(m.fromEmail) || has(m.toText); }).slice(0, 6);
+    if (mails.length) groups.push({ title: 'Письма', kind: 'Письмо', prefix: 'mail:', items: mails.map(function (m) { return { id: m.id, title: m.subject || '(без темы)', meta: (m.folder === 'inbox' ? 'От: ' + (m.fromName || m.fromEmail) : m.folder === 'sent' ? 'Кому: ' + (m.toText || '—') : m.folder === 'drafts' ? 'Черновик' : 'Корзина') + ' · ' + (m.body || '').replace(/\s+/g, ' ').slice(0, 60) }; }) });
+    var contacts = state.contacts.filter(function (c) { return has(c.name) || has(c.email) || has(c.phone) || has(c.company) || has(c.note); }).slice(0, 6);
+    if (contacts.length) groups.push({ title: 'Контакты', kind: 'Контакт', prefix: 'contact:', items: contacts.map(function (c) { return { id: c.id, title: c.name, meta: [c.email, c.phone, c.company].filter(function (x) { return !!x; }).join(' · ') || 'Контакт' }; }) });
+    var files = state.files.filter(function (f) { return has(f.name); }).slice(0, 6);
+    if (files.length) groups.push({ title: 'Файлы', kind: 'Файл', prefix: 'file:', items: files.map(function (f) { return { id: f.id, title: f.name, meta: formatSize(f.size) + ' · ' + timeAgo(f.createdAt) }; }) });
+    if (!groups.length) {
+      box.innerHTML = '<div class="panel"><div class="empty-state"><div class="empty-ic" aria-hidden="true">🔍</div><h3>Ничего не найдено</h3><p>По запросу «' + esc(searchQuery.trim()) + '» ничего нет. Проверьте написание или поищите в другом приложении.</p></div></div>';
+      return;
+    }
+    var total = groups.reduce(function (s, g) { return s + g.items.length; }, 0);
+    box.innerHTML = '<div class="toolbar-note">Найдено: ' + total + '</div>' + groups.map(function (g) {
+      return '<section class="search-group"><h3>' + g.title + '</h3>' + g.items.map(function (it) {
+        return '<button type="button" class="search-result" data-search-open="' + esc(g.prefix + it.id) + '"><span class="search-kind">' + g.kind + '</span><span class="search-text"><b>' + esc(it.title) + '</b><small>' + esc(it.meta) + '</small></span></button>';
+      }).join('') + '</section>';
+    }).join('');
+  }
+  function openSearchResult(key) {
+    var s = String(key || ''), idx = s.indexOf(':'); if (idx < 0) return;
+    var kind = s.slice(0, idx), id = s.slice(idx + 1);
+    if (kind === 'task') { taskFilter = 'all'; go('tasks'); }
+    else if (kind === 'note') { openNote(id, false); go('notes'); }
+    else if (kind === 'mail') { openMail(id); go('mail'); }
+    else if (kind === 'contact') {
+      contactSearch = ''; var cs = $('#contacts-search'); if (cs) cs.value = '';
+      go('contacts');
+      setTimeout(function () { var card = document.querySelector('[data-contact-id="' + id + '"]'); if (card && card.scrollIntoView) card.scrollIntoView({ block: 'center' }); }, 80);
+    }
+    else if (kind === 'file') { diskOpenId = id; diskSearch = ''; var ds = $('#disk-search'); if (ds) ds.value = ''; go('disk'); }
+  }
+  function resetTransientUI() {
+    activeNoteId = state.notes.length ? state.notes[0].id : null;
+    editorNoteId = null; notePreview = false; notesSearch = ''; notesEditing = false;
+    var ns = $('#notes-search'); if (ns) ns.value = '';
+    var nl = $('#notes-layout'); if (nl) nl.classList.remove('editing');
+    mailFolder = 'inbox'; mailOpenId = null; mailMode = 'empty'; mailSearch = ''; mailDraftId = null;
+    var ms = $('#mail-search'); if (ms) ms.value = '';
+    var ml = $('#mail-layout'); if (ml) ml.classList.remove('editing');
+    var mc = $('#mail-compose'); if (mc && mc.reset) mc.reset();
+    diskOpenId = null; diskSearch = ''; var ds = $('#disk-search'); if (ds) ds.value = '';
+    contactSearch = ''; contactEditId = null; var cs = $('#contacts-search'); if (cs) cs.value = '';
+    resetContactForm();
+    vaultKey = null; vaultSalt = null; vaultEntries = []; vaultRevealed = {};
+    searchQuery = ''; var gs = $('#global-search-input'); if (gs) gs.value = '';
+    var n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); selectedDate = todayISO();
+  }
+
   /* ===== Маршрутизация и быстрая запись ===== */
   function currentRouteFromHash() {
     var h = (location.hash || '').replace(/^#\/?/, '');
@@ -1193,6 +2130,11 @@ body.modal-open{overflow:hidden}
     });
     var tt = $('#topbar-title'); if (tt) tt.textContent = ROUTE_TITLES[route] || 'Обзор';
     if (route === 'home') renderHome();
+    else if (route === 'search') renderSearchResults();
+    else if (route === 'apps') renderApps();
+    else if (route === 'mail') renderMail();
+    else if (route === 'disk') renderDisk();
+    else if (route === 'contacts') renderContacts();
     else if (route === 'tasks') renderTasks();
     else if (route === 'notes') {
       if (!activeNoteId && state.notes.length) activeNoteId = state.notes[0].id;
@@ -1200,6 +2142,7 @@ body.modal-open{overflow:hidden}
       renderNotesList();
     }
     else if (route === 'calendar') renderCalendar();
+    else if (route === 'vault') renderVault();
     else if (route === 'profile') { fillProfileForm(); renderProfileStats(); }
     window.scrollTo(0, 0);
   }
@@ -1210,6 +2153,7 @@ body.modal-open{overflow:hidden}
   }
   function renderAll() {
     renderHome(); renderTasks(); renderNotesList(); renderCalendar(); renderProfileStats();
+    renderApps(); renderMailBadges(); renderMailList(); renderDiskList(); renderContactsList(); renderSearchResults();
   }
   function handleQuickSubmit(e) {
     e.preventDefault();
@@ -1248,6 +2192,55 @@ body.modal-open{overflow:hidden}
     document.addEventListener('click', function (e) {
       var goBtn = e.target.closest('[data-go]');
       if (goBtn) { e.preventDefault(); go(goBtn.dataset.go); return; }
+      var mf = e.target.closest('[data-mail-folder]');
+      if (mf) { setMailFolder(mf.dataset.mailFolder); return; }
+      var mo = e.target.closest('[data-mail-open]');
+      if (mo) { openMail(mo.dataset.mailOpen); return; }
+      var dfo = e.target.closest('[data-disk-open]');
+      if (dfo) { openDiskFile(dfo.dataset.diskOpen); return; }
+      var cm = e.target.closest('[data-contact-mail]');
+      if (cm) { var c1 = state.contacts.find(function (x) { return x.id === cm.dataset.contactMail; }); if (c1) { openCompose({ to: c1.email || c1.name }); go('mail'); } return; }
+      var ct = e.target.closest('[data-contact-task]');
+      if (ct) { var c2 = state.contacts.find(function (x) { return x.id === ct.dataset.contactTask; }); if (c2) { var ctitle = ((c2.phone ? 'Позвонить: ' : 'Связаться: ') + c2.name).slice(0, 190); state.tasks.push({ id: uid(), title: ctitle, due: todayISO(), time: '', priority: 'normal', done: false, createdAt: Date.now() }); saveState(); renderAll(); showToast('Задача создана: ' + c2.name, 'Открыть', function () { go('tasks'); }, 5000); } return; }
+      var cf = e.target.closest('[data-contact-fav]');
+      if (cf) { var c3 = state.contacts.find(function (x) { return x.id === cf.dataset.contactFav; }); if (c3) { c3.favorite = !c3.favorite; c3.updatedAt = Date.now(); saveState(); renderAll(); renderContacts(); } return; }
+      var ce = e.target.closest('[data-contact-edit]');
+      if (ce) { startContactEdit(ce.dataset.contactEdit); return; }
+      var cdel = e.target.closest('[data-contact-delete]');
+      if (cdel) {
+        var cid = cdel.dataset.contactDelete, ci = state.contacts.findIndex(function (x) { return x.id === cid; });
+        if (ci < 0) return;
+        var rem = state.contacts.splice(ci, 1)[0];
+        if (contactEditId === cid) resetContactForm();
+        saveState(); renderAll(); renderContacts();
+        showToast('Контакт удалён', 'Отменить', function () {
+          if (state.contacts.some(function (x) { return x.id === rem.id; })) return;
+          state.contacts.splice(Math.min(ci, state.contacts.length), 0, rem);
+          saveState(); renderAll(); renderContacts(); showToast('Контакт восстановлен');
+        }, 6500);
+        return;
+      }
+      var sres = e.target.closest('[data-search-open]');
+      if (sres) { openSearchResult(sres.dataset.searchOpen); return; }
+      var vt = e.target.closest('[data-vault-toggle]');
+      if (vt) { var vid = vt.dataset.vaultToggle; vaultRevealed[vid] = !vaultRevealed[vid]; renderVaultList(); return; }
+      var vcl = e.target.closest('[data-vault-copy-login]');
+      if (vcl) { var ve1 = vaultEntries.find(function (x) { return x.id === vcl.dataset.vaultCopyLogin; }); if (ve1) vaultCopy(ve1.login); return; }
+      var vcp = e.target.closest('[data-vault-copy-pass]');
+      if (vcp) { var ve2 = vaultEntries.find(function (x) { return x.id === vcp.dataset.vaultCopyPass; }); if (ve2) vaultCopy(ve2.password); return; }
+      var vd = e.target.closest('[data-vault-delete]');
+      if (vd) {
+        var idv = vd.dataset.vaultDelete, entry = vaultEntries.find(function (x) { return x.id === idv; });
+        if (!entry) return;
+        askConfirm({ title: 'Удалить запись из сейфа?', text: 'Запись «' + entry.title + '» будет удалена без возможности восстановления.', confirmLabel: 'Удалить', danger: true }).then(function (ok) {
+          if (!ok) return;
+          var vi = vaultEntries.findIndex(function (x) { return x.id === idv; });
+          if (vi < 0) return;
+          vaultEntries.splice(vi, 1); delete vaultRevealed[idv];
+          vaultPersist().then(function () { renderVaultList(); renderAll(); showToast('Запись удалена из сейфа'); });
+        });
+        return;
+      }
       var tg = e.target.closest('[data-task-toggle]');
       if (tg) { toggleTask(tg.dataset.taskToggle); return; }
       var del = e.target.closest('[data-task-delete]');
@@ -1293,6 +2286,119 @@ body.modal-open{overflow:hidden}
     $('#note-delete').addEventListener('click', function () { if (editorNoteId) deleteNote(editorNoteId); });
     $('#note-title').addEventListener('input', noteEdited);
     $('#note-body').addEventListener('input', noteEdited);
+    $('#note-to-disk').addEventListener('click', function () {
+      if (!editorNoteId) return;
+      var note = state.notes.find(function (n) { return n.id === editorNoteId; });
+      if (!note) return;
+      var name = ((note.title || 'Заметка').trim().slice(0, 60) || 'Заметка') + '.md';
+      var f = addTextFileToDisk(name, note.body || '');
+      if (f) showToast('Заметка сохранена на Диск: ' + f.name, 'Открыть', function () { go('disk'); }, 5000);
+    });
+
+    /* Почта */
+    $('#mail-compose-btn').addEventListener('click', function () { openCompose({}); });
+    $('#mail-empty-compose').addEventListener('click', function () { openCompose({}); });
+    $('#mail-compose-back').addEventListener('click', mailBack);
+    $('#mail-back').addEventListener('click', mailBack);
+    $('#mail-reply').addEventListener('click', replyToOpenMail);
+    $('#mail-star').addEventListener('click', toggleOpenMailStar);
+    $('#mail-restore').addEventListener('click', restoreOpenMail);
+    $('#mail-delete').addEventListener('click', deleteOpenMail);
+    $('#mail-to-task').addEventListener('click', mailToTask);
+    $('#mail-to-note').addEventListener('click', mailToNote);
+    $('#mail-compose').addEventListener('submit', sendMailFromCompose);
+    $('#mail-save-draft').addEventListener('click', saveMailDraft);
+    $('#mail-search').addEventListener('input', function () { mailSearch = this.value; renderMailList(); });
+    $('#mail-to').addEventListener('input', function () { setFieldError('#mail-error', '#mail-to', ''); });
+    $('#mail-subject-input').addEventListener('input', function () { setFieldError('#mail-error', null, ''); });
+    $('#mail-body-input').addEventListener('input', function () { setFieldError('#mail-error', null, ''); });
+
+    /* Диск */
+    $('#disk-search').addEventListener('input', function () { diskSearch = this.value; renderDiskList(); });
+    $('#disk-download').addEventListener('click', downloadDiskFile);
+    $('#disk-delete').addEventListener('click', deleteDiskFile);
+    $('#disk-file').addEventListener('change', function () {
+      var input = this, files = Array.prototype.slice.call(input.files || []), errs = [], added = 0, pending = files.length;
+      input.value = '';
+      if (!files.length) return;
+      setFieldError('#disk-error', null, '');
+      function finish() {
+        if (pending > 0) return;
+        if (added) { saveState(); renderAll(); renderDisk(); }
+        if (errs.length) setFieldError('#disk-error', null, errs.join('; '));
+        if (added) showToast('Загружено файлов: ' + added);
+      }
+      files.forEach(function (file) {
+        if (file.size > MAX_FILE_SIZE) { errs.push('«' + file.name + '» больше 1,5 МБ'); pending--; finish(); return; }
+        var reader = new FileReader();
+        reader.onload = function () {
+          var dataUrl = String(reader.result || '');
+          var used = state.files.reduce(function (s, x) { return s + x.dataUrl.length; }, 0);
+          if (dataUrl.length > MAX_DISK_CHARS || used + dataUrl.length > MAX_DISK_CHARS) errs.push('«' + file.name + '» не помещается: лимит Диска около 2,5 МБ');
+          else { state.files.unshift({ id: uid(), name: file.name.slice(0, 160), type: file.type || 'application/octet-stream', size: file.size, dataUrl: dataUrl, createdAt: Date.now() }); added++; }
+          pending--; finish();
+        };
+        reader.onerror = function () { errs.push('Не удалось прочитать «' + file.name + '»'); pending--; finish(); };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    /* Контакты */
+    $('#contact-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('#contact-name').value.trim(), email = $('#contact-email').value.trim(), phone = $('#contact-phone').value.trim(), company = $('#contact-company').value.trim();
+      setFieldError('#contact-error', '#contact-name', '');
+      if (email) $('#contact-email').removeAttribute('aria-invalid');
+      if (!name) { setFieldError('#contact-error', '#contact-name', 'Введите имя контакта.'); $('#contact-name').focus(); return; }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setFieldError('#contact-error', '#contact-email', 'Проверьте e-mail — например, name@example.com.'); $('#contact-email').focus(); return; }
+      if (contactEditId) {
+        var c = state.contacts.find(function (x) { return x.id === contactEditId; });
+        if (c) { c.name = name.slice(0, 80); c.email = email.slice(0, 120); c.phone = phone.slice(0, 40); c.company = company.slice(0, 80); c.updatedAt = Date.now(); saveState(); resetContactForm(); renderAll(); renderContacts(); showToast('Контакт сохранён'); }
+      } else {
+        state.contacts.push({ id: uid(), name: name.slice(0, 80), email: email.slice(0, 120), phone: phone.slice(0, 40), company: company.slice(0, 80), note: '', favorite: false, createdAt: Date.now(), updatedAt: Date.now() });
+        saveState(); resetContactForm(); renderAll(); renderContacts(); showToast('Контакт добавлен');
+      }
+      var el = $('#contact-name'); if (el) el.focus();
+    });
+    $('#contact-cancel').addEventListener('click', function () { resetContactForm(); renderContactsList(); });
+    $('#contacts-search').addEventListener('input', function () { contactSearch = this.value; renderContactsList(); });
+    $('#contact-name').addEventListener('input', function () { setFieldError('#contact-error', '#contact-name', ''); });
+    $('#contact-email').addEventListener('input', function () { setFieldError('#contact-error', '#contact-email', ''); });
+
+    /* Сейф */
+    $('#vault-create').addEventListener('click', vaultCreate);
+    $('#vault-unlock').addEventListener('click', vaultUnlock);
+    $('#vault-pass').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); vaultUnlock(); } });
+    $('#vault-pass2').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); vaultCreate(); } });
+    $('#vault-lock-btn').addEventListener('click', vaultLockNow);
+    $('#vault-gen').addEventListener('click', vaultGenerate);
+    $('#vault-forgot').addEventListener('click', function () {
+      askConfirm({ title: 'Сбросить сейф?', text: 'Все записи сейфа будут удалены без возможности восстановления. Мастер-пароль восстановить нельзя — можно только создать сейф заново.', confirmLabel: 'Сбросить', danger: true }).then(function (ok) {
+        if (!ok) return;
+        state.vault = null; vaultKey = null; vaultSalt = null; vaultEntries = []; vaultRevealed = {};
+        saveState(); renderVault(); renderAll(); showToast('Сейф сброшен');
+      });
+    });
+    $('#vault-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!vaultKey) return;
+      var title = $('#vault-title').value.trim();
+      if (!title) { setFieldError('#vault-form-error', '#vault-title', 'Введите название записи — например, «Почта».'); $('#vault-title').focus(); return; }
+      var login = $('#vault-login').value.trim(), pass = $('#vault-secret').value, note = $('#vault-note').value.trim();
+      if (!login && !pass) { setFieldError('#vault-form-error', '#vault-title', 'Добавьте логин или пароль.'); return; }
+      setFieldError('#vault-form-error', '#vault-title', '');
+      var entry = { id: uid(), title: title.slice(0, 80), login: login.slice(0, 120), password: pass.slice(0, 200), note: note.slice(0, 200), createdAt: Date.now() };
+      vaultEntries.unshift(entry);
+      var ok = await vaultPersist();
+      if (!ok) { vaultEntries.shift(); return; }
+      $('#vault-title').value = ''; $('#vault-login').value = ''; $('#vault-secret').value = ''; $('#vault-note').value = '';
+      renderVaultList(); renderAll();
+      showToast('Запись сохранена в сейф');
+    });
+    $('#vault-title').addEventListener('input', function () { setFieldError('#vault-form-error', '#vault-title', ''); });
+
+    /* Единый поиск */
+    $('#global-search-input').addEventListener('input', function () { searchQuery = this.value; renderSearchResults(); });
 
     $('#cal-prev').addEventListener('click', function () { shiftMonth(-1); });
     $('#cal-next').addEventListener('click', function () { shiftMonth(1); });
@@ -1331,18 +2437,14 @@ body.modal-open{overflow:hidden}
     $('#reset-demo-btn').addEventListener('click', function () {
       askConfirm({
         title: 'Вернуть стартовые подсказки?',
-        text: 'Текущие задачи и заметки будут заменены стартовыми подсказками (2 задачи и заметка). Профиль останется.',
+        text: 'Текущие данные приложений (задачи, заметки, письма, контакты, файлы и сейф) будут заменены стартовыми подсказками. Профиль останется.',
         confirmLabel: 'Вернуть', danger: false
       }).then(function (ok) {
         if (!ok) return;
         var d = defaultState();
-        state.tasks = d.tasks; state.notes = d.notes;
-        activeNoteId = state.notes.length ? state.notes[0].id : null;
-        editorNoteId = null; notesEditing = false; notesSearch = '';
-        var s = $('#notes-search'); if (s) s.value = '';
-        $('#notes-layout').classList.remove('editing');
-        var n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); selectedDate = todayISO();
-        saveState(); renderAll(); fillNoteEditor(activeNoteId); renderNotesList();
+        state.tasks = d.tasks; state.notes = d.notes; state.contacts = d.contacts; state.emails = d.emails; state.files = d.files; state.vault = null;
+        resetTransientUI();
+        saveState(); renderAll(); fillNoteEditor(activeNoteId); renderNotesList(); renderMail(); renderDisk(); renderContacts(); renderVault();
         showToast('Стартовые подсказки возвращены');
       });
     });
@@ -1357,15 +2459,13 @@ body.modal-open{overflow:hidden}
     $('#clear-btn').addEventListener('click', function () {
       askConfirm({
         title: 'Очистить все данные?',
-        text: 'Все задачи и заметки будут удалены с этого устройства. Профиль останется. Вернуть данные можно только из резервной копии.',
+        text: 'Все задачи, заметки, письма, контакты, файлы и сейф будут удалены с этого устройства. Профиль останется. Вернуть данные можно только из резервной копии.',
         confirmLabel: 'Очистить', danger: true
       }).then(function (ok) {
         if (!ok) return;
-        state.tasks = []; state.notes = [];
-        activeNoteId = null; editorNoteId = null; notesEditing = false; notesSearch = '';
-        var s = $('#notes-search'); if (s) s.value = '';
-        $('#notes-layout').classList.remove('editing');
-        saveState(); renderAll(); fillNoteEditor(null); renderNotesList();
+        state.tasks = []; state.notes = []; state.contacts = []; state.emails = []; state.files = []; state.vault = null;
+        resetTransientUI();
+        saveState(); renderAll(); fillNoteEditor(null); renderNotesList(); renderMail(); renderDisk(); renderContacts(); renderVault();
         showToast('Данные очищены');
       });
     });
