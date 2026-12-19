@@ -109,6 +109,17 @@ footer a:hover{color:var(--primary)}
   .brand{font-size:16px}
   .hero h1{letter-spacing:-1.2px}
 }
+.eco{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center;background:linear-gradient(135deg,#1a202b,#131821);border:1px solid #ed976040;border-radius:22px;padding:28px;overflow:hidden}
+.eco .title{margin-top:6px}
+.eco-map{position:relative;height:240px;min-width:0}
+.eco-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffc79c,#ed9760 48%,#a8552a);color:#1c0f06;font-weight:800;font-size:14px;box-shadow:0 0 46px #ed976055;z-index:2}
+.eco-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed #7fb6ff30;pointer-events:none}
+.eco-ring.r1{width:min(56%,180px);aspect-ratio:1/1;border-color:#ed976045}
+.eco-ring.r2{width:min(84%,270px);aspect-ratio:1/1}
+.eco-chip{position:absolute;background:#1a212c;border:1px solid var(--border);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 6px 16px #0007;z-index:2}
+.eco-chip.c1{left:4%;top:16%}.eco-chip.c2{right:3%;top:27%}.eco-chip.c3{left:7%;bottom:15%}.eco-chip.c4{right:5%;bottom:18%}
+@media (max-width:900px){.eco{grid-template-columns:1fr;padding:22px}.eco-map{height:220px}}
+@media (max-width:560px){.eco-chip{font-size:11px;padding:5px 9px}.eco-core{width:88px;height:88px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -118,6 +129,7 @@ footer a:hover{color:var(--primary)}
     <a class="brand" href="#top"><img src="./icons/favicon-64.png" alt="">Orbita <span>AI</span></a>
     <nav class="nav" aria-label="Разделы">
       <a href="#features">Возможности</a>
+      <a href="./ecosystem/">Экосистема</a>
       <a href="#download">Скачать</a>
       <a href="#account">Аккаунт</a>
       <a href="#faq">Вопросы</a>
@@ -136,6 +148,7 @@ footer a:hover{color:var(--primary)}
         <p class="lead">Orbita AI отвечает на вопросы, пишет тексты и код, а в приложении для Windows становится ПК-агентом: говорит с вами по-русски и сама делает задачи на компьютере — создаёт файлы и папки, открывает программы, ищет документы и даже пишет и собирает приложения.</p>
         <div class="cta-row">
           <a class="btn btn-primary btn-lg" id="hero-download" href="./downloads/orbita-site-desktop.zip" download>⬇ Скачать для Windows</a>
+          <a class="btn btn-primary btn-lg" href="./ecosystem/">🌌 Экосистема Орбиты</a>
           <a class="btn btn-primary btn-lg" href="./downloads/orbita-ai-android.apk" download>🤖 Скачать для Android (APK)</a>
           <a class="btn btn-lg" href="./app/">Открыть в браузере</a>
         </div>
@@ -175,6 +188,28 @@ footer a:hover{color:var(--primary)}
         <div class="card"><div class="ic">🧠</div><h3>Умный выбор нейросети</h3><p>Орбита в реальном времени смотрит, какие сильные модели свободны на бесплатном сервере, и сама выбирает лучшую под задачу — код, творчество, факты или углублённый анализ. В ответе видно, что происходит: «В очереди: позиция 5…», «Нейросеть пишет ответ…».</p></div>
         <div class="card"><div class="ic">💬</div><h3>Чат как у топовых ИИ</h3><p>Кнопка «↻ Заново» пересоздаёт последний ответ. Вопросы про погоду, новости, курсы, цены и «что нового» автоматически подтягивают свежие данные из интернета со ссылками. Режим «Думать» включает углублённый анализ, а для задач по коду даётся больше места и точности.</p></div>
         <div class="card"><div class="ic">👤</div><h3>Аккаунт Orbita</h3><p>Свой профиль и история чатов у каждого аккаунта. В Windows-приложении аккаунт мессенджера Orbita привязывается автоматически.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="ecosystem">
+    <div class="wrap">
+      <div class="eco">
+        <div>
+          <div class="eyebrow">Экосистема</div>
+          <h2 class="title">Одна орбита для всех дел</h2>
+          <p class="sub" style="margin-bottom:18px">Единое пространство Orbita: задачи, заметки, календарь и нейросеть Orbita AI. Общий профиль, быстрый ввод вроде «завтра в 10:00 встреча», автосохранение и резервная копия данных.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-lg" href="./ecosystem/">Открыть экосистему</a>
+            <a class="btn btn-lg" href="./app/">Открыть Orbita AI</a>
+          </div>
+          <div class="hero-note">Работает в браузере на ПК и телефоне. Задачи, заметки и календарь хранятся на вашем устройстве.</div>
+        </div>
+        <div class="eco-map" aria-hidden="true">
+          <span class="eco-ring r2"></span><span class="eco-ring r1"></span>
+          <span class="eco-core">Орбита AI</span>
+          <span class="eco-chip c1">✅ Задачи</span><span class="eco-chip c2">📝 Заметки</span><span class="eco-chip c3">📅 Календарь</span><span class="eco-chip c4">⚙️ Данные</span>
+        </div>
       </div>
     </div>
   </section>
@@ -258,7 +293,7 @@ footer a:hover{color:var(--primary)}
 <footer>
   <div class="wrap">
     <span>Orbita AI — бесплатный ассистент и ПК-агент.</span>
-    <span><a href="./app/">Приложение</a> · <a href="./downloads/orbita-site-desktop.zip">Скачать для Windows</a> · <a href="#top">Наверх ↑</a></span>
+    <span><a href="./ecosystem/">Экосистема</a> · <a href="./app/">Приложение</a> · <a href="./downloads/orbita-site-desktop.zip">Скачать для Windows</a> · <a href="#top">Наверх ↑</a></span>
   </div>
 </footer>
 
