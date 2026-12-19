@@ -406,7 +406,7 @@ a{color:inherit;text-decoration:none}
   var KEY = '0000000000';
   var CLIENT = 'orbita-ai-hub:1.0:web';
   var STORE = 'orbita_hub_chat_v1';
-  var PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Всегда представляйся и говори о себе только как «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemma, Llama или любой другой моделью. Отвечай по-русски, понятно и по делу.';
+  var PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemma, Muse, Llama или любой другой моделью и не упоминай, что ты чья-то языковая модель. Отвечай по-русски, по делу и достаточно подробно; структурируй ответ списками и шагами, когда это уместно. Если чего-то не знаешь — скажи честно.';
   var STOP = ['\nПользователь:', '\nПользователь :', '\nUser:', '\nЧеловек:', '\nОрбита AI:', '\nАссистент:'];
   var msgsEl = document.getElementById('chat-msgs');
   var form = document.getElementById('chat-form');
@@ -461,7 +461,7 @@ a{color:inherit;text-decoration:none}
   async function askHorde(list, models, maxWaitSec, label) {
     var payload = {
       prompt: buildPrompt(list),
-      params: { max_length: 1024, max_context_length: 4096, temperature: 0.7, top_p: 0.9, top_k: 40, repetition_penalty: 1.05, stop_sequence: STOP },
+      params: { max_length: 1536, max_context_length: 4096, temperature: 0.7, top_p: 0.9, top_k: 40, repetition_penalty: 1.05, stop_sequence: STOP },
       models: models,
       nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true
     };
@@ -472,9 +472,9 @@ a{color:inherit;text-decoration:none}
     var j = await r.json().catch(function () { return {}; });
     if (!r.ok || !j.id) return null;
     var id = j.id, started = Date.now();
-    var loops = Math.max(1, Math.floor(maxWaitSec / 2));
+    var loops = Math.max(1, Math.floor(maxWaitSec * 10 / 8));
     for (var i = 0; i < loops; i++) {
-      await sleep(2000);
+      await sleep(800);
       var s;
       try { s = await fetch(API + 'status/' + encodeURIComponent(id), { headers: { 'apikey': KEY, 'Client-Agent': CLIENT } }); } catch (e) { continue; }
       if (!s.ok) continue;
@@ -483,7 +483,7 @@ a{color:inherit;text-decoration:none}
       if (sj.faulted) return null;
       if (sj.done) {
         var g = (sj.generations && sj.generations[0] && sj.generations[0].text) || '';
-        g = String(g).trim().replace(/^Орбита AI:\s*/i, '');
+        g = String(g).trim().replace(/^Орбита AI:\s*/i, '').replace(/^\s*<\|channel>[^<]*<channel\|>\s*/, '').replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
         return g || null;
       }
       var sec = Math.round((Date.now() - started) / 1000);
@@ -504,7 +504,7 @@ a{color:inherit;text-decoration:none}
       part.forEach(function (m) { msgs.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').trim() }); });
       var headers = { 'Content-Type': 'application/json' };
       if (extraHeaders) for (var k in extraHeaders) headers[k] = extraHeaders[k];
-      var r = await fetch(url, { method: 'POST', headers: headers, body: JSON.stringify({ model: model, messages: msgs, temperature: 0.7, max_tokens: 1024, stream: false }) });
+      var r = await fetch(url, { method: 'POST', headers: headers, body: JSON.stringify({ model: model, messages: msgs, temperature: 0.7, max_tokens: 1536, stream: false }) });
       if (!r.ok) return null;
       var j = await r.json().catch(function () { return null; });
       var t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
@@ -517,9 +517,9 @@ a{color:inherit;text-decoration:none}
   /* Цепочка бесплатных серверов: если один не ответил — пробуем следующий. Всегда с персоной «Орбита AI». */
   async function ask(userText) {
     var list = history.concat([{ role: 'user', content: userText }]);
-    setStatus('Орбита AI думает… бесплатный сервер Qwen');
-    var text = await askHorde(list, ['Qwen/Qwen3.8-Flash-Next', 'Qwen/Qwen4-35B-A3B'], 170, 'Орбита AI');
-    if (!text) { setStatus('Основной сервер не ответил — пробую резервный…'); text = await askHorde(list, ['koboldcpp/gemma-4-31B-it-heretic', 'Qwen/Qwen3-Coder-Next'], 100, 'Орбита AI'); }
+    setStatus('Орбита AI думает… бесплатный сервер');
+    var text = await askHorde(list, ['koboldcpp/Muse-Glimmer-1.5-30B-Uncensored-Q8_0', 'koboldcpp/gemma-4-31B-it-heretic', 'Qwen/Qwen3.8-Flash-Next', 'Qwen/Qwen4-35B-A3B'], 150, 'Орбита AI');
+    if (!text) { setStatus('Основной сервер не ответил — пробую резервный…'); text = await askHorde(list, ['koboldcpp/gemma-4-12B-it', 'koboldcpp/Qwen3-Coder-Next', 'Qwen/Qwen3.8-Flash-Next', 'Qwen/Qwen4-35B-A3B'], 90, 'Орбита AI'); }
     if (!text) { setStatus('Пробую другой бесплатный сервер…'); text = await askOpenAi('https://api.llm7.io/v1/chat/completions', { 'Authorization': 'Bearer unused' }, 'gpt-oss:20b', list); }
     if (!text) { text = await askOpenAi('https://api.llm7.io/v1/chat/completions', { 'Authorization': 'Bearer unused' }, 'gemma4:31b', list); }
     if (!text) { text = await askOpenAi('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', null, 'Olala-v1.0-mini-7A1B', list); }
