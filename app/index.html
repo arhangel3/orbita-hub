@@ -2411,7 +2411,13 @@ window.__orbitaWeb = !ORBITA_APP;
       var awaitingAgent = !!(curChatNow && curChatNow.agentState && curChatNow.agentState.awaitingUser);
       if (ORBITA_APP && HAS_PC && !awaitingAgent && textNow && !hasAttNow && await tryRunPcChatCommand(textNow)) return;
       var phoneCreate = (typeof NATIVE_APP !== 'undefined' && NATIVE_APP && !HAS_PC && !awaitingAgent && textNow && PHONE_CREATE_RE.test(textNow));
-      var improveAtt = (hasAttNow && !awaitingAgent && textNow && AGENT_IMPROVE_RE.test(textNow));
+      /* Агент с вложениями запускаем только когда это реально файл/код/проект и просьба про него.
+         Если приложена картинка (фото, скриншот текста) — «сделай» не должно тащить в агента:
+         нейросеть сама разберёт текст на фото (OCR) и ответит сразу. */
+      var hasImageAtt = !!(typeof attachments !== 'undefined' && attachments && attachments.some(function (a) { return a.type === 'image'; }));
+      var hasDocAtt = !!(typeof attachments !== 'undefined' && attachments && attachments.some(function (a) { return a.type === 'text'; }));
+      var agentRequest = AGENT_IMPROVE_RE.test(textNow) && (hasDocAtt || /(файл|код|программ|скрипт|игр|игру|сайт|лендинг|дизайн|проект|html|css|js|zip|документ)/i.test(textNow));
+      var improveAtt = (hasAttNow && !awaitingAgent && textNow && (agentRequest || (hasDocAtt && AGENT_IMPROVE_RE.test(textNow))));
       if (agentMode || awaitingAgent || phoneCreate || improveAtt) { await runAgentTask(textNow); return; }
     }
     var actId = null;
