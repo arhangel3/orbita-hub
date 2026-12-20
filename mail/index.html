@@ -263,6 +263,10 @@ body.modal-open{overflow:hidden}
 }
   [hidden]{display:none !important}
   .smtp-sub{font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#737c8b;margin:12px 0 2px}
+  .smtp-advanced{margin-top:8px;border:1px solid var(--border-soft);border-radius:12px;padding:6px 12px 12px;background:var(--accent-2)}
+  .smtp-advanced summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);padding:8px 0;list-style:none}
+  .smtp-advanced summary::-webkit-details-marker{display:none}
+  .smtp-advanced summary::before{content:'⚙ '}
   .list-head #mail-refresh{margin-left:auto;padding:4px 10px;font-size:12px;border-radius:999px}
   .imap-note{font-size:11.5px;color:var(--muted);line-height:1.5;padding:8px 10px;border:1px dashed var(--border-soft);border-radius:10px;overflow-wrap:anywhere}
   .smtp-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -463,8 +467,8 @@ body.modal-open{overflow:hidden}
               <p class="hint" id="smtp-status" style="margin:2px 0 10px">Проверяю приложение…</p>
               <div class="field"><label for="smtp-provider">Почтовый сервис</label>
                 <select class="input" id="smtp-provider">
-                  <option value="">Выберите сервис…</option>
-                  <option value="orbita">Ящик Orbita.local (свой сервис)</option>
+                  <option value="orbita" selected>Ящик Orbita.local (свой сервис)</option>
+                  <option value="">Выберите внешний сервис…</option>
                   <option value="yandex">Яндекс Почта</option>
                   <option value="mailru">Mail.ru</option>
                   <option value="gmail">Gmail</option>
@@ -473,21 +477,26 @@ body.modal-open{overflow:hidden}
                   <option value="custom">Другой SMTP-сервер</option>
                 </select>
               </div>
-              <div class="field"><label for="smtp-email">Ваш адрес почты</label><input class="input" id="smtp-email" type="email" placeholder="name@yandex.ru" autocomplete="off" spellcheck="false"></div>
+              <div class="field"><label for="smtp-email">Ваш адрес почты</label><input class="input" id="smtp-email" type="email" placeholder="name@orbita.local" autocomplete="off" spellcheck="false"></div>
               <div class="field"><label for="smtp-name">Ваше имя в письмах</label><input class="input" id="smtp-name" type="text" maxlength="60" placeholder="Например, Рома" autocomplete="off"></div>
-              <div class="field"><label for="smtp-host">SMTP-сервер (отправка)</label><input class="input" id="smtp-host" type="text" placeholder="smtp.yandex.ru" autocomplete="off" spellcheck="false"></div>
-              <div class="smtp-row">
-                <div class="field"><label for="smtp-port">Порт SMTP</label><input class="input" id="smtp-port" type="text" inputmode="numeric" placeholder="465" autocomplete="off"></div>
-                <div class="field"><label for="smtp-secure">Защита SMTP</label><select class="input" id="smtp-secure"><option value="ssl">SSL/TLS (обычно 465)</option><option value="starttls">STARTTLS (обычно 587)</option><option value="none">Без шифрования (25)</option></select></div>
-              </div>
-              <div class="smtp-sub">Входящие письма (IMAP)</div>
-              <div class="field"><label for="smtp-imap-host">IMAP-сервер (входящие)</label><input class="input" id="smtp-imap-host" type="text" placeholder="imap.yandex.ru" autocomplete="off" spellcheck="false"></div>
-              <div class="smtp-row">
-                <div class="field"><label for="smtp-imap-port">Порт IMAP</label><input class="input" id="smtp-imap-port" type="text" inputmode="numeric" placeholder="993" autocomplete="off"></div>
-                <div class="field"><label for="smtp-imap-secure">Защита IMAP</label><select class="input" id="smtp-imap-secure"><option value="ssl">SSL/TLS (обычно 993)</option><option value="starttls">STARTTLS (обычно 143)</option><option value="none">Без шифрования (143)</option></select></div>
-              </div>
-              <div class="field"><label for="smtp-login">Логин</label><input class="input" id="smtp-login" type="text" placeholder="Обычно совпадает с адресом почты" autocomplete="off" spellcheck="false"></div>
+              <div id="smtp-external">
               <div class="field"><label for="smtp-pass">Пароль приложения</label><input class="input" id="smtp-pass" type="password" placeholder="Пароль приложения, а не обычный от аккаунта" autocomplete="new-password"></div>
+              <details class="smtp-advanced" id="smtp-advanced">
+                <summary>Расширенные настройки сервера (необязательно)</summary>
+                <div class="field" style="margin-top:12px"><label for="smtp-host">SMTP-сервер (отправка)</label><input class="input" id="smtp-host" type="text" placeholder="smtp.yandex.ru" autocomplete="off" spellcheck="false"></div>
+                <div class="smtp-row">
+                  <div class="field"><label for="smtp-port">Порт SMTP</label><input class="input" id="smtp-port" type="text" inputmode="numeric" placeholder="465" autocomplete="off"></div>
+                  <div class="field"><label for="smtp-secure">Защита SMTP</label><select class="input" id="smtp-secure"><option value="ssl">SSL/TLS (обычно 465)</option><option value="starttls">STARTTLS (обычно 587)</option><option value="none">Без шифрования (25)</option></select></div>
+                </div>
+                <div class="smtp-sub">Входящие письма (IMAP)</div>
+                <div class="field"><label for="smtp-imap-host">IMAP-сервер (входящие)</label><input class="input" id="smtp-imap-host" type="text" placeholder="imap.yandex.ru" autocomplete="off" spellcheck="false"></div>
+                <div class="smtp-row">
+                  <div class="field"><label for="smtp-imap-port">Порт IMAP</label><input class="input" id="smtp-imap-port" type="text" inputmode="numeric" placeholder="993" autocomplete="off"></div>
+                  <div class="field"><label for="smtp-imap-secure">Защита IMAP</label><select class="input" id="smtp-imap-secure"><option value="ssl">SSL/TLS (обычно 993)</option><option value="starttls">STARTTLS (обычно 143)</option><option value="none">Без шифрования (143)</option></select></div>
+                </div>
+                <div class="field"><label for="smtp-login">Логин</label><input class="input" id="smtp-login" type="text" placeholder="Автоматически равен адресу почты" autocomplete="off" spellcheck="false"></div>
+              </details>
+              </div>
               <p class="field-error" id="smtp-error" role="alert" hidden></p>
               <div class="cta-row">
                 <button class="btn btn-primary" type="submit">Сохранить и подключить</button>
@@ -711,6 +720,10 @@ body.modal-open{overflow:hidden}
     set('#smtp-email', cfg.email); set('#smtp-name', cfg.name); set('#smtp-host', cfg.host); set('#smtp-port', cfg.port || 465);
     set('#smtp-secure', cfg.secure || 'ssl'); set('#smtp-imap-host', cfg.imapHost); set('#smtp-imap-port', cfg.imapPort || 993);
     set('#smtp-imap-secure', cfg.imapSecure || 'ssl'); set('#smtp-login', cfg.login); set('#smtp-pass', cfg.pass);
+    var adv = $('#smtp-advanced');
+    if (adv) { if ((cfg.provider || '') === 'custom') adv.setAttribute('open', ''); else adv.removeAttribute('open'); }
+    var ext = $('#smtp-external');
+    if (ext) ext.style.display = ((cfg.provider || '') === 'orbita') ? 'none' : '';
     setFieldError('#smtp-error', null, '');
   }
   function smtpFormData() {
@@ -899,6 +912,10 @@ body.modal-open{overflow:hidden}
         if ($('#smtp-imap-secure')) $('#smtp-imap-secure').value = p.imapSecure || 'ssl';
         if ($('#smtp-login') && !$('#smtp-login').value.trim()) $('#smtp-login').value = (($('#smtp-email') && $('#smtp-email').value) || '').trim();
       }
+      var adv = $('#smtp-advanced');
+      if (adv) { if (prov.value === 'custom') adv.setAttribute('open', ''); else adv.removeAttribute('open'); }
+      var ext = $('#smtp-external');
+      if (ext) ext.style.display = (prov.value === 'orbita') ? 'none' : '';
       setFieldError('#smtp-error', null, '');
     });
     var em = $('#smtp-email');
@@ -1986,8 +2003,25 @@ body.modal-open{overflow:hidden}
         if (link) localStorage.setItem('orbita_link_account', link);
       } catch (e4) {}
       if (t && t.access_token) { try { sessionStorage.setItem('mail_oauth_token', t.access_token); } catch (e5) {} }
+      try {
+        var uname = String(u.username || '').toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._-]/g, '');
+        var email = uname ? uname + '@orbita.local' : '';
+        var cfg = smtpLoad();
+        var cfgChanged = false;
+        if (cfg && !cfg.email && email) { cfg.email = email; cfgChanged = true; }
+        if (cfg && !cfg.name && name) { cfg.name = String(name).slice(0, 60); cfgChanged = true; }
+        if (cfgChanged) {
+          if (cfg.provider === 'orbita' || !cfg.host) {
+            cfg.provider = 'orbita'; cfg.host = '127.0.0.1'; cfg.port = 2526; cfg.secure = 'none';
+            cfg.imapHost = '127.0.0.1'; cfg.imapPort = 2526; cfg.imapSecure = 'none';
+          }
+          smtpStore(cfg); smtpFillForm(cfg);
+        }
+        var em = $('#smtp-email'); if (em && email && !em.value.trim()) em.value = email;
+        var nm = $('#smtp-name'); if (nm && name && !nm.value.trim()) nm.value = String(name).slice(0, 60);
+      } catch (e6b) {}
       if (state) { renderProfileUI(); fillProfileForm(); }
-      if (showToast) showToast('Вошли через Орбиту: @' + u.username);
+      if (showToast) showToast('Вошли через Орбиту: @' + u.username + (email ? ' · ящик ' + email : ''));
     } catch (e6) {}
   }
   var mailOauthBtn = null;
