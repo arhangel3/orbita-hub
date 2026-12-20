@@ -1910,12 +1910,17 @@ window.__orbitaWeb = !ORBITA_APP;
       '<button class="pc-btn-sm primary" type="button" id="pc-scr-refresh">↻ Обновить</button>' +
       '<button class="pc-btn-sm" type="button" id="pc-scr-auto">Авто: выкл</button>' +
       '<select class="pc-select" id="pc-scr-mode" aria-label="Действие по нажатию на экран">' +
-        '<option value="click">Клик</option><option value="double">Двойной клик</option><option value="right">ПКМ</option><option value="scrollup">Прокрутка вверх</option><option value="scrolldown">Прокрутка вниз</option><option value="move">Навести курсор</option>' +
+        '<option value="click">Клик</option><option value="double">Двойной клик</option><option value="right">ПКМ</option><option value="middle">Средний клик</option><option value="drag">Перетащить (2 клика)</option><option value="scrollup">Прокрутка вверх</option><option value="scrolldown">Прокрутка вниз</option><option value="move">Навести курсор</option>' +
       '</select>' +
     '</div>' +
     '<img class="pc-screen-img" id="pc-screen-img" alt="Экран компьютера">' +
-    '<div class="pc-screen-hint">Нажмите на экран — клик на ПК в это место. Выберите действие в списке выше. Текст ниже печатается в активное окно ПК.</div>' +
+    '<div class="pc-screen-hint">Нажмите на экран — действие на ПК в это место (клик, двойной клик, ПКМ, средний клик, перетаскивание, прокрутка, наведение). Для перетаскивания нажмите начало, затем конец. Ниже — свои клавиши и кнопки.</div>' +
     '<div class="pc-keys" id="pc-keys"></div>' +
+    '<div class="pc-line"><input class="pc-input" id="pc-key-custom" type="text" placeholder="Любая клавиша или сочетание: ctrl+shift+t, alt+f4, f9…" autocomplete="off"><button class="pc-btn-sm" type="button" id="pc-key-send">Нажать</button></div>' +
+    '<div class="pc-sub">Мои кнопки — любые клавиши, текст или команды</div>' +
+    '<div class="pc-line" style="margin-top:0"><input class="pc-input" id="pc-cb-name" type="text" placeholder="Название кнопки" autocomplete="off"><select class="pc-select" id="pc-cb-type" aria-label="Тип действия"><option value="keys">Клавиша / сочетание</option><option value="text">Напечатать текст</option><option value="shell">Команда PowerShell</option></select></div>' +
+    '<div class="pc-line" style="margin-top:0"><input class="pc-input" id="pc-cb-value" type="text" placeholder="Например: ctrl+shift+t или текст или команда" autocomplete="off"><button class="pc-btn-sm primary" type="button" id="pc-cb-add">＋ Добавить кнопку</button></div>' +
+    '<div class="pc-keys" id="pc-custom-buttons"></div>' +
     '<div class="pc-line"><input class="pc-input" id="pc-type-text" type="text" placeholder="Текст для ввода на ПК…" autocomplete="off"><button class="pc-btn-sm primary" type="button" id="pc-type-send">Напечатать</button></div>' +
   '</div>' +
   '<div class="pc-pane" id="pc-pane-files">' +
@@ -2132,7 +2137,7 @@ window.__orbitaWeb = !ORBITA_APP;
       bindPower('pc-power-restart', 'restart', 'Перезагрузить компьютер', 'ПК перезагрузится через 4 секунды.');
       bindPower('pc-power-sleep', 'sleep', 'Спящий режим', 'ПК перейдёт в спящий режим. Разбудить можно кнопкой питания.');
       if (enabledNow && !netUrl && netStatus !== 'error') {
-        pcRemoteTimer = setTimeout(function () { pcRemoteTimer = null; try { loadPcRemote(); } catch (e) {} }, 2500);
+        pcRemoteTimer = setTimeout(function () { pcRemoteTimer = null; try { loadPcRemote(); } catch (e) {} }, 800);
       }
     }).catch(function (e) {
       box.innerHTML = '<div class="pc-empty">Не удалось получить адрес: ' + esc(e.message) + '</div>';
@@ -3193,12 +3198,14 @@ window.__orbitaWeb = !ORBITA_APP;
     list_dir: 'Список файлов', find_files: 'Поиск файлов', mkdir: 'Создание папки', delete: 'Удаление в корзину',
     open: 'Открытие', clipboard_get: 'Чтение буфера обмена', clipboard_set: 'Запись в буфер обмена', type_text: 'Ввод текста',
     screenshot: 'Скриншот экрана', lock_screen: 'Блокировка экрана', plan: 'План работы', ask_user: 'Вопрос пользователю',
-    web_search: 'Поиск в интернете', web_fetch: 'Чтение страницы', find_in_file: 'Поиск по файлу'
+    web_search: 'Поиск в интернете', web_fetch: 'Чтение страницы', find_in_file: 'Поиск по файлу',
+    pc_mouse: 'Управление мышью', pc_keys: 'Нажатие клавиш'
   };
   var AGENT_TOOL_ICONS = {
     shell: '⚙', read_file: '📄', write_file: '💾', edit_file: '✏️', list_dir: '📁', find_files: '🔎', mkdir: '📁',
     delete: '🗑', open: '🚀', clipboard_get: '📋', clipboard_set: '📋', type_text: '⌨️', screenshot: '📸',
-    lock_screen: '🔒', plan: '🗺', ask_user: '❓', web_search: '🔍', web_fetch: '🌐', find_in_file: '🔎'
+    lock_screen: '🔒', plan: '🗺', ask_user: '❓', web_search: '🔍', web_fetch: '🌐', find_in_file: '🔎',
+    pc_mouse: '🖱', pc_keys: '⌨️'
   };
   function webCall(path) {
     return fetch('/api/web/' + path, { headers: { 'X-Orbita-PC': '1' } }).then(function (res) {
@@ -3216,7 +3223,9 @@ window.__orbitaWeb = !ORBITA_APP;
     '- shell {command, shell?:"cmd", timeout?} — выполнить команду PowerShell на ПК (почти всё: программы, файлы, сборка, сеть, реестр, окна).',
     '- read_file {path, start?, length?} — прочитать файл или его часть (start — с какого символа, length — сколько символов, по умолчанию 10000 с начала); find_in_file {path, query} — найти строки с текстом в файле и узнать их позиции; write_file {path, content, append?} — записать файл (папки создаются сами; без append — перезаписать целиком, append:true — дописать в конец); edit_file {path, find, replace, all?} — заменить текст в файле (по умолчанию все вхождения, all:false — только первое).',
     '- list_dir {path}; find_files {query, dir?}; mkdir {path}; delete {path} (в корзину); open {target} (файл, папка, ссылка, программа; на телефоне — открыть игру/сайт в окне предпросмотра).',
-    '- clipboard_get {}; clipboard_set {text}; type_text {text} (напечатать в активном окне); screenshot {}; lock_screen {}.',
+    '- clipboard_get {}; clipboard_set {text}; type_text {text} (напечатать в активном окне); screenshot {} (возвращает путь и размер экрана w×h для координат); lock_screen {}.',
+    '- pc_mouse {x, y, type?:"click|double|right|middle|move|scrollup|scrolldown|down|up|drag", count?, amount?, x2?, y2?} — полное управление мышью на ПК: клик в пиксель (x,y) от левого верхнего угла экрана; double — двойной клик; right — правая кнопка; middle — средняя; move — навести курсор; scrollup/scrolldown — прокрутка (amount — число щелчков, по умолчанию 1); down/up — зажать/отпустить левую кнопку; drag — перетаскивание из (x,y) в (x2,y2) (выделение, ползунки, перетаскивание объектов). Координаты бери по размеру экрана из screenshot (screen.w × screen.h).',
+    '- pc_keys {key} — нажать любую клавишу или сочетание на ПК: "enter", "esc", "tab", "backspace", "delete", "insert", "home", "end", "pgup", "pgdn", "up", "down", "left", "right", "space", "f1"…"f12", "ctrl+c", "ctrl+v", "ctrl+shift+t", "alt+f4", "alt+tab", "win", отдельные буквы/цифры ("a", "1").',
     '- web_search {query} — поиск в интернете (Bing): названия, ссылки, описания; web_fetch {url} — открыть страницу и прочитать текст. Используй для свежей информации, погоды, новостей, фактов, а также документации и примеров; в ответе указывай ссылки на источники.',
     '- plan {steps:[{"title":"...","status":"pending|in_progress|done"}]} — показать/обновить план работы.',
     '- ask_user {question, options?:["вариант 1","вариант 2"]} — задать уточняющий вопрос пользователю (выполнение остановится, пока он не ответит). Используй РЕДКО — только когда без ответа задачу реально нельзя выполнить. Если есть 2–4 разумных варианта ответа — обязательно передай их в options.',
@@ -3657,7 +3666,7 @@ window.__orbitaWeb = !ORBITA_APP;
         var psrc = phonePreview(pot);
         return { ok: true, status: 'открыто', observation: 'Открыто на экране телефона в окне предпросмотра: ' + pot + ' (' + psrc + '). Пользователь видит игру/сайт. Если что-то не так — исправь через edit_file и снова открой. Когда всё готово — вызови done с кратким описанием и подсказкой по управлению.' };
       }
-      if (name === 'shell' || name === 'clipboard_get' || name === 'clipboard_set' || name === 'type_text' || name === 'screenshot' || name === 'lock_screen') {
+      if (name === 'shell' || name === 'clipboard_get' || name === 'clipboard_set' || name === 'type_text' || name === 'screenshot' || name === 'lock_screen' || name === 'pc_mouse' || name === 'pc_keys') {
         return { ok: false, status: 'недоступно на телефоне', observation: 'ОШИБКА: инструмент «' + name + '» есть только на ПК. На телефоне используй read_file, write_file, edit_file, list_dir, mkdir, delete, open, web_search, web_fetch, plan, ask_user, done.' };
       }
     }
@@ -3727,7 +3736,26 @@ window.__orbitaWeb = !ORBITA_APP;
     if (name === 'clipboard_get') { var cg = await pcCall('clipboard'); return { ok: true, status: 'прочитан', observation: cutText('Буфер обмена:\n' + (cg.text || '(пусто)'), 3000) }; }
     if (name === 'clipboard_set') { var ctext = String(args.text == null ? '' : args.text); await pcCall('clipboard', { text: ctext }); return { ok: true, status: 'скопировано', observation: 'Текст помещён в буфер обмена (' + ctext.length + ' символов)' }; }
     if (name === 'type_text') { var tt = await pcCall('type', { text: String(args.text == null ? '' : args.text) }); return { ok: true, status: 'набрано', observation: tt.message || 'Текст набран в активное окно' }; }
-    if (name === 'screenshot') { var sc = await pcCall('screenshot', {}); return { ok: true, status: sc.path, observation: 'Скриншот сохранён: ' + sc.path }; }
+    if (name === 'pc_mouse') {
+      var pmx = Number(args.x), pmy = Number(args.y);
+      if (!isFinite(pmx) || !isFinite(pmy)) throw new Error('Нужны координаты x и y (пиксели экрана)');
+      var pmType = String(args.type || 'click').trim().toLowerCase();
+      var pmBody = { x: Math.round(pmx), y: Math.round(pmy), type: pmType };
+      if (args.count != null) pmBody.count = Number(args.count);
+      if (args.amount != null) pmBody.amount = Number(args.amount);
+      if (args.x2 != null) pmBody.x2 = Math.round(Number(args.x2));
+      if (args.y2 != null) pmBody.y2 = Math.round(Number(args.y2));
+      await pcCall('mouse', pmBody);
+      var pmWhere = pmType + ' (' + Math.round(pmx) + ', ' + Math.round(pmy) + ')' + (pmType === 'drag' ? ' → (' + pmBody.x2 + ', ' + pmBody.y2 + ')' : '');
+      return { ok: true, status: pmWhere, observation: 'Мышь: ' + pmWhere + ' выполнено на ПК. При необходимости проверь результат скриншотом.' };
+    }
+    if (name === 'pc_keys') {
+      var pkey = String(args.key || '').trim();
+      if (!pkey) throw new Error('Нужна клавиша или сочетание, например ctrl+c или alt+f4');
+      var pkr = await pcCall('keys', { key: pkey });
+      return { ok: true, status: pkey, observation: (pkr && pkr.message) || ('Клавиша ' + pkey + ' нажата на ПК') };
+    }
+    if (name === 'screenshot') { var sc = await pcCall('screenshot', {}); return { ok: true, status: sc.path, observation: 'Скриншот сохранён: ' + sc.path + (sc.screen ? '. Размер экрана: ' + sc.screen.w + '×' + sc.screen.h + ' (координаты для pc_mouse — от 0,0 до ' + (sc.screen.w - 1) + ',' + (sc.screen.h - 1) + ')' : '') }; }
     if (name === 'lock_screen') { await pcCall('lock', {}); return { ok: true, status: 'экран заблокирован', observation: 'Экран заблокирован' }; }
     if (name === 'web_search') {
       var wsq = String(args.query || '').trim();
@@ -4786,10 +4814,11 @@ window.__orbitaWeb = !ORBITA_APP;
   }
   function startScrAuto() {
     stopScrAuto();
-    scrAutoTimer = setInterval(function () { if (!document.hidden) refreshScreen(); }, 2500);
-    var b = $('pc-scr-auto'); if (b) { b.textContent = 'Авто: вкл (2,5 с)'; b.classList.add('primary'); }
+    scrAutoTimer = setInterval(function () { if (!document.hidden) refreshScreen(); }, 400);
+    var b = $('pc-scr-auto'); if (b) { b.textContent = 'Авто: вкл (0,4 с)'; b.classList.add('primary'); }
     refreshScreen();
   }
+  var scrDragStart = null;
   if (screenImg) {
     screenImg.addEventListener('click', function (ev) {
       if (!screenImg.naturalWidth || !screenImg.naturalHeight) return;
@@ -4799,28 +4828,90 @@ window.__orbitaWeb = !ORBITA_APP;
       nx = Math.max(0, Math.min(screenImg.naturalWidth - 1, nx));
       ny = Math.max(0, Math.min(screenImg.naturalHeight - 1, ny));
       var mode = ($('pc-scr-mode') && $('pc-scr-mode').value) || 'click';
+      if (mode === 'drag') {
+        if (!scrDragStart) { scrDragStart = { x: nx, y: ny }; toast('Начало перетаскивания (' + nx + ', ' + ny + '). Нажмите конечную точку на экране'); return; }
+        var ds = scrDragStart; scrDragStart = null;
+        pcall('mouse', { x: ds.x, y: ds.y, x2: nx, y2: ny, type: 'drag' }).then(function () {
+          toast('Перетаскивание: (' + ds.x + ', ' + ds.y + ') → (' + nx + ', ' + ny + ')');
+          setTimeout(refreshScreen, 200);
+        }).catch(function (e) { toast('Действие не отправлено: ' + e.message, true); });
+        return;
+      }
       pcall('mouse', { x: nx, y: ny, type: mode }).then(function () {
         if (mode !== 'move') toast('На ПК: ' + mode + ' (' + nx + ', ' + ny + ')');
-        if (mode === 'click' || mode === 'double' || mode === 'right' || mode === 'scrollup' || mode === 'scrolldown') setTimeout(refreshScreen, 500);
+        if (mode !== 'move') setTimeout(refreshScreen, 200);
       }).catch(function (e) { toast('Действие не отправлено: ' + e.message, true); });
     });
   }
   $('pc-scr-refresh').addEventListener('click', function () { refreshScreen(); });
   $('pc-scr-auto').addEventListener('click', function () { if (scrAutoTimer) stopScrAuto(); else startScrAuto(); });
 
-  var KEYS = [['Enter', 'enter'], ['Esc', 'esc'], ['Tab', 'tab'], ['⌫', 'backspace'], ['Del', 'delete'], ['←', 'left'], ['↑', 'up'], ['↓', 'down'], ['→', 'right'], ['Win', 'win'], ['Alt+Tab', 'alt-tab'], ['Ctrl+C', 'ctrl-c'], ['Ctrl+V', 'ctrl-v'], ['Ctrl+Z', 'ctrl-z'], ['F5', 'f5'], ['F11', 'f11'], ['🔉', 'volumedown'], ['🔊', 'volumeup'], ['🔇', 'mute'], ['⏯', 'play']];
+  var KEYS = [['Enter', 'enter'], ['Esc', 'esc'], ['Tab', 'tab'], ['⌫', 'backspace'], ['Del', 'delete'], ['Ins', 'insert'], ['Home', 'home'], ['End', 'end'], ['PgUp', 'pgup'], ['PgDn', 'pgdn'], ['←', 'left'], ['↑', 'up'], ['↓', 'down'], ['→', 'right'], ['Win', 'win'], ['Alt+Tab', 'alt-tab'], ['Ctrl+C', 'ctrl-c'], ['Ctrl+V', 'ctrl-v'], ['Ctrl+Z', 'ctrl-z'], ['Ctrl+A', 'ctrl-a'], ['Ctrl+S', 'ctrl-s'], ['Ctrl+F', 'ctrl-f'], ['F1', 'f1'], ['F2', 'f2'], ['F3', 'f3'], ['F4', 'f4'], ['F5', 'f5'], ['F6', 'f6'], ['F11', 'f11'], ['🔉', 'volumedown'], ['🔊', 'volumeup'], ['🔇', 'mute'], ['⏯', 'play']];
   var keysBox = $('pc-keys');
   KEYS.forEach(function (k) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'pc-key'; b.textContent = k[0]; b.title = 'Отправить клавишу ' + k[0] + ' на ПК';
     b.addEventListener('click', function () {
-      pcall('keys', { key: k[1] }).then(function () { toast('Клавиша ' + k[0] + ' отправлена на ПК'); setTimeout(refreshScreen, 350); }).catch(function (e) { toast('Клавиша не отправлена: ' + e.message, true); });
+      pcall('keys', { key: k[1] }).then(function () { toast('Клавиша ' + k[0] + ' отправлена на ПК'); setTimeout(refreshScreen, 120); }).catch(function (e) { toast('Клавиша не отправлена: ' + e.message, true); });
     });
     keysBox.appendChild(b);
   });
+  /* Любая клавиша или сочетание */
+  if ($('pc-key-send')) {
+    $('pc-key-send').addEventListener('click', function () {
+      var inp = $('pc-key-custom'); var kv = inp ? inp.value.trim() : '';
+      if (!kv) { toast('Введите клавишу или сочетание, например ctrl+shift+t или alt+f4', true); return; }
+      pcall('keys', { key: kv }).then(function () { toast('Клавиша ' + kv + ' отправлена на ПК'); inp.value = ''; setTimeout(refreshScreen, 120); }).catch(function (e) { toast('Клавиша не отправлена: ' + e.message, true); });
+    });
+    $('pc-key-custom').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('pc-key-send').click(); } });
+  }
+  /* Мои кнопки: любые клавиши, текст или команды */
+  var CB_KEY = 'orbita_pc_custom_buttons_v1';
+  var customButtons = [];
+  try { customButtons = JSON.parse(localStorage.getItem(CB_KEY) || '[]') || []; } catch (e) { customButtons = []; }
+  if (!Array.isArray(customButtons)) customButtons = [];
+  function saveCustomButtons() { try { localStorage.setItem(CB_KEY, JSON.stringify(customButtons)); } catch (e) {} }
+  function runCustomButton(cb) {
+    if (cb.type === 'text') {
+      pcall('type', { text: cb.value }).then(function () { toast('Текст «' + cb.name + '» напечатан на ПК'); setTimeout(refreshScreen, 200); }).catch(function (e) { toast('Не удалось: ' + e.message, true); });
+    } else if (cb.type === 'shell') {
+      toast('Выполняю «' + cb.name + '» на ПК…');
+      pcall('shell', { command: cb.value, shell: 'powershell', timeout: 60 }).then(function (r) { toast('«' + cb.name + '»: готово' + (r.exitCode ? ' (код ' + r.exitCode + ')' : '')); setTimeout(refreshScreen, 250); }).catch(function (e) { toast('Не удалось: ' + e.message, true); });
+    } else {
+      pcall('keys', { key: cb.value }).then(function () { toast('Кнопка «' + cb.name + '» нажата'); setTimeout(refreshScreen, 120); }).catch(function (e) { toast('Не удалось: ' + e.message, true); });
+    }
+  }
+  function renderCustomButtons() {
+    var box = $('pc-custom-buttons'); if (!box) return;
+    box.innerHTML = '';
+    if (!customButtons.length) {
+      box.innerHTML = '<div class="pc-empty" style="padding:2px 0">Своих кнопок пока нет. Добавьте клавишу, текст или команду выше — кнопка появится здесь.</div>';
+      return;
+    }
+    customButtons.forEach(function (cb, idx) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pc-key'; b.textContent = cb.name || cb.value; b.title = (cb.type === 'text' ? 'Текст: ' : cb.type === 'shell' ? 'Команда: ' : 'Клавиша: ') + cb.value + ' · ПКМ — удалить';
+      b.addEventListener('click', function () { runCustomButton(cb); });
+      b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); customButtons.splice(idx, 1); saveCustomButtons(); renderCustomButtons(); });
+      box.appendChild(b);
+    });
+  }
+  if ($('pc-cb-add')) {
+    $('pc-cb-add').addEventListener('click', function () {
+      var name = $('pc-cb-name').value.trim();
+      var val = $('pc-cb-value').value.trim();
+      var type = $('pc-cb-type').value || 'keys';
+      if (!val) { toast('Укажите клавишу, текст или команду', true); $('pc-cb-value').focus(); return; }
+      if (!name) name = val.slice(0, 24);
+      customButtons.push({ name: name, type: type, value: val });
+      saveCustomButtons(); renderCustomButtons();
+      $('pc-cb-name').value = ''; $('pc-cb-value').value = '';
+      toast('Кнопка «' + name + '» добавлена');
+    });
+    renderCustomButtons();
+  }
   $('pc-type-send').addEventListener('click', function () {
     var inp = $('pc-type-text'); var txt = inp.value;
     if (!txt) { toast('Введите текст для ввода на ПК', true); inp.focus(); return; }
-    pcall('type', { text: txt }).then(function () { toast('Текст напечатан на ПК'); inp.value = ''; setTimeout(refreshScreen, 600); }).catch(function (e) { toast('Не удалось напечатать: ' + e.message, true); });
+    pcall('type', { text: txt }).then(function () { toast('Текст напечатан на ПК'); inp.value = ''; setTimeout(refreshScreen, 200); }).catch(function (e) { toast('Не удалось напечатать: ' + e.message, true); });
   });
   $('pc-type-text').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('pc-type-send').click(); } });
 
