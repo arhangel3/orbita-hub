@@ -64,6 +64,8 @@ h2.title{font-size:clamp(24px,3.4vw,36px);letter-spacing:-1px;margin:8px 0 8px;f
 .card .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:var(--primary-soft);border:1px solid #ed976040;margin-bottom:12px}
 .card h3{margin:0 0 6px;font-size:16px;font-weight:800;letter-spacing:-.2px}
 .card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+.card a{color:#f4ab7c;text-decoration:none;font-weight:700}
+.card a:hover{text-decoration:underline}
 .dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .dl{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px}
 .dl.win{border-color:#ed976050}
@@ -200,13 +202,13 @@ footer a:hover{color:var(--primary)}
         <div>
           <div class="eyebrow">Отдельное приложение</div>
           <h2 class="title">Orbita Mail</h2>
-<p class="sub" style="margin-bottom:18px">Отдельное приложение для писем — не сайт в браузере: «Входящие», «Отправленные», «Черновики» и «Корзина», единый поиск по всем папкам и записям сейфа, личный кабинет и Сейф Орбиты под мастер-паролем. Почта <b>полностью своя</b> — ящик Orbita.local: входящие и отправка работают на вашем устройстве, без внешних сервисов, паролей приложений и интернета. В приложениях для Windows и Android достаточно указать адрес своего ящика и имя.</p>
+<p class="sub" style="margin-bottom:18px">Отдельное приложение для писем — не сайт в браузере: «Входящие», «Отправленные», «Черновики» и «Корзина», единый поиск по всем папкам и записям сейфа, личный кабинет и Сейф Орбиты под мастер-паролем. Свой ящик <b>Orbita.local</b> работает на вашем устройстве. В версии 1.5.0 — <b>настоящая отправка на Mail.ru, Яндекс Почту, Gmail и любые другие адреса</b>: один раз выберите почтовый сервис (Mail.ru, Яндекс, Gmail…), укажите адрес и пароль приложения — дальше письма уходят на любой адрес без анкет.</p>
 <div class="cta-row">
 <a class="btn btn-primary btn-lg" href="./downloads/orbita-mail-android.apk" download>📱 Скачать на телефон (APK)</a>
 <a class="btn btn-primary btn-lg" href="./downloads/orbita-mail-desktop.zip" download>💻 Скачать для компьютера (Windows)</a>
 <a class="btn btn-lg" href="./mail/">Открыть в браузере</a>
 </div>
-<div class="hero-note">Телефон: скачайте APK и установите (Android 7+, ~45 МБ) — появится отдельный значок «Orbita Mail». Компьютер: распакуйте архив и запустите «Установить Orbita Mail.exe» — появится отдельное окно и ярлык. В браузерной веб-версии письма сохраняются локально; свой ящик Orbita.local (входящие и отправка) работает в приложениях для Windows и Android автоматически — без внешних сервисов и паролей.</div>
+<div class="hero-note">Телефон: скачайте APK и установите (Android 7+, ~45 МБ) — появится отдельный значок «Orbita Mail». Компьютер: распакуйте архив и запустите «Установить Orbita Mail.exe» — появится отдельное окно и ярлык. Версия 1.5.0 для Windows: письма на @orbita.local приходят в свой ящик, а письма на Mail.ru, Яндекс Почту, Gmail и другие адреса уходят через подключённый вами почтовый сервис (пароль приложения задаётся один раз в «Личном кабинете» → «Отправка на другие почты»). В веб-версии письма сохраняются локально.</div>
         </div>
         <div class="eco-map" aria-hidden="true">
           <span class="eco-ring r2"></span><span class="eco-ring r1"></span>
@@ -228,7 +230,7 @@ footer a:hover{color:var(--primary)}
 <a class="btn btn-primary btn-lg" href="./downloads/orbita-browser-android.apk" download>📱 Скачать на телефон (APK)</a>
 <a class="btn btn-primary btn-lg" href="./downloads/orbita-browser-desktop.zip" download>💻 Скачать для компьютера (Windows)</a>
 </div>
-<div class="hero-note">Телефон: скачайте APK и установите (Android 7+, ~46 МБ) — появится отдельный значок «Orbita Browser». Компьютер: распакуйте архив и запустите «Установить Orbita Browser.exe» — появится отдельное окно, ярлык на рабочем столе и в «Пуске». Версия 1.5.0 для Windows (официальные сайты первыми, ответы Orbita AI в поиске, чат Orbita AI, контекстное меню, вход через аккаунт Orbita), 1.0.0 для Android.</div>
+<div class="hero-note">Телефон: скачайте APK и установите (Android 7+, ~46 МБ) — появится отдельный значок «Orbita Browser». Компьютер: распакуйте архив и запустите «Установить Orbita Browser.exe» — появится отдельное окно, ярлык на рабочем столе и в «Пуске». Версия 1.5.0 для Windows (официальные сайты первыми, ответы Orbita AI в поиске, чат Orbita AI, контекстное меню, вход через аккаунт Orbita — исправлен) и 1.5.0 для Android (исправлен запуск, новая стартовая страница, официальные сайты первыми).</div>
         </div>
         <div class="eco-map" aria-hidden="true">
           <span class="eco-ring r2"></span><span class="eco-ring r1"></span>
@@ -301,6 +303,22 @@ footer a:hover{color:var(--primary)}
     </div>
   </section>
 
+  <section class="block" id="ecosystem">
+    <div class="wrap">
+      <div class="eyebrow">Сервисы Orbita</div>
+      <h2 class="title">Вся экосистема Orbita</h2>
+      <p class="sub">Один аккаунт Orbita — для нейросети, почты, браузера и мессенджера. А для ваших сайтов и приложений доступен <b>вход через Орбиту (OAuth 2.0)</b> — тот же аккаунт, тот же профиль.</p>
+      <div class="cards">
+        <div class="card"><div class="ic">🤖</div><h3>Orbita AI</h3><p>Нейросеть и ПК-агент: ответы, тексты, код и управление компьютером с телефона.</p><p style="margin-top:10px"><a href="./app/">Открыть приложение →</a></p></div>
+        <div class="card"><div class="ic">✉️</div><h3>Orbita Mail · 1.5.0</h3><p>Почта с ящиком Orbita.local, сейфом и отправкой на Mail.ru, Яндекс Почту, Gmail и другие адреса.</p><p style="margin-top:10px"><a href="./mail/">Открыть веб-версию →</a> · <a href="#mail-app">Скачать →</a></p></div>
+        <div class="card"><div class="ic">🌐</div><h3>Orbita Browser · 1.5.0</h3><p>Браузер для Windows и Android: свой поиск, официальные сайты первыми и ответы Orbita AI. Вход через аккаунт Orbita работает.</p><p style="margin-top:10px"><a href="#browser-app">Скачать для Windows и Android →</a></p></div>
+        <div class="card"><div class="ic">🪐</div><h3>Мессенджер Orbita</h3><p>Сообщения, друзья и звонки в Orbita — аккаунт один для всей экосистемы.</p><p style="margin-top:10px"><a href="https://orbitachat.ru/" target="_blank" rel="noopener noreferrer">Открыть Orbita →</a></p></div>
+        <div class="card"><div class="ic">🔐</div><h3>Вход через Орбиту · OAuth API</h3><p>Кнопка «Войти через Орбиту» для сайтов и приложений: Authorization Code + PKCE, профиль и почта. Документация для разработчиков — на orbitachat.ru/oauth.</p><p style="margin-top:10px"><a href="https://orbitachat.ru/oauth" target="_blank" rel="noopener noreferrer">Документация OAuth →</a></p></div>
+        <div class="card"><div class="ic">📱</div><h3>Windows и Android</h3><p>Приложения Orbita для компьютера и телефона. Все установщики и APK — на этой странице.</p><p style="margin-top:10px"><a href="#download">Все загрузки →</a></p></div>
+      </div>
+    </div>
+  </section>
+
   <section class="block faq" id="faq">
     <div class="wrap">
       <div class="eyebrow">Вопросы</div>
@@ -309,7 +327,7 @@ footer a:hover{color:var(--primary)}
       <details><summary>Что именно умеет ПК-агент?</summary><p>В приложении для Windows вы говорите задачу обычными словами, а ИИ-агент сам вызывает инструменты на вашем ПК: выполняет команды PowerShell, читает и записывает файлы, создаёт папки, ищет документы, открывает и запускает программы, делает скриншоты, работает с буфером обмена и вводом текста. Из этого складываются любые задачи — от «создай папку» до «напиши программу и собери её».</p></details>
       <details><summary>Это безопасно?</summary><p>Каждое действие агента по умолчанию спрашивает разрешение — в окне видно, что именно он собирается сделать. Кнопка «Разрешать всё» отключает подтверждения, если вы доверяете задаче. Удаление файлов — только в корзину. Действия идут только по вашей команде и только в приложении Orbita AI на этом компьютере.</p></details>
       <details><summary>Есть ли приложение для телефона?</summary><p>Да — для Android есть два настоящих приложения (APK): «Orbita AI» (чат, интернет-поиск, ИИ-агент с полным управлением ПК — мышь, клавиши, свои кнопки, аккаунты, кнопка «🖥 К ПК») и отдельная «Orbita Mail» (письма, поиск, сейф и свой ящик Orbita.local). Управление компьютером с телефона работает без задержек: экран передаётся непрерывным потоком кадров, а клики, клавиши и ввод применяются мгновенно. Скачайте APK на телефон, установите — появятся отдельные значки. Для iPhone — веб-версия (её можно добавить на экран «Домой»).</p></details>
-      <details><summary>Какая почта в Orbita Mail?</summary><p>Полностью своя — ящик <b>Orbita.local</b>. Никаких внешних сервисов, паролей приложений и настроек SMTP/IMAP не нужно: в приложениях «Orbita Mail» для Windows и Android входящие и отправка работают на вашем устройстве, без интернета. В «Личном кабинете» достаточно указать адрес своего ящика вида name@orbita.local и имя в письмах.</p></details>
+      <details><summary>Какая почта в Orbita Mail?</summary><p>Свой ящик <b>Orbita.local</b> работает на вашем устройстве, без интернета. А чтобы отправлять письма на <b>Mail.ru, Яндекс Почту, Gmail</b> и любые другие адреса, в приложении «Orbita Mail» для Windows (версия 1.5.0) один раз подключите свой почтовый сервис: «Личный кабинет» → «Отправка на другие почты» → выберите сервис (Mail.ru, Яндекс, Gmail…), укажите адрес и пароль приложения. Дальше письма уходят на любой адрес без анкет.</p></details>
       <details><summary>Чем Windows-приложение отличается от браузера?</summary><p>Это настоящее настольное приложение в собственном окне «Orbita AI» (иконка на рабочем столе, без адресной строки и браузерных меню), с ПК-агентом, доступом к файлам и программам компьютера.</p></details>
       <details><summary>Где хранятся мои диалоги?</summary><p>На вашем устройстве (в приложении для Windows — в профиле приложения, в браузере — в хранилище браузера). Синхронизация между устройствами появится позже.</p></details>
     </div>
