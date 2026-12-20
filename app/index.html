@@ -2137,7 +2137,7 @@ window.__orbitaWeb = !ORBITA_APP;
       bindPower('pc-power-restart', 'restart', 'Перезагрузить компьютер', 'ПК перезагрузится через 4 секунды.');
       bindPower('pc-power-sleep', 'sleep', 'Спящий режим', 'ПК перейдёт в спящий режим. Разбудить можно кнопкой питания.');
       if (enabledNow && !netUrl && netStatus !== 'error') {
-        pcRemoteTimer = setTimeout(function () { pcRemoteTimer = null; try { loadPcRemote(); } catch (e) {} }, 800);
+        pcRemoteTimer = setTimeout(function () { pcRemoteTimer = null; try { loadPcRemote(); } catch (e) {} }, 100);
       }
     }).catch(function (e) {
       box.innerHTML = '<div class="pc-empty">Не удалось получить адрес: ' + esc(e.message) + '</div>';
@@ -4787,7 +4787,7 @@ window.__orbitaWeb = !ORBITA_APP;
   var ctl = $('pc-ctl');
   if (!ctl) return;
   var fsCur = '', fsItems = [], fsEditing = '';
-  var scrAutoTimer = null;
+  var scrAutoOn = false;
   var appsCache = null;
   function toast(t, err) { try { showToast(t, err); } catch (e) {} }
   function pcall(path, body) { return pcCall(path, body); }
@@ -4806,52 +4806,80 @@ window.__orbitaWeb = !ORBITA_APP;
 
   /* ===== Экран ===== */
   var screenImg = $('pc-screen-img');
-  function refreshScreen() { if (screenImg) screenImg.src = '/api/pc/screen?t=' + Date.now(); }
+  var scrW = 0, scrH = 0, scrObjUrl = '';
+  function screenUrl() { return '/api/pc/screen?t=' + Date.now() + '_' + Math.random().toString(36).slice(2, 6); }
+  function applyScreenBlob(blob) {
+    try {
+      var u = URL.createObjectURL(blob);
+      var old = scrObjUrl; scrObjUrl = u;
+      if (screenImg) screenImg.src = u;
+      if (old) { try { URL.revokeObjectURL(old); } catch (e) {} }
+    } catch (e) {}
+  }
+  function fetchScreen(done) {
+    var settled = false;
+    var finish = function (ok) { if (settled) return; settled = true; if (done) done(ok); };
+    try {
+      fetch(screenUrl(), { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('bad');
+        var w = parseInt(r.headers.get('X-Screen-W') || '0', 10), h = parseInt(r.headers.get('X-Screen-H') || '0', 10);
+        if (w > 0 && h > 0) { scrW = w; scrH = h; }
+        return r.blob();
+      }).then(function (blob) { applyScreenBlob(blob); finish(true); })
+        .catch(function () { finish(false); });
+    } catch (e) { finish(false); }
+  }
+  function refreshScreen() { fetchScreen(null); }
+  function pumpScreen() {
+    if (!scrAutoOn) return;
+    if (document.hidden) { setTimeout(pumpScreen, 60); return; }
+    fetchScreen(function (ok) { if (!scrAutoOn) return; if (ok) pumpScreen(); else setTimeout(pumpScreen, 30); });
+  }
   window.__pcConsoleOnOpen = function () { refreshScreen(); };
   function stopScrAuto() {
-    if (scrAutoTimer) { clearInterval(scrAutoTimer); scrAutoTimer = null; }
+    scrAutoOn = false;
     var b = $('pc-scr-auto'); if (b) { b.textContent = 'Авто: выкл'; b.classList.remove('primary'); }
   }
   function startScrAuto() {
     stopScrAuto();
-    scrAutoTimer = setInterval(function () { if (!document.hidden) refreshScreen(); }, 400);
-    var b = $('pc-scr-auto'); if (b) { b.textContent = 'Авто: вкл (0,4 с)'; b.classList.add('primary'); }
-    refreshScreen();
+    scrAutoOn = true;
+    var b = $('pc-scr-auto'); if (b) { b.textContent = 'Авто: вкл (без задержки)'; b.classList.add('primary'); }
+    pumpScreen();
   }
   var scrDragStart = null;
   if (screenImg) {
     screenImg.addEventListener('click', function (ev) {
-      if (!screenImg.naturalWidth || !screenImg.naturalHeight) return;
+      var cw = scrW || screenImg.naturalWidth, ch = scrH || screenImg.naturalHeight;
+      if (!cw || !ch) return;
       var r = screenImg.getBoundingClientRect();
-      var nx = Math.round((ev.clientX - r.left) / r.width * screenImg.naturalWidth);
-      var ny = Math.round((ev.clientY - r.top) / r.height * screenImg.naturalHeight);
-      nx = Math.max(0, Math.min(screenImg.naturalWidth - 1, nx));
-      ny = Math.max(0, Math.min(screenImg.naturalHeight - 1, ny));
+      var nx = Math.round((ev.clientX - r.left) / r.width * cw);
+      var ny = Math.round((ev.clientY - r.top) / r.height * ch);
+      nx = Math.max(0, Math.min(cw - 1, nx));
+      ny = Math.max(0, Math.min(ch - 1, ny));
       var mode = ($('pc-scr-mode') && $('pc-scr-mode').value) || 'click';
       if (mode === 'drag') {
         if (!scrDragStart) { scrDragStart = { x: nx, y: ny }; toast('Начало перетаскивания (' + nx + ', ' + ny + '). Нажмите конечную точку на экране'); return; }
         var ds = scrDragStart; scrDragStart = null;
         pcall('mouse', { x: ds.x, y: ds.y, x2: nx, y2: ny, type: 'drag' }).then(function () {
           toast('Перетаскивание: (' + ds.x + ', ' + ds.y + ') → (' + nx + ', ' + ny + ')');
-          setTimeout(refreshScreen, 200);
+          refreshScreen();
         }).catch(function (e) { toast('Действие не отправлено: ' + e.message, true); });
         return;
       }
       pcall('mouse', { x: nx, y: ny, type: mode }).then(function () {
-        if (mode !== 'move') toast('На ПК: ' + mode + ' (' + nx + ', ' + ny + ')');
-        if (mode !== 'move') setTimeout(refreshScreen, 200);
+        if (mode !== 'move') { toast('На ПК: ' + mode + ' (' + nx + ', ' + ny + ')'); refreshScreen(); }
       }).catch(function (e) { toast('Действие не отправлено: ' + e.message, true); });
     });
   }
   $('pc-scr-refresh').addEventListener('click', function () { refreshScreen(); });
-  $('pc-scr-auto').addEventListener('click', function () { if (scrAutoTimer) stopScrAuto(); else startScrAuto(); });
+  $('pc-scr-auto').addEventListener('click', function () { if (scrAutoOn) stopScrAuto(); else startScrAuto(); });
 
   var KEYS = [['Enter', 'enter'], ['Esc', 'esc'], ['Tab', 'tab'], ['⌫', 'backspace'], ['Del', 'delete'], ['Ins', 'insert'], ['Home', 'home'], ['End', 'end'], ['PgUp', 'pgup'], ['PgDn', 'pgdn'], ['←', 'left'], ['↑', 'up'], ['↓', 'down'], ['→', 'right'], ['Win', 'win'], ['Alt+Tab', 'alt-tab'], ['Ctrl+C', 'ctrl-c'], ['Ctrl+V', 'ctrl-v'], ['Ctrl+Z', 'ctrl-z'], ['Ctrl+A', 'ctrl-a'], ['Ctrl+S', 'ctrl-s'], ['Ctrl+F', 'ctrl-f'], ['F1', 'f1'], ['F2', 'f2'], ['F3', 'f3'], ['F4', 'f4'], ['F5', 'f5'], ['F6', 'f6'], ['F11', 'f11'], ['🔉', 'volumedown'], ['🔊', 'volumeup'], ['🔇', 'mute'], ['⏯', 'play']];
   var keysBox = $('pc-keys');
   KEYS.forEach(function (k) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'pc-key'; b.textContent = k[0]; b.title = 'Отправить клавишу ' + k[0] + ' на ПК';
     b.addEventListener('click', function () {
-      pcall('keys', { key: k[1] }).then(function () { toast('Клавиша ' + k[0] + ' отправлена на ПК'); setTimeout(refreshScreen, 120); }).catch(function (e) { toast('Клавиша не отправлена: ' + e.message, true); });
+      pcall('keys', { key: k[1] }).then(function () { toast('Клавиша ' + k[0] + ' отправлена на ПК'); refreshScreen(); }).catch(function (e) { toast('Клавиша не отправлена: ' + e.message, true); });
     });
     keysBox.appendChild(b);
   });
@@ -4860,7 +4888,7 @@ window.__orbitaWeb = !ORBITA_APP;
     $('pc-key-send').addEventListener('click', function () {
       var inp = $('pc-key-custom'); var kv = inp ? inp.value.trim() : '';
       if (!kv) { toast('Введите клавишу или сочетание, например ctrl+shift+t или alt+f4', true); return; }
-      pcall('keys', { key: kv }).then(function () { toast('Клавиша ' + kv + ' отправлена на ПК'); inp.value = ''; setTimeout(refreshScreen, 120); }).catch(function (e) { toast('Клавиша не отправлена: ' + e.message, true); });
+      pcall('keys', { key: kv }).then(function () { toast('Клавиша ' + kv + ' отправлена на ПК'); inp.value = ''; refreshScreen(); }).catch(function (e) { toast('Клавиша не отправлена: ' + e.message, true); });
     });
     $('pc-key-custom').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('pc-key-send').click(); } });
   }
@@ -4872,12 +4900,12 @@ window.__orbitaWeb = !ORBITA_APP;
   function saveCustomButtons() { try { localStorage.setItem(CB_KEY, JSON.stringify(customButtons)); } catch (e) {} }
   function runCustomButton(cb) {
     if (cb.type === 'text') {
-      pcall('type', { text: cb.value }).then(function () { toast('Текст «' + cb.name + '» напечатан на ПК'); setTimeout(refreshScreen, 200); }).catch(function (e) { toast('Не удалось: ' + e.message, true); });
+      pcall('type', { text: cb.value }).then(function () { toast('Текст «' + cb.name + '» напечатан на ПК'); refreshScreen(); }).catch(function (e) { toast('Не удалось: ' + e.message, true); });
     } else if (cb.type === 'shell') {
       toast('Выполняю «' + cb.name + '» на ПК…');
-      pcall('shell', { command: cb.value, shell: 'powershell', timeout: 60 }).then(function (r) { toast('«' + cb.name + '»: готово' + (r.exitCode ? ' (код ' + r.exitCode + ')' : '')); setTimeout(refreshScreen, 250); }).catch(function (e) { toast('Не удалось: ' + e.message, true); });
+      pcall('shell', { command: cb.value, shell: 'powershell', timeout: 60 }).then(function (r) { toast('«' + cb.name + '»: готово' + (r.exitCode ? ' (код ' + r.exitCode + ')' : '')); refreshScreen(); }).catch(function (e) { toast('Не удалось: ' + e.message, true); });
     } else {
-      pcall('keys', { key: cb.value }).then(function () { toast('Кнопка «' + cb.name + '» нажата'); setTimeout(refreshScreen, 120); }).catch(function (e) { toast('Не удалось: ' + e.message, true); });
+      pcall('keys', { key: cb.value }).then(function () { toast('Кнопка «' + cb.name + '» нажата'); refreshScreen(); }).catch(function (e) { toast('Не удалось: ' + e.message, true); });
     }
   }
   function renderCustomButtons() {
@@ -4911,7 +4939,7 @@ window.__orbitaWeb = !ORBITA_APP;
   $('pc-type-send').addEventListener('click', function () {
     var inp = $('pc-type-text'); var txt = inp.value;
     if (!txt) { toast('Введите текст для ввода на ПК', true); inp.focus(); return; }
-    pcall('type', { text: txt }).then(function () { toast('Текст напечатан на ПК'); inp.value = ''; setTimeout(refreshScreen, 200); }).catch(function (e) { toast('Не удалось напечатать: ' + e.message, true); });
+    pcall('type', { text: txt }).then(function () { toast('Текст напечатан на ПК'); inp.value = ''; refreshScreen(); }).catch(function (e) { toast('Не удалось напечатать: ' + e.message, true); });
   });
   $('pc-type-text').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('pc-type-send').click(); } });
 
@@ -5101,7 +5129,7 @@ window.__orbitaWeb = !ORBITA_APP;
         var row = document.createElement('div'); row.className = 'pc-list-row';
         var t = document.createElement('span'); t.className = 'pc-list-t'; t.textContent = '🪟 ' + w.title; t.title = w.title + ' (' + w.name + ')';
         var bf = document.createElement('button'); bf.type = 'button'; bf.className = 'pc-btn-sm'; bf.textContent = 'Активно'; bf.title = 'Переключиться на окно';
-        bf.addEventListener('click', function () { pcall('window_focus', { pid: w.pid }).then(function () { toast('Окно активировано на ПК'); setTimeout(refreshScreen, 400); }).catch(function (e) { toast(e.message, true); }); });
+        bf.addEventListener('click', function () { pcall('window_focus', { pid: w.pid }).then(function () { toast('Окно активировано на ПК'); refreshScreen(); }).catch(function (e) { toast(e.message, true); }); });
         var bc = document.createElement('button'); bc.type = 'button'; bc.className = 'pc-btn-sm danger'; bc.textContent = '✕'; bc.title = 'Закрыть окно';
         bc.addEventListener('click', function () { pcall('window_close', { pid: w.pid }).then(function () { toast('Закрываю окно на ПК'); setTimeout(loadWindows, 900); }).catch(function (e) { toast(e.message, true); }); });
         row.appendChild(t); row.appendChild(bf); row.appendChild(bc); box.appendChild(row);
