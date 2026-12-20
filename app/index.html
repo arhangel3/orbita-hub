@@ -45,13 +45,18 @@ button:disabled { opacity:.45; cursor:wait; }
 .profile-avatar { width:34px; height:34px; display:grid; place-items:center; border:1px solid #4b535f; background:#252d38; color:#d8dfe9; border-radius:50%; font-size:13px; }
 .profile-name { font-size:12px; flex:1; min-width:0; overflow-wrap:anywhere; }
 .main-chat { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; position:relative; }
-.top-bar { display:flex; align-items:center; gap:14px; min-height:78px; padding:calc(18px + env(safe-area-inset-top)) 34px 18px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.top-bar { display:flex; align-items:center; gap:14px; min-height:78px; padding:calc(18px + env(safe-area-inset-top)) 34px 18px; border-bottom:1px solid var(--border); flex-shrink:0; position:relative; }
 #current-chat-title { flex:1; min-width:0; font-size:13px !important; font-weight:600; color:#b7bdc8; }
 .model-label { color:var(--text-muted); font-size:11px; display:flex; align-items:center; gap:7px; white-space:nowrap; }
 .model-label::before { content:''; width:5px; height:5px; border-radius:50%; background:var(--primary); }
 .website-link { display:flex; align-items:center; gap:8px; font-size:11px; padding:9px 12px; border:1px solid var(--border); border-radius:8px; margin-left:8px; white-space:nowrap; }
 .website-link:hover { border-color:#5e6570; }
 .website-link .icon { width:14px; height:14px; }
+.app-tabs { display:flex; align-items:center; gap:4px; position:absolute; left:50%; transform:translateX(-50%); bottom:0; height:38px; }
+.app-tab { display:flex; align-items:center; gap:7px; background:none; border:0; color:var(--text-muted); font-size:12.5px; font-weight:700; padding:0 14px; height:100%; position:relative; white-space:nowrap; border-radius:8px 8px 0 0; }
+.app-tab:hover { color:var(--text-main); }
+.app-tab.active { color:var(--primary); }
+.app-tab.active::after { content:''; position:absolute; left:10px; right:10px; bottom:0; height:2px; background:var(--primary); border-radius:2px; }
 .menu-btn { display:none; align-items:center; justify-content:center; background:none; border:0; width:44px; height:44px; color:var(--text-main); }
 .overlay { display:none; position:absolute; inset:0; z-index:999; background:#070a10b3; }
 #chat-box { flex:1; min-height:0; display:flex; flex-direction:column; gap:28px; overflow:auto; padding:32px max(24px,calc((100% - 830px)/2)); overscroll-behavior:contain; }
@@ -213,6 +218,11 @@ textarea::placeholder { color:#8b94a3; }
       <div style="font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="current-chat-title">Новый чат</div>
       <span class="model-label">Орбита AI</span>
       <a class="website-link" href="https://orbitachat.ru/" target="_blank" rel="noopener noreferrer" aria-label="Открыть сайт Orbita"><span>Сайт Orbita</span>↗</a>
+      <div class="app-tabs" role="tablist" id="appTabs">
+        <button class="app-tab active" type="button" data-apptab="chat" role="tab" aria-selected="true">💬 Чат</button>
+        <button class="app-tab" type="button" data-apptab="pc" role="tab" aria-selected="false">⚡ ПК-агент</button>
+        <button class="app-tab" type="button" data-apptab="profile" role="tab" aria-selected="false">👤 Профиль</button>
+      </div>
     </div>
     
     <div id="chat-box"></div>
@@ -2139,6 +2149,7 @@ window.__orbitaWeb = !ORBITA_APP;
     });
   }
   pcBtn.addEventListener('click', function () { togglePcDrawer(); });
+  window.openPcAgent = function (open) { togglePcDrawer(open === false ? false : true); };
   $('pc-close').addEventListener('click', function () { togglePcDrawer(false); });
 
   /* ---------- запросы к локальному лончеру (только 127.0.0.1) ---------- */
@@ -4528,22 +4539,22 @@ window.__orbitaWeb = !ORBITA_APP;
   }
 
   function renderLogin(body, data) {
-    var html = '<div class="acc-eyebrow">Аккаунт Orbita</div><div class="acc-title">Вход в аккаунт</div>';
-    html += '<div class="acc-field"><span>Логин</span><input type="text" id="acc-login" placeholder="ваш логин" autocomplete="username"></div>';
-    html += '<div class="acc-field"><span>Пароль</span><input type="password" id="acc-password" placeholder="пароль" autocomplete="current-password"></div>';
+    var html = '<div class="acc-eyebrow">Аккаунт Orbita</div><div class="acc-title">Добро пожаловать</div>';
+    html += '<p style="font-size:13px;color:var(--text-muted);line-height:1.55;margin:0 0 16px;">Создайте аккаунт в один клик — ничего вводить не нужно. Логин придумается сам, и вы сразу попадёте в чат.</p>';
     html += '<div class="acc-err" id="acc-err"></div>';
-    html += '<button class="acc-btn primary block" type="button" data-acc="do-login">Войти</button>';
-    html += '<div class="acc-row"><button class="acc-link-btn" type="button" data-acc="go-register">Создать новый аккаунт</button>';
-    if (data.accounts.length) html += '<button class="acc-link-btn" type="button" data-acc="go-main">Назад к аккаунту на этом ПК</button>';
-    html += '</div>';
+    html += '<button class="acc-btn primary block" type="button" data-acc="quick-create" style="padding:14px 12px;font-size:14px;">⚡ Начать без регистрации</button>';
+    html += '<div class="acc-row"><button class="acc-link-btn" type="button" data-acc="orbita-oauth">🪐 Войти через аккаунт Orbita</button></div>';
+    html += '<div class="acc-sep"></div>';
     if (data.accounts.length) {
-      html += '<div class="acc-sep"></div><div class="acc-eyebrow" style="margin-bottom:8px">Аккаунты на этом ПК</div><div class="acc-list">';
+      html += '<div class="acc-eyebrow" style="margin-bottom:8px">Ваши аккаунты на этом ПК</div><div class="acc-list">';
       data.accounts.forEach(function (a) {
         html += '<div class="acc-item"><div class="acc-item-main"><div class="acc-item-name">' + esc(a.name || 'Аккаунт') + '</div><div class="acc-item-sub">' + (a.login && a.login !== 'local' ? '@' + esc(a.login) : 'локальный') + (a.orbita && a.orbita.username ? ' · Orbita @' + esc(a.orbita.username) : '') + '</div></div><button class="acc-btn" type="button" data-acc="switch" data-id="' + esc(a.id) + '">Войти</button></div>';
       });
       html += '</div>';
+      html += '<div class="acc-note">История и аккаунты хранятся на этом ПК. Каждый аккаунт входит одним нажатием.</div>';
+    } else {
+      html += '<div class="acc-note">Сообщения, друзья и чаты хранятся на этом ПК. Всё бесплатно, без ключей.</div>';
     }
-    html += '<div class="acc-note">Аккаунты хранятся на этом ПК. Локальный аккаунт без пароля входит по кнопке «Войти» в списке ниже.</div>';
     body.innerHTML = html;
     $('acc-body').querySelectorAll('[data-acc]').forEach(function (b) {
       b.addEventListener('click', function () { onAccAction(b.getAttribute('data-acc'), b.getAttribute('data-id')); });
@@ -4573,6 +4584,19 @@ window.__orbitaWeb = !ORBITA_APP;
     if (act === 'go-login') { accView = 'login'; renderAccDialog(); return; }
     if (act === 'go-main') { accView = 'main'; renderAccDialog(); return; }
     if (act === 'add') { accView = 'register'; renderAccDialog(); return; }
+    if (act === 'quick-create') {
+      var qd = loadAccounts();
+      var qacc = currentAccount(qd);
+      var qlogin = 'user' + Math.random().toString(36).slice(2, 8);
+      var qname = 'Пользователь';
+      if (qacc) saveCurrentAccountData(qd);
+      var qnewAcc = { id: 'acc_' + Date.now().toString(36), name: qname, login: qlogin, salt: '', pass: '', createdAt: Date.now(), chats: [], profile: { name: qname }, orbita: null };
+      qd.accounts.push(qnewAcc);
+      saveAccounts(qd);
+      activateAccount(qd, qnewAcc);
+      showToast('Готово! Вы вошли без регистрации. @' + qlogin);
+      return;
+    }
     if (act === 'open-orbita') { window.open('https://orbitachat.ru/', '_blank', 'noopener'); return; }
     if (act === 'logout') {
       if (acc) saveCurrentAccountData(data);
@@ -4670,6 +4694,28 @@ window.__orbitaWeb = !ORBITA_APP;
   }
 
   window.changeProfile = function () { openAccDialog(); };
+
+  /* ===== Верхние вкладки приложения: Чат / ПК-агент / Профиль ===== */
+  function updateAppTabs(active) {
+    document.querySelectorAll('.app-tab').forEach(function (t) {
+      var on = t.getAttribute('data-apptab') === active;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('.app-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var name = tab.getAttribute('data-apptab');
+      updateAppTabs(name);
+      if (name === 'pc') {
+        if (window.openPcAgent) window.openPcAgent(true);
+        updateAppTabs('chat');
+      } else if (name === 'profile') {
+        openAccDialog();
+        updateAppTabs('chat');
+      }
+    });
+  });
 
   /* ===== Вход через Орбиту (OAuth 2.0, PKCE) ===== */
   var ORBITA_OAUTH = {
