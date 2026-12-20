@@ -470,25 +470,23 @@ body.modal-open{overflow:hidden}
                 <div class="field"><label for="smtp-name">Ваше имя в письмах</label><input class="input" id="smtp-name" type="text" maxlength="60" placeholder="Например, Рома" autocomplete="off"></div>
               </div>
 
-              <details class="smtp-advanced" id="ext-box">
-                <summary id="ext-summary">Отправка на другие почты: Mail.ru, Яндекс, Gmail…</summary>
-                <p class="hint" style="margin:2px 0 8px">Чтобы письма уходили на Mail.ru, Яндекс Почту и любые другие адреса, выберите свой почтовый сервис и укажите адрес и <b>пароль приложения</b>. Это разовая настройка — дальше письма отправляются на любой адрес без анкет.</p>
-                <div class="smtp-row">
-                  <div class="field"><label for="ext-provider">Почтовый сервис</label>
-                    <select class="input" id="ext-provider">
-                      <option value="">Не подключено</option>
-                      <option value="mailru">Mail.ru</option>
-                      <option value="yandex">Яндекс Почта</option>
-                      <option value="gmail">Gmail</option>
-                      <option value="rambler">Рамблер Почта</option>
-                      <option value="outlook">Outlook / Hotmail</option>
-                      <option value="other">Другое (SMTP вручную)</option>
-                    </select>
-                  </div>
-                  <div class="field"><label for="ext-email">Ваш адрес на этом сервисе</label><input class="input" id="ext-email" type="email" placeholder="name@mail.ru" autocomplete="off" spellcheck="false"></div>
-                </div>
+              <details class="smtp-advanced" id="ext-box" open>
+                <summary id="ext-summary">Подключить почту: свой адрес на домене</summary>
+                <p class="hint" style="margin:2px 0 8px">Введите адрес и <b>пароль приложения</b> — серверы (SMTP/IMAP) подставятся сами по домену. Больше ничего заполнять не нужно.</p>
+                <div class="field"><label for="ext-email">Ваш почтовый адрес</label><input class="input" id="ext-email" type="email" placeholder="name@orbitachat.ru" autocomplete="off" spellcheck="false"></div>
                 <div class="field"><label for="ext-pass">Пароль приложения</label><input class="input" id="ext-pass" type="password" placeholder="Пароль приложения (не обычный пароль)" autocomplete="new-password"></div>
-                <p class="hint" id="ext-help" style="margin-top:0">Для Mail.ru: Настройки → Безопасность → Пароли для внешних приложений. Для Яндекса: Яндекс ID → Безопасность → Пароли приложений. Обычный пароль почта не примет — это защита вашего ящика.</p>
+                <div class="field" id="ext-provider-row"><label for="ext-provider">Почтовый сервис (если не определился по домену)</label>
+                  <select class="input" id="ext-provider">
+                    <option value="">Автоматически</option>
+                    <option value="yandex">Яндекс 360 / Почта</option>
+                    <option value="mailru">Mail.ru</option>
+                    <option value="gmail">Gmail</option>
+                    <option value="rambler">Рамблер Почта</option>
+                    <option value="outlook">Outlook / Hotmail</option>
+                    <option value="other">Другое (SMTP вручную)</option>
+                  </select>
+                </div>
+                <p class="hint" id="ext-help" style="margin-top:0">Для Яндекса: Яндекс ID → Безопасность → <b>Пароли приложений</b> → создать пароль для «Почты». Для Mail.ru: Настройки → Безопасность → Пароли для внешних приложений. Обычный пароль почта не примет.</p>
                 <div class="smtp-row" id="ext-custom" hidden>
                   <div class="field"><label for="ext-host">SMTP-сервер</label><input class="input" id="ext-host" type="text" placeholder="smtp.example.com" autocomplete="off" spellcheck="false"></div>
                   <div class="field"><label for="ext-port">Порт</label><input class="input" id="ext-port" type="number" value="465"></div>
@@ -500,11 +498,11 @@ body.modal-open{overflow:hidden}
 
               <p class="field-error" id="smtp-error" role="alert" hidden></p>
               <div class="cta-row">
-                <button class="btn btn-primary" type="submit">Сохранить и подключить</button>
+                <button class="btn btn-primary" type="submit">Подключить почту</button>
                 <button class="btn" type="button" id="smtp-test">Проверить подключение</button>
                 <button class="btn danger-outline" type="button" id="smtp-clear" hidden>Отключить</button>
               </div>
-              <p class="hint">Ящик Orbita.local работает на этом устройстве. Письма на Mail.ru, Яндекс Почту и другие внешние адреса уходят через ваш почтовый сервис — настраивается один раз в блоке выше.</p>
+              <p class="hint">Ваша почта работает как обычная: свой адрес, отправка на любые адреса и приём писем с Mail.ru, Яндекса, Gmail. Все серверы определяются автоматически по домену вашего адреса.</p>
             </form>
             <div class="panel privacy-card">
               <h3>Приватность и доверие</h3>
@@ -694,6 +692,7 @@ body.modal-open{overflow:hidden}
   var EXT_PRESETS = {
     mailru:  { label: 'Mail.ru', host: 'smtp.mail.ru', port: 465, secure: 'ssl', imapHost: 'imap.mail.ru', imapPort: 993, imapSecure: 'ssl', placeholder: 'name@mail.ru' },
     yandex:  { label: 'Яндекс Почта', host: 'smtp.yandex.ru', port: 465, secure: 'ssl', imapHost: 'imap.yandex.ru', imapPort: 993, imapSecure: 'ssl', placeholder: 'name@yandex.ru' },
+    yadomain: { label: 'Свой домен (Яндекс 360)', host: 'smtp.yandex.ru', port: 465, secure: 'ssl', imapHost: 'imap.yandex.ru', imapPort: 993, imapSecure: 'ssl', placeholder: 'name@ваш-домен.ru' },
     gmail:   { label: 'Gmail', host: 'smtp.gmail.com', port: 465, secure: 'ssl', imapHost: 'imap.gmail.com', imapPort: 993, imapSecure: 'ssl', placeholder: 'name@gmail.com' },
     rambler: { label: 'Рамблер Почта', host: 'smtp.rambler.ru', port: 465, secure: 'ssl', imapHost: 'imap.rambler.ru', imapPort: 993, imapSecure: 'ssl', placeholder: 'name@rambler.ru' },
     outlook: { label: 'Outlook / Hotmail', host: 'smtp-mail.outlook.com', port: 587, secure: 'starttls', imapHost: 'outlook.office365.com', imapPort: 993, imapSecure: 'ssl', placeholder: 'name@outlook.com' },
@@ -767,8 +766,9 @@ body.modal-open{overflow:hidden}
     var help = $('#ext-help');
     if (help) {
       if (p === 'mailru') help.innerHTML = 'Для Mail.ru: Настройки → Безопасность → <b>Пароли для внешних приложений</b> → создать пароль и вставить сюда. Обычный пароль Mail.ru не примет.';
-      else if (p === 'yandex') help.innerHTML = 'Для Яндекса: Яндекс ID → Безопасность → <b>Пароли приложений</b> → создать пароль для «Почты» и вставить сюда.';
+      else if (p === 'yandex' || p === 'yadomain') help.innerHTML = 'Для Яндекса: Яндекс ID → Безопасность → <b>Пароли приложений</b> → создать пароль для «Почты» и вставить сюда. Для своего домена (Яндекс 360) — там же, в настройках организации → «Пароли приложений».';
       else if (p === 'gmail') help.innerHTML = 'Для Gmail: Аккаунт Google → Безопасность → <b>Пароли приложений</b> (нужна двухэтапная аутентификация).';
+      else if (p === 'other') help.innerHTML = 'Обычный пароль почта не примет — вставьте <b>пароль приложения</b> из настроек безопасности вашего почтового сервиса.';
       else help.innerHTML = 'Обычный пароль почта не примет — вставьте <b>пароль приложения</b> из настроек безопасности вашего почтового сервиса.';
     }
   }
@@ -776,8 +776,8 @@ body.modal-open{overflow:hidden}
     cfg = cfg || smtpLoad();
     var sum = $('#ext-summary');
     if (sum) sum.textContent = externalSenderConfigured(cfg)
-      ? ('Отправка на другие почты: ' + extProviderLabel(cfg.provider) + ' · ' + cfg.email + ' (настроено)')
-      : 'Отправка на другие почты: Mail.ru, Яндекс, Gmail… (настроить)';
+      ? ('Почта подключена: ' + cfg.email + ' · ' + extProviderLabel(cfg.provider) + ' (настроено)')
+      : 'Подключить почту: свой адрес на домене (Яндекс 360, Mail.ru, Gmail…)';
   }
   function smtpFillForm(cfg) {
     cfg = cfg || smtpLoad();
@@ -795,8 +795,9 @@ body.modal-open{overflow:hidden}
   }
   function smtpFormData() {
     var provider = ($('#ext-provider') && $('#ext-provider').value) || '';
-    var preset = EXT_PRESETS[provider] || null;
     var email = (($('#ext-email') && $('#ext-email').value) || '').trim();
+    if (!provider && email) provider = providerByDomain(email);
+    var preset = EXT_PRESETS[provider] || null;
     var pass = ($('#ext-pass') && $('#ext-pass').value) || '';
     var nm = (($('#smtp-name') && $('#smtp-name').value) || '').trim();
     var custom = provider === 'other';
@@ -810,6 +811,17 @@ body.modal-open{overflow:hidden}
       host: host, port: port, secure: secure, login: email, pass: pass,
       imapHost: preset ? (preset.imapHost || '') : '', imapPort: preset ? (preset.imapPort || 993) : 993, imapSecure: preset ? (preset.imapSecure || 'ssl') : 'ssl'
     };
+  }
+  function providerByDomain(addr) {
+    var d = String(addr || '').split('@')[1] || '';
+    d = d.trim().toLowerCase();
+    if (d.indexOf('mail.ru') >= 0 || d.indexOf('bk.ru') >= 0 || d.indexOf('list.ru') >= 0 || d.indexOf('inbox.ru') >= 0) return 'mailru';
+    if (d.indexOf('yandex.') >= 0) return 'yandex';
+    if (d.indexOf('gmail.com') >= 0) return 'gmail';
+    if (d.indexOf('rambler.') >= 0) return 'rambler';
+    if (d.indexOf('outlook.') >= 0 || d.indexOf('hotmail.') >= 0 || d.indexOf('live.') >= 0) return 'outlook';
+    if (d === 'orbitachat.ru' || d === 'orbita.local') return 'yadomain';
+    return '';
   }
   function mailApi(path, payload) {
     return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(function (r) {
@@ -941,8 +953,8 @@ body.modal-open{overflow:hidden}
   function smtpValidate(cfg) {
     if (!/^[^\s@]+@orbita\.local$/i.test(cfg.orbitaEmail)) return { field: '#smtp-email', error: 'Укажите адрес своего ящика вида name@orbita.local.' };
     if (cfg.provider) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.email)) return { field: '#ext-email', error: 'Укажите ваш адрес почты на выбранном сервисе.' };
-      if (!cfg.host) return { field: '#ext-host', error: 'Укажите SMTP-сервер.' };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.email)) return { field: '#ext-email', error: 'Укажите ваш почтовый адрес.' };
+      if (cfg.provider === 'other' && !cfg.host) return { field: '#ext-host', error: 'Укажите SMTP-сервер.' };
       if (!cfg.pass) return { field: '#ext-pass', error: 'Введите пароль приложения от почты (обычный пароль сервис не примет).' };
     }
     return null;
