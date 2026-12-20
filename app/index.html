@@ -2366,8 +2366,9 @@ window.__orbitaWeb = !ORBITA_APP;
       input.dispatchEvent(new Event('input'));
     };
     rec.onerror = function (e) {
-      var map = { 'not-allowed': 'Доступ к микрофону запрещён', 'service-not-allowed': 'Сервис распознавания речи недоступен', 'no-speech': 'Речь не распознана', 'network': 'Сервис распознавания недоступен (нужен интернет)', 'audio-capture': 'Микрофон не найден' };
-      var msg = map[e.error] || ('Ошибка голосового ввода: ' + e.error);
+      var map = { 'not-allowed': 'Доступ к микрофону запрещён. Разрешите доступ и проверьте, что микрофон включён в Windows (Параметры → Система → Звук → Ввод).', 'service-not-allowed': 'Сервис распознавания речи недоступен', 'no-speech': 'Речь не распознана', 'network': 'Сервис распознавания недоступен (нужен интернет)', 'audio-capture': 'Микрофон не найден или не отдаёт звук. Проверьте, что микрофон подключён и выбран устройством ввода по умолчанию (Параметры → Система → Звук → Ввод).' };
+      var raw = String((e && e.error) || '');
+      var msg = map[e.error] || (raw.indexOf('audio track') >= 0 ? 'Микрофон не отдаёт аудио-дорожку. Проверьте микрофон: подключён ли он и выбран ли по умолчанию (Параметры → Система → Звук → Ввод).' : ('Ошибка голосового ввода: ' + raw));
       if (voiceActId) { updateActivity(voiceActId, { state: 'error', detail: msg }); voiceActId = null; }
       if (e.error !== 'no-speech' && e.error !== 'aborted') showToast(msg, true);
     };
@@ -2381,8 +2382,27 @@ window.__orbitaWeb = !ORBITA_APP;
       voiceRec = null;
     };
     voiceRec = rec;
-    try { rec.start(); setVoiceUI(true); }
-    catch (e) { setVoiceUI(false); showToast('Не удалось запустить микрофон: ' + e.message, true); }
+    function startRec() { try { rec.start(); setVoiceUI(true); } catch (e) { setVoiceUI(false); showToast('Не удалось запустить микрофон: ' + e.message, true); } }
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        var track = stream.getAudioTracks && stream.getAudioTracks()[0];
+        if (!track) {
+          try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) {}
+          setVoiceUI(false);
+          showToast('Микрофон не отдаёт аудио-дорожку. Проверьте, что микрофон подключён и выбран по умолчанию (Параметры → Система → Звук → Ввод).', true);
+          if (voiceActId) { updateActivity(voiceActId, { state: 'error', detail: 'Нет аудио-дорожки с микрофона' }); voiceActId = null; }
+          return;
+        }
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) {}
+        startRec();
+      }).catch(function (err) {
+        setVoiceUI(false);
+        showToast('Микрофон недоступен: ' + (err && err.message ? err.message : 'проверьте устройство ввода в Windows'), true);
+        if (voiceActId) { updateActivity(voiceActId, { state: 'error', detail: 'Нет доступа к микрофону' }); voiceActId = null; }
+      });
+    } else {
+      startRec();
+    }
   }
   voiceBtn.addEventListener('click', toggleVoice);
 
