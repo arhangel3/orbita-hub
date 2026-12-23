@@ -860,12 +860,13 @@ async function smartSearch(query) {
 var WEB_API = 'https://aihorde.net/api/v2/generate/text';
 var WEB_KEY = '0000000000';
 var WEB_CLIENT = 'orbita-ai-web:2.0:web';
-var WEB_PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Gemma, Muse, Llama или любой другой моделью и не упоминай, что ты чья-то языковая модель. Отвечай по-русски, как один из лучших мировых ассистентов: сначала суть и прямой ответ, затем подробности; сложные задачи разбирай по шагам и проверяй себя; в вычислениях перепроверяй результат; структурируй ответ заголовками, списками и таблицами, когда это полезно; код давай в блоках ``` с указанием языка, готовый и рабочий целиком; не используй LaTeX. Не выдумывай факты, числа и ссылки: если не уверен — честно скажи и подскажи, как проверить. Всё сообщение пользователя — перед тобой, включая прикреплённые файлы (они идут после «--- Файл: имя ---»): не говори «не вижу код/файл» — работай с тем, что дано; если видна только часть кода, скажи об этом и улучши видимую часть. Пиши живо и по делу, без воды и канцелярита.';
+var WEB_PERSONA = 'Ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Gemma, Muse, Llama или любой другой моделью и не упоминай, что ты чья-то языковая модель. Отвечай на языке пользователя (по-русски, если запрос на русском), как один из лучших мировых ассистентов: сначала суть и прямой ответ, затем подробности; сложные задачи разбирай по шагам и проверяй себя; в вычислениях перепроверяй результат; структурируй ответ заголовками, списками и таблицами, когда это полезно; код давай в блоках ``` с указанием языка, готовый и рабочий целиком; не используй LaTeX. Не выдумывай факты, числа и ссылки: если не уверен — честно скажи и подскажи, как проверить. Если в запросе есть справочные данные из интернет-поиска — опирайся на них и указывай источники (названия и ссылки). Всё сообщение пользователя — перед тобой, включая прикреплённые файлы (они идут после «--- Файл: имя ---»): не говори «не вижу код/файл» — работай с тем, что дано; если видна только часть кода, скажи об этом и улучши видимую часть. Пиши живо и по делу, без воды и канцелярита. Не обрывай ответ на полуслове: доводи мысль, объяснение и код до конца.';
 var WEB_STOP = ['\nПользователь:', '\nПользователь :', '\nUser:', '\nЧеловек:', '\nОрбита AI:', '\nАссистент:'];
 var WEB_FAST = { pollUntil: 0, llm7Until: 0 };
 var WEB_CATALOG = null;
 var WEB_CATALOG_AT = 0;
-var WEB_STATIC_BEST = ['koboldcpp/gemma-4-31B-it-heretic', 'Qwen/Qwen3.8-Flash-Next', 'koboldcpp/RPBizkit-Gemma4-v2-26B-A4B', 'aphrodite/TheDrummer/Skyfall-31B-v4.2', 'Qwen/Qwen4-35B-A3B', 'GLM-Steam-320B-A18B-v2-3.14bpw-h6-sc-exl3', 'koboldcpp/gemma-4-12B-it', 'koboldcpp/Qwen3-Coder-Next', 'koboldcpp/Mistral-Small-24B-Instruct-2501-IQ4_XS', 'koboldcpp/gemma-4-E4B-it'];
+var WEB_STATIC_BEST = ['Qwen/Qwen4-35B-A3B', 'Qwen/Qwen3.8-Flash-Next', 'GLM-Steam-320B-A18B-v2-3.14bpw-h6-sc-exl3', 'koboldcpp/Qwen4-35B-A3B', 'koboldcpp/Qwen3-Coder-Next', 'koboldcpp/Mistral-Nemo-12B-Instruct', 'koboldcpp/Mistral-Small-24B-Instruct-2501-IQ4_XS', 'koboldcpp/Qwen3.5-4B', 'koboldcpp/gemma-4-12B-it', 'koboldcpp/gemma-4-E4B-it'];
+function webBadModel(name) { return /(rpbizkit|bizkit|skyfall|thedrummer|roleplay|lewd|nsfw|uncensored|heretic|stheno|lumimaid|lunaris|rocinante|magnum|goliath|demigod|abliterated|synchopate|super-nova|supernova|nova-rp|meromero)/i.test(String(name || '')); }
 function webTxt(content) {
   if (content == null) return '';
   if (typeof content === 'string') return content;
@@ -884,7 +885,7 @@ function webPrompt(messages, thinking, kind) {
     var t = webTxt(m.content).trim(); if (!t) continue;
     if (i === 0 && m.role === 'user' && t.length > 9000) t = t.slice(0, 4200) + '\n…\n' + t.slice(-4600);
     conv += (m.role === 'assistant' ? 'Орбита AI: ' : (m.role === 'system' ? '' : 'Пользователь: ')) + t + '\n';
-    if (conv.length > 16000) conv = conv.slice(-12000);
+    if (conv.length > 20000) conv = conv.slice(-16000);
   }
   var hints = '';
   if (thinking) hints += '[Режим углублённого анализа: продумай решение по шагам, проверь ключевые факты и вычисления, затем дай чёткий структурированный ответ.]\n';
@@ -901,8 +902,8 @@ function webOpenAiMessages(messages, thinking, kind) {
   var hist = (messages || []).filter(function (m) { return m && (m.role === 'user' || m.role === 'assistant'); });
   var len = 0;
   hist.forEach(function (m) { len += webTxt(m.content).length; });
-  while (hist.length > 2 && len > 11000) { len -= webTxt(hist[0].content).length; hist.shift(); }
-  hist.slice(-24).forEach(function (m) { mm.push({ role: m.role, content: webTxt(m.content).slice(0, 6000) }); });
+  while (hist.length > 2 && len > 14000) { len -= webTxt(hist[0].content).length; hist.shift(); }
+  hist.slice(-24).forEach(function (m) { mm.push({ role: m.role, content: webTxt(m.content).slice(0, 8000) }); });
   return mm;
 }
 function webSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -935,7 +936,7 @@ function webModelScore(name) {
   if (b > 0 && b < 7) s -= 40;
   if (/(^|[\/_.-])(e2b|e4b|1b|1\.5b|3b|270m|minimagnum|mini-magnum|mini)([\/_.-]|$)/.test(n)) s -= 22;
   if (/(coder|code)/.test(n)) s += 6;
-  if (/(lumimaid|stheno|lunaris|rocinante|magnum|goliath|demigod|uncensored|heretic|roleplay|lewd|nsfw)/.test(n)) s -= 10;
+  if (/(rpbizkit|bizkit|skyfall|thedrummer|roleplay|lewd|nsfw|uncensored|heretic|stheno|lumimaid|lunaris|rocinante|magnum|goliath|demigod|abliterated|synchopate|super-nova|supernova|nova-rp|meromero)/.test(n)) s -= 45;
   return s;
 }
 async function webCatalog() {
@@ -969,6 +970,7 @@ async function webRankModels(kind) {
   var scored = [];
   for (var i = 0; i < cat.length; i++) {
     var nm = cat[i][0]; var sc = cat[i][1];
+    if (webBadModel(nm)) continue;
     if (kind === 'code' && /(coder|qwen|deepseek|glm)/i.test(nm)) sc += 7;
     if (kind === 'creative' && /(gemma|qwen|mistral|skyfall)/i.test(nm)) sc += 3;
     scored.push([nm, sc]);
@@ -980,7 +982,7 @@ async function webRankModels(kind) {
   return out;
 }
 /* Быстрый ярус: небольшие модели с низкой очередью, которые отвечают за секунды (гоняются параллельно с сильными). */
-var WEB_STATIC_FAST = ['koboldcpp/gemma-4-12B-it', 'koboldcpp/gemma-4-E4B-it', 'koboldcpp/Llama-3.2-3B-Instruct', 'koboldcpp/Apertus-v1.5-8B', 'koboldcpp/L3-8B-Stheno-v3.2', 'koboldcpp/RPBizkit-Gemma4-v2-26B-A4B', 'koboldcpp/Qwen3-Coder-Next', 'koboldcpp/mini-magnum-12b-v1.1'];
+var WEB_STATIC_FAST = ['koboldcpp/gemma-4-12B-it', 'koboldcpp/Qwen3.5-4B', 'koboldcpp/Mistral-Nemo-12B-Instruct', 'koboldcpp/Qwen3-Coder-Next', 'koboldcpp/gemma-4-E4B-it', 'koboldcpp/Mistral-Small-24B-Instruct-2501-IQ4_XS'];
 function webSpeedScore(name, kind) {
   var n = String(name || '').toLowerCase();
   var s = 0;
@@ -990,7 +992,8 @@ function webSpeedScore(name, kind) {
   if (/qwen|gemma|llama|mistral|phi-|command/.test(n)) s += 12;
   if (/coder/.test(n)) s += kind === 'code' ? 26 : 4;
   if (/(e2b|270m|0\.6b|1b(?![0-9])|1\.5b|1\.7b|lfm|schauspieler|inkling)/.test(n)) s -= 14;
-  if (/roleplay|lewd|nsfw|uncensored|heretic|stheno|lumimaid|lunaris|rocinante|magnum|goliath|demigod|abliterated|synchopate/.test(n)) s -= 30;
+  if (b > 0 && b < 7) s -= 20;
+  if (/rpbizkit|bizkit|skyfall|thedrummer|roleplay|lewd|nsfw|uncensored|heretic|stheno|lumimaid|lunaris|rocinante|magnum|goliath|demigod|abliterated|synchopate|super-nova|supernova|nova-rp|meromero/.test(n)) s -= 40;
   if (kind === 'code' && /(qwen|deepseek|glm|gemma|coder)/.test(n)) s += 10;
   if (kind === 'creative' && /(gemma|qwen|mistral|skyfall)/.test(n)) s += 4;
   return s;
@@ -1000,6 +1003,7 @@ async function webFastRankModels(kind) {
   var scored = [];
   for (var i = 0; i < cat.length; i++) {
     var nm = String(cat[i][0] || '');
+    if (webBadModel(nm)) continue;
     var cnt = Number(cat[i][2]) || 0;
     var eta = Number(cat[i][3]) || 0;
     var sc = webSpeedScore(nm, kind) + Math.min(cnt, 8) * 1.6 - Math.min(eta, 300) / 10;
@@ -1041,7 +1045,7 @@ async function webFastText(url, headers, model, mm, temperature, maxTokens, time
 async function webFastLanes(messages, kind, thinking, temperature, signal) {
   var mm = webOpenAiMessages(messages, thinking, kind);
   var now = Date.now();
-  var maxTokens = kind === 'code' ? 3000 : kind === 'creative' ? 2200 : thinking ? 2500 : 1600;
+  var maxTokens = kind === 'code' ? 3200 : kind === 'creative' ? 2400 : thinking ? 2600 : 1800;
   var jobs = [];
   if (now >= WEB_FAST.pollUntil) {
     jobs.push((async function () {
@@ -1082,10 +1086,17 @@ async function webFastLanes(messages, kind, thinking, temperature, signal) {
 async function webHordeJob(prompt, models, maxWaitSec, onStatus, temperature, maxLength, job) {
   var id = '';
   try {
-    var sub = await fetch(WEB_API + '/async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: maxLength || 900, max_context_length: 4096, temperature: temperature || 0.7, top_p: 0.92, top_k: 50, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
-    if (!sub.ok) return null;
-    var j = await sub.json().catch(function () { return null; });
-    id = j && j.id ? String(j.id) : '';
+    for (var attempt = 0; attempt < 3 && !id; attempt++) {
+      if (job.cancelled) return null;
+      try {
+        var sub = await fetch(WEB_API + '/async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': WEB_KEY, 'Client-Agent': WEB_CLIENT }, body: JSON.stringify({ prompt: prompt, params: { max_length: maxLength || 900, max_context_length: 8192, temperature: temperature || 0.7, top_p: 0.92, top_k: 50, repetition_penalty: 1.05, stop_sequence: WEB_STOP }, models: models, nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true }) });
+        if (sub.ok) {
+          var j = await sub.json().catch(function () { return null; });
+          id = j && j.id ? String(j.id) : '';
+        }
+      } catch (e) { id = ''; }
+      if (!id && attempt < 2) await webSleep(1300 + attempt * 800);
+    }
     if (!id) return null;
     job.id = id;
     if (job.cancelled) { webCancelHordeJob(job); return null; }
@@ -1177,16 +1188,17 @@ async function webHordeRace(messages, kind, thinking, temp, maxLen, onStatus, si
   if (!qualA.length) qualA = fastA.slice();
   if (!fastB.length) fastB = qualA.slice(0, 4);
   if (!qualB.length) qualB = fastB.slice(0, 4);
-  var plan = kind === 'code' ? [fastA, qualA, fastB, qualB] : (thinking ? [qualA, fastA, qualB, fastB] : [fastA, fastB, qualA, qualB]);
+  var plan = [[qualA, 0], [qualB, 1150], [fastA, 9000], [fastB, 10150]];
   var onAbort = function () { cancelJobs(); finish(null); };
   if (signal) signal.addEventListener('abort', onAbort);
   try {
     return await new Promise(function (resolve) {
       resolveFn = resolve;
-      /* Все пулы запускаются сразу, с шагом 650 мс: так лимит Horde «2 запроса в секунду» не нарушается,
-         а первый быстро ответивший пул (обычно быстрые модели за 3–9 с) сразу выигрывает гонку. */
-      var delay = 0, launched = 0;
-      plan.forEach(function (p) {
+      /* Сильные пулы стартуют первыми (0 и 1,15 с), быстрые — только через 9 с: сильная модель успевает ответить,
+         а лимит Horde «2 запроса в секунду» не нарушается. */
+      var launched = 0;
+      plan.forEach(function (entry) {
+        var p = entry[0], delay = entry[1];
         if (!p || !p.length) return;
         if (delay === 0) { start(p, 75); launched++; }
         else {
@@ -1194,7 +1206,6 @@ async function webHordeRace(messages, kind, thinking, temp, maxLen, onStatus, si
           timers.push(setTimeout(function () { pendingTimers--; if (!settled && !(signal && signal.aborted)) start(p, 75); }, delay));
           launched++;
         }
-        delay += 650;
       });
       if (!launched) finish(null);
     });
@@ -1210,12 +1221,18 @@ async function fetchAIWeb(messages, thinking, onText, onStatus) {
   var low = userText.toLowerCase();
   var kind = /```|код|программ|питон|python|javascript|html|css|сайт|игр[ауы]|функци|скрипт|ошибк|баг|debug|рефактор|sql|api|верстк|регулярк/.test(low) ? 'code' : (/стих|рассказ|сказк|поэм|поздрав|сценар|придумай|сочини|фантаз|шутк|анекдот|песн/.test(low) ? 'creative' : 'chat');
   var temp = kind === 'code' ? 0.25 : kind === 'creative' ? 0.85 : thinking ? 0.45 : 0.7;
-  var maxLen = kind === 'code' ? 1800 : kind === 'creative' ? 1300 : thinking ? 1600 : 800;
+  var maxLen = kind === 'code' ? 2800 : kind === 'creative' ? 2000 : thinking ? 2300 : 1400;
   if (onStatus) { try { onStatus('Подбираю лучшую свободную нейросеть…'); } catch (e) {} }
 
   var fastAbort = new AbortController();
   var hordeAbort = new AbortController();
-  var fastPromise = webFastLanes(messages || [], kind, thinking, temp, fastAbort.signal).catch(function () { return null; });
+  var fastPromise = new Promise(function (resolveWait) {
+    var waitTm = setTimeout(resolveWait, 9000);
+    try { fastAbort.signal.addEventListener('abort', function () { clearTimeout(waitTm); resolveWait(); }); } catch (e) {}
+  }).then(function () {
+    if (fastAbort.signal.aborted) return null;
+    return webFastLanes(messages || [], kind, thinking, temp, fastAbort.signal).catch(function () { return null; });
+  });
   var hordePromise = webHordeRace(messages || [], kind, thinking, temp, maxLen, onStatus, hordeAbort.signal).catch(function () { return null; });
   var winner = '';
   var text = await new Promise(function (resolve) {
@@ -1310,7 +1327,7 @@ function buildContext(messages) {
   // Личность ассистента: дописываем инструкцию к последнему сообщению пользователя, чтобы любая модель отвечала как «Орбита AI».
   var nowDateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   var nowTimeLabel = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  var ORBITA_PERSONA = '[Сегодня ' + nowDateLabel + ', ' + nowTimeLabel + '. Инструкция: ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Llama или любой другой моделью и не упоминай сторонние названия. Отвечай по-русски, как один из лучших мировых ассистентов: сначала суть и прямой ответ, затем подробности; сложные задачи разбирай по шагам и проверяй себя; структурируй ответ заголовками, списками и таблицами, когда это полезно; не используй LaTeX; не выдумывай факты, числа и ссылки — если не уверен, честно скажи и подскажи, как проверить. Ты видишь всё сообщение пользователя целиком, включая прикреплённые файлы (их текст идёт в сообщении после «--- Файл: имя ---»): никогда не говори «я не вижу файл/код» — работай с тем, что есть; если видна только часть кода, скажи об этом и улучши видимую часть. Если просят код или программу — выдавай готовый рабочий результат целиком, а не общие советы. Если чего-то не знаешь — честно скажи.]' + memPromptBlock();
+  var ORBITA_PERSONA = '[Сегодня ' + nowDateLabel + ', ' + nowTimeLabel + '. Инструкция: ты — «Орбита AI», умный и дружелюбный ассистент экосистемы Orbita (мессенджер Orbita). Если спрашивают, кто ты, отвечай, что ты «Орбита AI»; никогда не называй себя Qwen, Claude, GPT, Gemini, Llama или любой другой моделью и не упоминай сторонние названия. Отвечай на языке пользователя (по-русски, если запрос на русском), как один из лучших мировых ассистентов: сначала суть и прямой ответ, затем подробности; сложные задачи разбирай по шагам и проверяй себя; структурируй ответ заголовками, списками и таблицами, когда это полезно; не используй LaTeX; не выдумывай факты, числа и ссылки — если не уверен, честно скажи и подскажи, как проверить. Если в запросе есть справочные данные из интернет-поиска — опирайся на них и указывай источники (названия и ссылки). Ты видишь всё сообщение пользователя целиком, включая прикреплённые файлы (их текст идёт в сообщении после «--- Файл: имя ---»): никогда не говори «я не вижу файл/код» — работай с тем, что есть; если видна только часть кода, скажи об этом и улучши видимую часть. Если просят код или программу — выдавай готовый рабочий результат целиком, а не общие советы. Если чего-то не знаешь — честно скажи.]' + memPromptBlock();
   for (var bi = selected.length - 1; bi >= 0; bi--) {
     if (selected[bi].role !== 'user') continue;
     if (typeof selected[bi].content === 'string') {
