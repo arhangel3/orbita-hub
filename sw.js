@@ -1,5 +1,5 @@
 /* Orbita AI hub: офлайн-кэш оболочки сайта и приложения */
-var CACHE = 'orbita-hub-v18';
+var CACHE = 'orbita-hub-v19';
 var ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ var ASSETS = [
   './pc/index.html',
   './app/',
   './app/index.html',
+  './study/',
+  './study/index.html',
   './manifest.webmanifest',
   './icons/favicon-64.png',
   './icons/icon-192.png',
