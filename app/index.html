@@ -892,10 +892,11 @@ function webPrompt(messages, thinking, kind) {
   if (thinking) hints += '[Режим углублённого анализа: продумай решение по шагам, проверь ключевые факты и вычисления, затем дай чёткий структурированный ответ.]\n';
   if (kind === 'code') hints += '[Задача по программированию: дай готовый рабочий результат целиком, без сокращений и заглушек; код — в блоках с указанием языка.]\n';
   if (kind === 'creative') hints += '[Творческая задача: пиши живо, образно и без канцелярита, соблюдай форму и объём, которые просит пользователь.]\n';
-  return '[Сейчас ' + webNowLabel() + '.]\n' + WEB_PERSONA + '\n' + conv + hints + 'Орбита AI:';
+  return '[Сейчас ' + webNowLabel() + '.]\n' + WEB_PERSONA + '\n' + WEB_SMART_RULES + '\n' + conv + hints + 'Орбита AI:';
 }
+var WEB_SMART_RULES = '[Правила качества ответа: сначала продумай решение шаг за шагом про себя и не показывай черновик; отвечай по существу, без воды и повторов. Проверяй факты, даты, числа, формулы и единицы измерения; если не уверен — честно скажи об этом и предложи проверенный способ узнать. Если вопрос неоднозначный — коротко уточни или укажи допущение. Для сложных задач: разбей на шаги, покажи ход решения и итог. Для кода: дай полный рабочий код без заглушек и объясни ключевые места. Учитывай весь предыдущий диалог и не противоречь себе. Не выдумывай ссылки, цитаты и источники. Пиши понятно, структурированно и дружелюбно, как сильный личный помощник.]';
 function webOpenAiMessages(messages, thinking, kind) {
-  var sys = WEB_PERSONA + '\n[Сейчас ' + webNowLabel() + '.]';
+  var sys = WEB_PERSONA + '\n[Сейчас ' + webNowLabel() + '.]' + '\n' + WEB_SMART_RULES;
   if (thinking) sys += '\n[Режим углублённого анализа: думай по шагам, проверяй вычисления и факты.]';
   if (kind === 'code') sys += '\n[Дай готовый рабочий код целиком, в блоках ``` с языком.]';
   if (kind === 'creative') sys += '\n[Пиши живо, образно, без канцелярита.]';
@@ -903,8 +904,8 @@ function webOpenAiMessages(messages, thinking, kind) {
   var hist = (messages || []).filter(function (m) { return m && (m.role === 'user' || m.role === 'assistant'); });
   var len = 0;
   hist.forEach(function (m) { len += webTxt(m.content).length; });
-  while (hist.length > 2 && len > 14000) { len -= webTxt(hist[0].content).length; hist.shift(); }
-  hist.slice(-24).forEach(function (m) { mm.push({ role: m.role, content: webTxt(m.content).slice(0, 8000) }); });
+  while (hist.length > 2 && len > 22000) { len -= webTxt(hist[0].content).length; hist.shift(); }
+  hist.slice(-32).forEach(function (m) { mm.push({ role: m.role, content: webTxt(m.content).slice(0, 12000) }); });
   return mm;
 }
 function webSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -1223,12 +1224,13 @@ async function fetchAIWeb(messages, thinking, onText, onStatus) {
   var kind = /```|код|программ|питон|python|javascript|html|css|сайт|игр[ауы]|функци|скрипт|ошибк|баг|debug|рефактор|sql|api|верстк|регулярк/.test(low) ? 'code' : (/стих|рассказ|сказк|поэм|поздрав|сценар|придумай|сочини|фантаз|шутк|анекдот|песн/.test(low) ? 'creative' : 'chat');
   var temp = kind === 'code' ? 0.25 : kind === 'creative' ? 0.85 : thinking ? 0.45 : 0.7;
   var maxLen = kind === 'code' ? 2800 : kind === 'creative' ? 2000 : thinking ? 2300 : 1400;
-  if (onStatus) { try { onStatus('Подбираю лучшую свободную нейросеть…'); } catch (e) {} }
+  if (onStatus) { try { onStatus('Анализирую запрос и выбираю сильную нейросеть…'); } catch (e) {} }
+  var hardTask = !!(thinking || kind === 'code' || /(реши|объясни|докажи|сравни|почему|как работает|проанализируй|напиши программу|уравнени|задач|теорем|формул|ошибк|исправь)/i.test(low));
 
   var fastAbort = new AbortController();
   var hordeAbort = new AbortController();
   var fastPromise = new Promise(function (resolveWait) {
-    var waitTm = setTimeout(resolveWait, 9000);
+    var waitTm = setTimeout(resolveWait, hardTask ? 18000 : 9000);
     try { fastAbort.signal.addEventListener('abort', function () { clearTimeout(waitTm); resolveWait(); }); } catch (e) {}
   }).then(function () {
     if (fastAbort.signal.aborted) return null;
