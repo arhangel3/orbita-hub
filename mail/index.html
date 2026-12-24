@@ -347,7 +347,7 @@ body.modal-open{overflow:hidden}
               <button class="tab-btn" type="button" data-folder="trash" aria-pressed="false">Корзина</button>
               <button class="tab-btn" type="button" data-folder="archive" aria-pressed="false">Архив</button>
             </div>
-            <div class="list-head"><h2 id="folder-title">Входящие</h2><span class="list-count" id="folder-count"></span><button class="btn btn-sm ghost" type="button" id="mail-sort-btn" title="Изменить порядок писем">↓ Сначала новые</button><button class="btn btn-sm ghost" type="button" id="mail-refresh" hidden title="Обновить входящие с почтового сервера">↻ Обновить</button></div>
+            <div class="list-head"><h2 id="folder-title">Входящие</h2><span class="list-count" id="folder-count"></span><button class="btn btn-sm ghost" type="button" id="mail-sort-btn" title="Изменить порядок писем">↓ Сначала новые</button><button class="btn btn-sm ghost" type="button" id="mail-mark-all" title="Отметить все письма в папке прочитанными">✓ Прочитать все</button><button class="btn btn-sm ghost" type="button" id="mail-empty-trash" hidden title="Удалить все письма из корзины">🧹 Очистить корзину</button><button class="btn btn-sm ghost" type="button" id="mail-refresh" hidden title="Обновить входящие с почтового сервера">↻ Обновить</button></div>
 <div class="mail-quick-search" style="display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:0 2px"><input class="input" id="mail-search-input" type="search" placeholder="Поиск по письмам: тема, адрес, текст…" autocomplete="off" aria-label="Поиск по письмам" style="flex:1;min-width:0;font-size:13px;padding:7px 10px"><button class="btn btn-sm ghost" type="button" id="mail-search-clear" hidden title="Очистить поиск" aria-label="Очистить поиск">✕</button></div>
             <div class="mail-filters" role="group" aria-label="Фильтры списка">
               <button class="filter-chip active" type="button" data-filter="all" aria-pressed="true">Все</button>
@@ -1205,11 +1205,35 @@ body.modal-open{overflow:hidden}
     }
     return out + esc(s.slice(i));
   }
+  function markAllMailRead() {
+    var list = emailFolderList(mailFolder);
+    if (!list.length) return;
+    if (mailFolder === 'inbox' && realInboxActive()) {
+      var seen = {}; list.concat(realMail.items).forEach(function (m) { seen[m.id] = true; });
+    }
+    var n = 0;
+    list.forEach(function (m) { if (!m.read) { m.read = true; n++; } });
+    if (mailFolder === 'inbox' && realInboxActive()) realMail.items.forEach(function (m) { if (!m.read) { m.read = true; n++; } });
+    saveState(); renderMail(); renderSearchResults();
+    showToast(n ? ('Отмечено прочитанными: ' + n) : 'Непрочитанных писем нет');
+  }
+  function emptyMailTrash() {
+    var trashList = state.emails.filter(function (m) { return m.folder === 'trash'; });
+    if (!trashList.length) { showToast('Корзина пуста'); return; }
+    askConfirm({ title: 'Очистить корзину?', text: 'Будут удалены навсегда писем: ' + trashList.length + '. Восстановить их будет нельзя.', confirmLabel: 'Очистить', danger: true }).then(function (ok) {
+      if (!ok) return;
+      state.emails = state.emails.filter(function (m) { return m.folder !== 'trash'; });
+      if (mailOpenId && trashList.some(function (m) { return m.id === mailOpenId; })) { mailMode = 'empty'; mailOpenId = null; $('#mail-layout').classList.remove('editing'); }
+      saveState(); renderMail(); renderSearchResults(); showToast('Корзина очищена');
+    });
+  }
   function renderMailList() {
     renderFolderCounts();
     var box = $('#mail-list'); if (!box) return;
     var list = emailFolderList(mailFolder);
     var qNow = mailQuery.trim();
+    var markAllBtn = $('#mail-mark-all'); if (markAllBtn) { markAllBtn.hidden = !list.length; markAllBtn.disabled = !list.some(function (m) { return !m.read; }); }
+    var emptyTrashBtn = $('#mail-empty-trash'); if (emptyTrashBtn) { emptyTrashBtn.hidden = mailFolder !== 'trash' || !state.emails.some(function (m) { return m.folder === 'trash'; }); }
     var sortBtn = $('#mail-sort-btn'); if (sortBtn) { sortBtn.textContent = mailSort === 'old' ? '↑ Сначала старые' : '↓ Сначала новые'; sortBtn.title = 'Изменить порядок писем'; }
     var searchClear = $('#mail-search-clear'); if (searchClear) searchClear.hidden = !qNow;
     var titleEl = $('#folder-title'); if (titleEl) titleEl.textContent = FOLDER_NAMES[mailFolder] || 'Письма';
@@ -2050,6 +2074,8 @@ body.modal-open{overflow:hidden}
     $('#mail-print').addEventListener('click', printOpenMail);
     $('#mail-search-input').addEventListener('input', function () { mailQuery = this.value || ''; renderMailList(); });
     $('#mail-sort-btn').addEventListener('click', function () { mailSort = mailSort === 'old' ? 'new' : 'old'; renderMailList(); });
+    $('#mail-mark-all').addEventListener('click', markAllMailRead);
+    $('#mail-empty-trash').addEventListener('click', emptyMailTrash);
     $('#mail-star').addEventListener('click', toggleOpenMailStar);
     $('#mail-archive').addEventListener('click', archiveOpenMail);
     $('#mail-restore').addEventListener('click', restoreOpenMail);
