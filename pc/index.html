@@ -115,23 +115,31 @@ button:hover{background:#ed97602b}button:disabled{opacity:.55;cursor:wait}
     var ageMs = Date.now() - ts;
     var url = String(rec.url || '');
     var enabled = rec.enabled === true;
-    var online = enabled && !!url && ts > 0 && ageMs > -600000 && ageMs < 12 * 60 * 1000;
+    var online = enabled && !!url && ts > 0 && ageMs > -600000 && ageMs < 15 * 60 * 1000;
     return {
       ok: true, online: online, account: account,
       record: { pc: String(rec.pc || ''), url: url, enabled: enabled, ts: ts, ageSec: Math.floor(ageMs / 1000) }
     };
   }
   function fetchMarker(account) {
-    var urls = ['https://rentry.co/orbita-ai-pc-' + account, 'https://rentry.org/orbita-ai-pc-' + account];
+    var slug = 'orbita-ai-pc-' + account;
+    var urls = ['https://ntfy.sh/' + slug + '/json?poll=1&since=24h', 'https://ntfy.sh/' + slug + '/raw?poll=1', 'https://rentry.org/' + slug, 'https://rentry.co/' + slug];
+    var sawResponse = false;
     var i = 0;
     function next() {
-      if (i >= urls.length) return Promise.reject(new Error('Нет связи с облаком'));
+      if (i >= urls.length) {
+        if (sawResponse) return Promise.resolve({ ok: true, online: false, notFound: true, account: account });
+        return Promise.reject(new Error('Нет связи с облаком'));
+      }
       var u = urls[i++];
-      return fetch(u, { cache: 'no-store', headers: { 'Accept': 'text/html' } }).then(function (r) {
+      return fetch(u, { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
       }).then(function (html) {
-        return parseMarker(html, account);
+        sawResponse = true;
+        var res = parseMarker(html, account);
+        if (res && res.record) return res;
+        return next();
       }).catch(function () { return next(); });
     }
     return next();
