@@ -397,6 +397,7 @@ body.modal-open{overflow:hidden}
                 <button class="btn btn-primary" type="submit" id="mail-send-btn">Отправить</button>
                 <button class="btn" type="button" id="mail-tpl-btn" hidden>▾ Шаблон</button>
                 <button class="btn" type="button" id="mail-save-draft">Сохранить черновик</button>
+                <button class="btn" type="button" id="mail-save-tpl">💾 В шаблоны</button>
               </div>
               <p class="hint" id="mail-compose-hint">Локальный режим: письмо появится в «Отправленных» на этом устройстве.</p>
             </form>
@@ -1334,11 +1335,17 @@ body.modal-open{overflow:hidden}
   function renderTemplateBtn() {
     var btn = $('#mail-tpl-btn');
     if (!btn) return;
-    var tpls = parsedTemplates(prefsLoad().templates);
-    btn.hidden = !tpls.length;
+    var builtin = [
+      { name: 'Деловое письмо', body: 'Здравствуйте!\n\nПишу вам по делу. Кратко опишите вопрос и что нужно сделать.\n\nС уважением,' },
+      { name: 'Запрос информации', body: 'Здравствуйте!\n\nПодскажите, пожалуйста, по следующим вопросам: 1) … 2) … 3) …\n\nБуду благодарен за ответ.' },
+      { name: 'Благодарность', body: 'Здравствуйте!\n\nБольшое спасибо за помощь и ответ. Очень ценю ваше время.\n\nС уважением,' },
+      { name: 'Напоминание', body: 'Здравствуйте!\n\nНапоминаю о нашем разговоре и просьбе. Буду ждать ответа, когда у вас будет возможность.' },
+      { name: 'Приглашение', body: 'Здравствуйте!\n\nПриглашаю вас принять участие во встрече. Дата и время: … Место: …\n\nПодтвердите, пожалуйста, участие.' }
+    ];
+    var tpls = parsedTemplates(prefsLoad().templates).concat(builtin);
+    btn.hidden = false;
     btn.onclick = function () {
       var names = tpls.map(function (t) { return t.name; });
-      if (!names.length) { showToast('Шаблоны не настроены. Добавьте их в «Личном кабинете» → «Параметры письма».'); return; }
       showModal('Вставить шаблон', '', names, function (name) {
         var t = null;
         for (var i = 0; i < tpls.length; i++) if (tpls[i].name === name) { t = tpls[i]; break; }
@@ -1354,9 +1361,28 @@ body.modal-open{overflow:hidden}
           base = base.replace(/\s+$/, '');
           inp.value = base ? base + '\n\n' + t.body : t.body;
           if (sig) inp.value += '\n\n--\n' + sig;
+          inp.focus();
         }
       });
     };
+  }
+  function saveTemplateFromCompose() {
+    var bodyEl = $('#mail-body-input');
+    var body = bodyEl ? String(bodyEl.value || '').trim() : '';
+    if (!body) { showToast('Сначала напишите текст письма'); return; }
+    var subjEl = $('#mail-subject-input');
+    var subj = subjEl ? String(subjEl.value || '').trim() : '';
+    var prefs = prefsLoad();
+    var custom = parsedTemplates(prefs.templates);
+    var name = 'Мой шаблон ' + (custom.length + 1) + (subj ? ' — ' + subj.slice(0, 32) : '');
+    var oneLine = body.replace(/\s*\n+\s*/g, ' ').slice(0, 4000);
+    if (oneLine.indexOf('|') >= 0) oneLine = oneLine.replace(/\|/g, '/');
+    var txt = (prefs.templates || '').replace(/\s+$/, '');
+    txt += (txt ? '\n' : '') + name + '|' + oneLine;
+    prefsStore({ signature: prefs.signature, templates: txt });
+    var ta = $('#pref-templates'); if (ta) ta.value = txt;
+    renderTemplateBtn();
+    showToast('Сохранено в шаблоны: ' + name);
   }
   function showModal(title, text, choices, onPick) {
     var m = $('#modal');
@@ -1889,6 +1915,7 @@ body.modal-open{overflow:hidden}
     $('#mail-delete').addEventListener('click', deleteOpenMail);
     $('#mail-compose').addEventListener('submit', sendMailFromCompose);
     $('#mail-save-draft').addEventListener('click', saveMailDraft);
+    $('#mail-save-tpl').addEventListener('click', saveTemplateFromCompose);
     var attachInp = $('#mail-attach');
     if (attachInp) attachInp.addEventListener('change', function () { addAttachFiles(this.files); this.value = ''; });
     document.addEventListener('click', function (e) {
