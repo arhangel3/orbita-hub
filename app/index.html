@@ -3621,12 +3621,19 @@ window.__orbitaWeb = !ORBITA_APP;
       if(i>=chunks.length){ _orbNatAudio=null; return; }
       var chunk=chunks[i++];
       var a;
-      try{ a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ru&q='+encodeURIComponent(chunk)); }catch(e){ fail(); return; }
-      _orbNatAudio=a;
-      a.onended=function(){ if(seq!==_orbNatSeq) return; if(i>=chunks.length){ _orbNatAudio=null; return; } next(); };
-      a.onerror=function(){ fail(); };
-      try{ a.playbackRate=0.96; }catch(e){}
-      try{ var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){ fail(); }); }catch(e){ fail(); }
+      var urls=['http://127.0.0.1:47811/tts?voice=en-US-AvaMultilingualNeural&rate=%2B0%25&pitch=%2B4Hz&text='+encodeURIComponent(chunk),'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ru&q='+encodeURIComponent(chunk)], ui=0;
+      function tryUrl(){
+        if(seq!==_orbNatSeq) return;
+        if(ui>=urls.length){ fail(); return; }
+        var a; try{ a=new Audio(urls[ui++]); }catch(e){ tryUrl(); return; }
+        _orbNatAudio=a; var advanced=false, failedThis=false;
+        function tryNext(){ if(advanced||failedThis||seq!==_orbNatSeq) return; failedThis=true; if(_orbNatAudio===a) _orbNatAudio=null; tryUrl(); }
+        a.onended=function(){ if(seq!==_orbNatSeq) return; advanced=true; if(i>=chunks.length){ _orbNatAudio=null; return; } next(); };
+        a.onerror=tryNext;
+        try{ a.playbackRate=0.96; }catch(e){}
+        try{ var pr=a.play(); if(pr&&pr.catch) pr.catch(tryNext); }catch(e){ tryNext(); }
+      }
+      tryUrl();
     }
     next();
   }
