@@ -221,6 +221,7 @@ textarea::placeholder { color:#8b94a3; }
     
     <div class="input-container">
       <div class="chat-status" id="chat-status" role="status" hidden><span id="status-text"></span><button id="continue-btn" onclick="continueAnswer()" hidden>Продолжить ответ</button><button onclick="clearStatus()" aria-label="Скрыть уведомление">×</button></div>
+      <div class="ai-quick-prompts" aria-label="Быстрые запросы" style="display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;justify-content:flex-start"><button type="button" class="toggle-btn" data-ai-prompt="Объясни простыми словами:" style="white-space:nowrap;font-size:12px">💡 Объясни просто</button><button type="button" class="toggle-btn" data-ai-prompt="Сделай краткое резюме:" style="white-space:nowrap;font-size:12px">📝 Резюме</button><button type="button" class="toggle-btn" data-ai-prompt="Переведи на английский:" style="white-space:nowrap;font-size:12px">🌐 Переведи</button><button type="button" class="toggle-btn" data-ai-prompt="Найди и исправь ошибки:" style="white-space:nowrap;font-size:12px">🔧 Исправь ошибки</button><button type="button" class="toggle-btn" data-ai-prompt="Составь пошаговый план:" style="white-space:nowrap;font-size:12px">📋 Составь план</button><button type="button" class="toggle-btn" data-ai-prompt="Придумай 5 идей:" style="white-space:nowrap;font-size:12px">✨ 5 идей</button></div>
       <div class="ai-modes" id="ai-modes" role="group" aria-label="Режим ответа" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:0 0 6px">
         <button type="button" class="toggle-btn ai-mode-btn" data-ai-mode="auto" aria-pressed="true">✨ Авто</button>
         <button type="button" class="toggle-btn ai-mode-btn" data-ai-mode="short" aria-pressed="false">⚡ Кратко</button>
@@ -5341,6 +5342,22 @@ var nativeSaveData = window.saveData;
     btn.addEventListener('click', function () { setMode(btn.dataset.aiMode); });
   });
   if (typeof aiMode !== 'undefined' && aiMode !== 'auto') setMode(aiMode);
+})();
+</script>
+<script>
+(function () {
+  var input = document.getElementById('user-input');
+  if (!input) return;
+  document.querySelectorAll('[data-ai-prompt]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var p = btn.getAttribute('data-ai-prompt') || '';
+      var cur = input.value.trim();
+      input.value = p + (cur ? ' ' + cur : ' ');
+      input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
 })();
 </script>
 </body>

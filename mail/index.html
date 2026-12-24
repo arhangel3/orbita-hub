@@ -370,6 +370,8 @@ body.modal-open{overflow:hidden}
                 <button class="btn btn-sm" type="button" id="mail-reply">↩ Ответить</button>
                 <button class="btn btn-sm" type="button" id="mail-reply-all">↩ Ответить всем</button>
                 <button class="btn btn-sm" type="button" id="mail-forward">➡ Переслать</button>
+                <button class="btn btn-sm" type="button" id="mail-copy-body">📋 Копировать текст</button>
+                <button class="btn btn-sm" type="button" id="mail-print">🖨 Печать</button>
                 <button class="btn btn-sm" type="button" id="mail-star">☆ В избранное</button>
                 <button class="btn btn-sm" type="button" id="mail-archive">📦 В архив</button>
                 <button class="btn btn-sm" type="button" id="mail-restore" hidden>Восстановить</button>
@@ -1258,7 +1260,11 @@ body.modal-open{overflow:hidden}
           var atts = (m && m.attachments && Array.isArray(m.attachments)) ? m.attachments : [];
           if (atts.length) {
             attEl.hidden = false;
-            attEl.innerHTML = atts.map(function (a) { return '<span class="attach-chip">📎 ' + esc(a.name) + ' <span class="asize">' + fmtSize(a.size) + '</span></span>'; }).join('');
+            attEl.innerHTML = atts.map(function (a, idx) {
+              var chip = '📎 ' + esc(a.name) + ' <span class="asize">' + fmtSize(a.size) + '</span>';
+              if (a.data) return '<button type="button" class="attach-chip" data-attach-dl="' + idx + '" title="Скачать вложение" style="cursor:pointer">' + chip + ' ⬇</button>';
+              return '<span class="attach-chip">' + chip + '</span>';
+            }).join('');
           } else attEl.hidden = true;
         }
         $('#mail-reply').hidden = false;
@@ -1610,6 +1616,41 @@ body.modal-open{overflow:hidden}
     var src = m.real ? ((realMail.bodies[m.id] && realMail.bodies[m.id].text) || '') : (m.body || '');
     var quoted = src.split('\n').map(function (l) { return '> ' + l; }).join('\n');
     openCompose({ to: m.fromEmail || '', subject: subj, body: '\n\n---\n' + quoted });
+  }
+  function downloadAttachment(idx) {
+    var m = findMail(mailOpenId); if (!m || !m.attachments || !m.attachments[idx]) return;
+    var a = m.attachments[idx]; if (!a.data) { showToast('Вложение недоступно для скачивания'); return; }
+    try {
+      var bin = atob(a.data), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      var blob = new Blob([arr], { type: a.type || 'application/octet-stream' });
+      var url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = a.name || 'attachment';
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      showToast('Вложение скачано: ' + (a.name || 'файл'));
+    } catch (e) { showToast('Не удалось скачать вложение'); }
+  }
+  function openMailBodyText(m) {
+    return m.real ? ((realMail.bodies[m.id] && realMail.bodies[m.id].text) || '') : (m.body || '');
+  }
+  function copyOpenMailBody() {
+    var m = findMail(mailOpenId); if (!m) return;
+    var body = openMailBodyText(m); if (!body) { showToast('В письме нет текста'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(body).then(function () { showToast('Текст письма скопирован'); }, function () { showToast('Не удалось скопировать — выделите текст вручную'); });
+    else showToast('Копирование недоступно — выделите текст вручную');
+  }
+  function printOpenMail() {
+    var m = findMail(mailOpenId); if (!m) return;
+    var body = openMailBodyText(m);
+    var frame = document.createElement('iframe');
+    frame.style.position = 'fixed'; frame.style.right = '0'; frame.style.bottom = '0'; frame.style.width = '0'; frame.style.height = '0'; frame.style.border = '0';
+    document.body.appendChild(frame);
+    var doc = frame.contentWindow.document;
+    doc.open();
+    doc.write('<html><head><title>' + esc(m.subject || 'Письмо') + '</title><style>body{font-family:Arial,sans-serif;padding:24px;line-height:1.5;white-space:pre-wrap}h2{margin:0 0 12px}small{color:#666}</style></head><body><h2>' + esc(m.subject || '(без темы)') + '</h2><small>От: ' + esc(m.fromName || m.fromEmail || '') + ' · Кому: ' + esc(m.toText || '') + '</small><hr><div>' + esc(body) + '</div></body></html>');
+    doc.close();
+    setTimeout(function () { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) {} setTimeout(function () { try { frame.remove(); } catch (e) {} }, 1500); }, 250);
   }
   function replyAllToOpenMail() {
     var m = findMail(mailOpenId); if (!m) return;
@@ -1978,6 +2019,8 @@ body.modal-open{overflow:hidden}
     $('#mail-reply').addEventListener('click', replyToOpenMail);
     $('#mail-reply-all').addEventListener('click', replyAllToOpenMail);
     $('#mail-forward').addEventListener('click', forwardOpenMail);
+    $('#mail-copy-body').addEventListener('click', copyOpenMailBody);
+    $('#mail-print').addEventListener('click', printOpenMail);
     $('#mail-search-input').addEventListener('input', function () { mailQuery = this.value || ''; renderMailList(); });
     $('#mail-sort-btn').addEventListener('click', function () { mailSort = mailSort === 'old' ? 'new' : 'old'; renderMailList(); });
     $('#mail-star').addEventListener('click', toggleOpenMailStar);
@@ -1993,6 +2036,8 @@ body.modal-open{overflow:hidden}
     document.addEventListener('click', function (e) {
       var sr = e.target.closest('#mail-search-reset');
       if (sr) { mailQuery = ''; var msi = $('#mail-search-input'); if (msi) msi.value = ''; renderMailList(); return; }
+      var adl = e.target.closest('[data-attach-dl]');
+      if (adl) { downloadAttachment(Number(adl.dataset.attachDl)); return; }
       var rm = e.target.closest('[data-attach-rm]');
       if (rm) { var idx = Number(rm.dataset.attachRm); if (!isNaN(idx) && composeAttachments[idx]) { composeAttachments.splice(idx, 1); renderAttachList(); } }
     });
