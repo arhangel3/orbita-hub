@@ -281,7 +281,7 @@ body.modal-open{overflow:hidden}
   *{animation:none !important;transition:none !important;scroll-behavior:auto !important}
 }
 </style>
-</head>
+<style>@media (max-width:700px){#mail-dl-card,#mail-dl-side{display:none!important}}</style></head>
 <body>
 <a class="skip-link" href="#main-content">К содержимому</a>
 <div class="app">
@@ -949,6 +949,7 @@ body.modal-open{overflow:hidden}
     }
   }
   function detectMailNative() {
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')) { MAIL_NATIVE = null; smtpUi(); return Promise.resolve(); }
     return fetch('/api/mail/info', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (info) {
       MAIL_NATIVE = (info && info.ok) ? info : null;
       if (MAIL_NATIVE) {

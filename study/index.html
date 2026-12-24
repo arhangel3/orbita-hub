@@ -208,7 +208,24 @@ select.winput option{background:#0e1520;color:var(--text)}
 .orbita-widget{top:62px;right:10px}
 .wizard-card{padding:18px 16px}
 }
-</style>
+<style>
+@media (max-width:700px){
+.top{height:auto;min-height:52px;padding:6px 10px;gap:6px;flex-wrap:wrap}
+.brand{font-size:15px;gap:6px}
+.top-actions{gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.top-actions .btn.small{padding:5px 8px;font-size:11px;white-space:nowrap}
+.badge{font-size:11px;padding:4px 8px}
+.mode-bar{flex-wrap:nowrap;align-items:center;padding:7px 10px;gap:6px}
+.mode-seg{flex:1;min-width:0;max-width:100%}
+.mseg{flex:1;text-align:center;padding:6px 5px;font-size:11px;white-space:nowrap}
+.mode-status{display:none}
+.orbita-widget{top:auto;bottom:calc(92px + env(safe-area-inset-bottom));right:10px;gap:6px}
+.orbita-bubble{max-width:155px;font-size:10.5px;padding:6px 9px}
+.messages{padding:14px 10px 8px}
+.msg{max-width:94%}
+.mtext{overflow-wrap:anywhere}
+.composer{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+}</style></style>
 </head>
 <body>
 <header class="top">
@@ -531,7 +548,37 @@ async function callAI(sys, userText, priorHistory){ var messages=[{role:'system'
  try{ var prompt=sys+'\n\n'+(priorHistory||[]).slice(-6).map(function(m){return (m.role==='assistant'?'Репетитор: ':'Ученик: ')+m.text;}).join('\n')+'\nУченик: '+userText+'\nРепетитор:'; var h={'Content-Type':'application/json','apikey':'0000000000','Client-Agent':'orbita-study:1.0:web'}; var r2=await fetch('https://aihorde.net/api/v2/generate/text/async',{method:'POST',headers:h,body:JSON.stringify({prompt:prompt,params:{max_length:1400,max_context_length:4096,temperature:0.6,top_p:0.92,stop_sequence:['\nУченик:','\nРепетитор:']},models:['Qwen/Qwen4-35B-A3B','Qwen/Qwen3.8-Flash-Next','koboldcpp/gemma-4-12B-it'],nsfw:false,censor_nsfw:true,trusted_workers:false,slow_workers:true})}); if(r2.ok){ var j2=await r2.json(); if(j2&&j2.id){ for(var i=0;i<70;i++){ await sleep(900); try{ var s=await fetch('https://aihorde.net/api/v2/generate/text/status/'+encodeURIComponent(j2.id),{headers:h}); if(!s.ok) continue; var sj=await s.json(); if(sj.faulted) break; if(sj.done){ var g=sj.generations&&sj.generations[0]&&sj.generations[0].text; if(g&&g.trim()) return g.trim(); break; } }catch(e3){} } } } }catch(e2){}
  try{ var ac2=new AbortController(); var tm2=setTimeout(function(){ac2.abort()},40000); var r3=await fetch('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac2.signal,body:JSON.stringify({model:'Olala-v1.0-mini-7A1B',messages:messages,temperature:0.6,max_tokens:1400,stream:false})}); clearTimeout(tm2); if(r3.ok){ var j3=await r3.json(); var c3=j3&&j3.choices&&j3.choices[0]&&j3.choices[0].message&&j3.choices[0].message.content; if(c3&&c3.trim()) return c3.trim(); } }catch(e4){}
  return null; }
-function parseReply(raw){ if(!raw) return null; var s=String(raw).trim().replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim(); var a=s.indexOf('{'),b=s.lastIndexOf('}'); if(a>=0&&b>a){ try{ var j=JSON.parse(s.slice(a,b+1)); if(j&&typeof j.say==='string'){ var f=null; if(j.file&&j.file.title){ f={title:String(j.file.title),kind:(j.file.kind==='homework'||j.file.kind==='cheat')?j.file.kind:'lesson',sections:(Array.isArray(j.file.sections)?j.file.sections:[]).map(function(x){return {h:String((x&&x.h)||''),p:String((x&&x.p)||'')};}).filter(function(x){return x.h||x.p;}),tasks:(Array.isArray(j.file.tasks)?j.file.tasks:[]).map(String).filter(Boolean)}; if(!f.sections.length&&!f.tasks.length) f=null; } return {say:j.say,file:f,suggestions:Array.isArray(j.suggestions)?j.suggestions.slice(0,4).map(String):[]}; } }catch(e){} } return {say:s,file:null,suggestions:[]}; }
+function parseReply(raw){
+  function decodeLoose(x){ try{ return JSON.parse('"'+x+'"'); }catch(e){ return String(x).replace(/\\u([0-9a-fA-F]{4})/g,function(_,h){return String.fromCharCode(parseInt(h,16));}).replace(/\\n/g,'\n').replace(/\\r/g,'').replace(/\\t/g,'\t').replace(/\\"/g,'"').replace(/\\\\/g,'\\'); } }
+  function looseField(src,name){ var m=new RegExp('"'+name+'"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"').exec(src); return m?decodeLoose(m[1]):''; }
+  function looseList(src,name){ var m=new RegExp('"'+name+'"\\s*:\\s*\\[([\\s\\S]*?)\\]').exec(src); if(!m) return []; var out=[],re=/"((?:\\\\.|[^"\\\\])*)"/g,mm; while((mm=re.exec(m[1]))) out.push(decodeLoose(mm[1])); return out; }
+  function build(j){
+    if(!j||typeof j!=='object') return null;
+    var say=typeof j.say==='string'?j.say:'';
+    var f=null;
+    if(j.file&&j.file.title){ f={title:String(j.file.title),kind:(j.file.kind==='homework'||j.file.kind==='cheat')?j.file.kind:'lesson',sections:(Array.isArray(j.file.sections)?j.file.sections:[]).map(function(x){return {h:String((x&&x.h)||''),p:String((x&&x.p)||'')};}).filter(function(x){return x.h||x.p;}),tasks:(Array.isArray(j.file.tasks)?j.file.tasks:[]).map(String).filter(Boolean)}; if(!f.sections.length&&!f.tasks.length) f=null; }
+    if(!say&&f) say=(f.sections[0]&&f.sections[0].p)||('Открыл файл «'+f.title+'».');
+    if(!say) return null;
+    return {say:say,file:f,suggestions:Array.isArray(j.suggestions)?j.suggestions.slice(0,4).map(String):[]};
+  }
+  if(!raw) return null;
+  var s=String(raw).trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\x60\x60\x60$/,'').trim();
+  var a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a>=0&&b>a){ try{ var j=JSON.parse(s.slice(a,b+1)); var r=build(j); if(r) return r; }catch(e){} }
+  if(s.indexOf('"say"')>=0||s.indexOf('"file"')>=0){
+    var say=looseField(s,'say'), title=looseField(s,'title'), kind=looseField(s,'kind')||'lesson';
+    var sections=[], reSec=/\{\s*"h"\s*:\s*"((?:\\\\.|[^"\\\\])*)"\s*,\s*"p"\s*:\s*"((?:\\\\.|[^"\\\\])*)"\s*\}/g, ms;
+    while((ms=reSec.exec(s))) sections.push({h:decodeLoose(ms[1]),p:decodeLoose(ms[2])});
+    var tasks=looseList(s,'tasks'), sugg=looseList(s,'suggestions');
+    var f2=null;
+    if(title&&(sections.length||tasks.length)) f2={title:title,kind:(kind==='homework'||kind==='cheat')?kind:'lesson',sections:sections,tasks:tasks};
+    if(!say&&f2) say=(f2.sections[0]&&f2.sections[0].p)||('Открыл файл «'+f2.title+'».');
+    if(!say) say='Ответ получился слишком длинным и оборвался. Попробуй спросить ещё раз — я объясню короче.';
+    return {say:say,file:f2,suggestions:sugg.slice(0,4)};
+  }
+  if(a>=0&&s.indexOf('"')>=0) return {say:'Не удалось полностью разобрать ответ. Попробуй задать вопрос ещё раз — я объясню проще.',file:null,suggestions:[]};
+  return {say:s,file:null,suggestions:[]};
+}
 function buildFallbackFile(userText,intent,say){ var S=subjOf(profile),isLang=S.type==='lang'; var tips={math:'Проверь вычисления: подставь ответ в исходное условие или уравнение.',rus:'Проверь орфограммы и знаки препинания по правилам.',lit:'Подкрепи мысль цитатой или примером из текста.',phys:'Проверь единицы измерения и подставь числа в формулу.',chem:'Уравняй химическое уравнение и проверь состав веществ.',bio:'Используй точные термины и причинно-следственные связи.',hist:'Опирайся на даты, события и причинно-следственные связи.',geo:'Проверь по карте и называй точные географические названия.',inf:'Проверь алгоритм на простом примере и оцени число шагов.',soc:'Опирайся на определения и примеры из жизни и общества.'}; var tip=tips[S.id]||(isLang?'Проверь грамматику и произношение.':'Вспомни определение и правило.');
  if(intent==='homework') return {title:'Домашнее задание'+(S.name?' · '+S.name:''),kind:'homework',sections:[{h:'Задание',p:userText},{h:'План работы',p:say||'Разберём задание по шагам: 1) внимательно прочитай условие; 2) выдели, что известно и что нужно найти; 3) вспомни правило или формулу; 4) выполни по шагам; 5) проверь ответ.'},{h:'Подсказка',p:tip}],tasks:['Прочитай условие и скажи своими словами, что нужно сделать','Назови правило или тему, которая здесь нужна','Сделай первый шаг — я проверю и подскажу дальше']};
  return {title:'Тема: '+String(userText).slice(0,60),kind:'lesson',sections:[{h:'Разбор темы',p:say||'Давай разберём эту тему по шагам.'},{h:'Как заниматься',p:'Прочитай объяснение, выпиши главные правила или формулы и выполни задания ниже. Если что-то непонятно — задай вопрос в чате.'},{h:'Запомни',p:tip}],tasks:['Перескажи правило своими словами',isLang?'Составь 2 своих предложения на изучаемом языке ('+S.name+')':'Приведи 2 своих примера по теме','Задай мне вопрос, если что-то осталось непонятным']}; }
