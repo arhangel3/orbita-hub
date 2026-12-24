@@ -2104,6 +2104,17 @@ body.modal-open{overflow:hidden}
     });
 
     $('#global-search-input').addEventListener('input', function () { searchQuery = this.value; renderSearchResults(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+      if (currentRoute() !== 'mail') return;
+      var k = (e.key || '').toLowerCase();
+      if (k === 'c' || k === 'с') { e.preventDefault(); composeNew(); }
+      else if (k === '/') { e.preventDefault(); var ms = $('#mail-search-input'); if (ms) { ms.focus(); ms.select(); } }
+      else if (e.key === 'Escape') { if (mailMode === 'compose' || mailMode === 'reader') { e.preventDefault(); mailBack(); } }
+      else if ((k === 'r' || k === 'к') && mailMode === 'reader') { e.preventDefault(); replyToOpenMail(); }
+    });
     $('#reset-app-btn').addEventListener('click', resetApp);
 
     $('#modal-cancel').addEventListener('click', function () { closeModal(false); });

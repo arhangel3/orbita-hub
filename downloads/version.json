@@ -1,6 +1,6 @@
 {
-    "version":  "2.7.4",
-    "versionCode":  21,
+    "version":  "2.7.5",
+    "versionCode":  22,
     "url":  "https://arhangel3.github.io/orbita-hub/downloads/orbita-ai-android.apk",
-    "notes":  "Orbita AI 2.7.4 (Android): быстрые промпты под полем ввода и режимы ответа. Orbita AI, Mail, Учебник, Браузер и VPN для ПК: новые функции и исправления. Orbita Учебник 1.1.0 (Android): фокус-таймер с перерывами, счётчиком сессий и начислением XP."
+    "notes":  "Orbita AI 2.7.5 (Android): быстрые промпты, режимы ответа и новая иконка-планета. Orbita Учебник 1.1.1 (Android): фокус-таймер 25/5, счётчик сессий и новая иконка. Orbita Browser 2.9.6 (Android): заметки с автосохранением и новая иконка. Orbita VPN 1.7 (Android): новая иконка; для ПК — автоподключение, для Mail/Браузера/Учебника — новые функции."
 }

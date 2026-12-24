@@ -437,7 +437,7 @@ function subjOf(p){ p=p||profile; var id=(p&&(p.subject||p.lang))||'en'; return 
 function goalsFor(s){ return s.type==='lang'?GOALS:SCHOOL_GOALS; }
 function levelsFor(s){ if(s.type==='lang') return LEVELS; return [{id:'1–4 класс',name:'Начальная школа',d:'1–4 класс'},{id:'5–6 класс',name:'Средняя школа',d:'5–6 класс'},{id:'7–8 класс',name:'7–8 класс',d:'Алгебра, геометрия, русский'},{id:'9 класс',name:'Подготовка к ОГЭ',d:'9 класс'},{id:'10–11 класс',name:'Подготовка к ЕГЭ',d:'10–11 класс'},{id:'Студент / взрослый',name:'Студент / взрослый',d:'Любой уровень'}]; }
 var KEY='orbitaStudyV1';
-var focusTotal=25*60,focusLeft=focusTotal,focusTick=null,focusEndAt=0,focusMode='work',focusSessions=0;
+var focusTotal=25*60,focusLeft=focusTotal,focusTick=null,focusEndAt=0,focusMode='work',focusSessions=((state.focusSessions&&state.focusSessions.day===todayStr())?(Number(state.focusSessions.count)||0):0);
 var profile=null,state={xp:0,streak:1,lastDay:'',day:'',usedToday:0,knowledge:{},topics:{},lastTopic:''},history=[],files=[],draft=null,wizStep=0,currentFile=null,busy=false,voiceOn=true,listening=false,typingEl=null,orbTimer=null;
 var synth=('speechSynthesis' in window)?window.speechSynthesis:null,voices=[],ttsVoiceURI='natural:google',ttsRate=1,ttsQueue=[],ttsPlaying=false,ttsBtn=null,ttsSource='',ttsGen=0,ttsAudio=null;
 var chatMode='text',preVoiceOn=true,voicePaused=true,voiceTimer=null,ttsAutoListen=false,quiz=null;
@@ -471,7 +471,7 @@ function toggleFocus(){
     if(focusLeft<=0){
       stopFocusTick();
       if(focusMode==='work'){
-        focusSessions++; addMinutes(25); addXp(25);
+        focusSessions++; state.focusSessions={day:todayStr(),count:focusSessions}; save(); addMinutes(25); addXp(25);
         setOrbita('happy','⏱ 25 минут фокуса завершены — они учтены в цели дня. Теперь 5 минут перерыва!');
         focusMode='break'; focusLeft=5*60; renderFocus();
       } else {
