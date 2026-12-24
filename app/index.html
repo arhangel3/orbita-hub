@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <!-- Учитываем безопасные области экрана телефона. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#181c24">
 <link rel="icon" type="image/png" href="assets/orbita.png">
 <meta name="description" content="Orbita AI — умный бесплатный помощник для идей, кода, текстов и работы с файлами.">
@@ -3593,16 +3594,41 @@ window.__orbitaWeb = !ORBITA_APP;
     if (finalEl && finalEl.parentNode) finalEl.parentNode.insertBefore(box, finalEl);
     else { var ac = card.querySelector('.agent-card'); if (ac) ac.appendChild(box); }
   }
+  var _orbNatAudio=null,_orbNatSeq=0;
+  function stopOrbitaSpeech(){
+    _orbNatSeq++;
+    if(_orbNatAudio){ try{ _orbNatAudio.pause(); }catch(e){} _orbNatAudio=null; }
+    try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+  }
+  function splitOrbitaSpeech(text){
+    var max=190, parts=String(text||'').match(/[^.!?…;:\n]+[.!?…;:]*\s*/g)||[String(text||'')], out=[], cur='';
+    parts.forEach(function(sn){ sn=sn.trim(); if(!sn) return; if(((cur?cur+' ':'')+sn).length<=max){ cur=cur?cur+' '+sn:sn; } else { if(cur) out.push(cur); cur=''; if(sn.length<=max){ cur=sn; } else { var words=sn.split(/\s+/), line=''; words.forEach(function(w){ if(((line?line+' ':'')+w).length>max){ if(line) out.push(line); line=w; } else { line=line?line+' '+w:w; } }); cur=line; } } });
+    if(cur) out.push(cur);
+    return out;
+  }
   function speakText(text) {
-    var t = String(text || '').trim(); if (!t) return;
-    if (hasNativeBridge()) { nativeCall('speak', { text: t }).catch(function () {}); return; }
-    try {
-      if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
-        var u = new window.SpeechSynthesisUtterance(t);
-        u.lang = 'ru-RU'; u.rate = 0.95;
-        window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
-      }
-    } catch (e) {}
+    var t=String(text||'').trim(); if(!t) return;
+    function fallback(rest){
+      rest=String(rest||t).trim(); if(!rest) return;
+      if(hasNativeBridge()){ nativeCall('speak',{text:rest}).catch(function(){}); return; }
+      try{ if(window.speechSynthesis && window.SpeechSynthesisUtterance){ var u=new window.SpeechSynthesisUtterance(rest); u.lang='ru-RU'; u.rate=0.95; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } }catch(e){}
+    }
+    stopOrbitaSpeech();
+    var seq=_orbNatSeq, chunks=splitOrbitaSpeech(t), i=0, failed=false;
+    function fail(){ if(failed||seq!==_orbNatSeq) return; failed=true; if(_orbNatAudio){ try{_orbNatAudio.pause();}catch(e){} _orbNatAudio=null; } fallback(chunks.slice(Math.max(0,i-1)).join(' ')); }
+    function next(){
+      if(seq!==_orbNatSeq) return;
+      if(i>=chunks.length){ _orbNatAudio=null; return; }
+      var chunk=chunks[i++];
+      var a;
+      try{ a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ru&q='+encodeURIComponent(chunk)); }catch(e){ fail(); return; }
+      _orbNatAudio=a;
+      a.onended=function(){ if(seq!==_orbNatSeq) return; if(i>=chunks.length){ _orbNatAudio=null; return; } next(); };
+      a.onerror=function(){ fail(); };
+      try{ a.playbackRate=0.96; }catch(e){}
+      try{ var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){ fail(); }); }catch(e){ fail(); }
+    }
+    next();
   }
 
   function agentSanitizeName(name) {
