@@ -389,12 +389,13 @@ body.modal-open{overflow:hidden}
               </div>
               <div class="field">
                 <label for="mail-to">Кому</label>
-                <input class="input" id="mail-to" type="text" placeholder="name@example.com" autocomplete="off" aria-describedby="mail-error">
+                <input class="input" id="mail-to" type="text" placeholder="name@example.com" autocomplete="off" list="mail-to-list" aria-describedby="mail-error">
+                <datalist id="mail-to-list"></datalist>
               </div>
               <div class="field"><label for="mail-subject-input">Тема</label><input class="input" id="mail-subject-input" type="text" placeholder="Тема письма" maxlength="200" autocomplete="off"></div>
               <div class="field"><label for="mail-body-input">Текст</label><textarea class="input mail-body-input" id="mail-body-input" placeholder="Напишите письмо…"></textarea></div>
               <div class="attach-row">
-                <label class="btn btn-sm attach-btn" for="mail-attach">📎 Прикрепить файл<input type="file" id="mail-attach" multiple hidden></label>
+                <label class="btn btn-sm attach-btn" for="mail-attach" title="Выберите файлы или перетащите их в окно письма">📎 Прикрепить файл<input type="file" id="mail-attach" multiple hidden></label>
                 <div id="mail-attach-list" class="attach-list"></div>
               </div>
               <p class="field-error" id="mail-error" role="alert" hidden></p>
@@ -1149,7 +1150,8 @@ body.modal-open{overflow:hidden}
   function mailMatchesQuery(m, q) {
     if (!q) return true;
     var body = m.real ? (m.body || (realMail.bodies[m.id] && realMail.bodies[m.id].text) || '') : (m.body || '');
-    return [m.fromName, m.fromEmail, m.toText, m.subject, body].join(' ').toLowerCase().indexOf(q) >= 0;
+    var attNames = (m.attachments || []).map(function (a) { return a && a.name ? a.name : ''; }).join(' ');
+    return [m.fromName, m.fromEmail, m.toText, m.subject, body, attNames].join(' ').toLowerCase().indexOf(q) >= 0;
   }
   function emailFolderList(folder) {
     var list;
@@ -1338,6 +1340,20 @@ body.modal-open{overflow:hidden}
     if (folder === 'inbox' && realInboxActive() && !realMail.loading && (!realMail.loaded || Date.now() - realMail.updatedAt > 30000)) syncRealInbox(false);
     if (currentRoute() !== 'mail') go('mail');
   }
+  function renderMailContacts() {
+    var dl = $('#mail-to-list'); if (!dl) return;
+    var seen = {}, out = [];
+    function add(email, name) { email = String(email || '').trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return; var k = email.toLowerCase(); if (seen[k]) return; seen[k] = 1; out.push({ email: email, name: name || '' }); }
+    var own = (smtpLoad().email || mailAddress() || '').toLowerCase();
+    var pool = state.emails.concat(realMail.items);
+    pool.forEach(function (m) {
+      if (m.fromEmail && String(m.fromEmail).toLowerCase() !== own) add(m.fromEmail, m.fromName);
+      if (m.to && m.to.length) m.to.forEach(function (x) { if (x && x.email && String(x.email).toLowerCase() !== own) add(x.email, x.name); });
+      if (m.toText) m.toText.split(/[,;]+/).forEach(function (s) { if (s.trim().toLowerCase() !== own) add(s.trim(), ''); });
+    });
+    out.sort(function (a, b) { return (a.name || a.email).localeCompare(b.name || b.email, 'ru'); });
+    dl.innerHTML = out.slice(0, 60).map(function (c) { return '<option value="' + esc(c.email) + '">' + esc(c.name || c.email) + '</option>'; }).join('');
+  }
   function openCompose(opts) {
     opts = opts || {};
     mailMode = 'compose'; mailDraftId = opts.draftId || null; mailOpenId = null;
@@ -1361,6 +1377,7 @@ body.modal-open{overflow:hidden}
     $('#mail-to').removeAttribute('aria-invalid');
     updateComposeHint();
     renderTemplateBtn();
+    renderMailContacts();
     setTimeout(function () { var el = $('#mail-to'); if (el) el.focus(); }, 20);
   }
   function renderTemplateBtn() {
@@ -2033,6 +2050,12 @@ body.modal-open{overflow:hidden}
     $('#mail-save-tpl').addEventListener('click', saveTemplateFromCompose);
     var attachInp = $('#mail-attach');
     if (attachInp) attachInp.addEventListener('change', function () { addAttachFiles(this.files); this.value = ''; });
+    var composeForm = $('#mail-compose');
+    if (composeForm) {
+      composeForm.addEventListener('dragover', function (e) { if (e.dataTransfer && e.dataTransfer.types && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { e.preventDefault(); composeForm.style.outline = '2px dashed #ed9760'; composeForm.style.outlineOffset = '4px'; } });
+      composeForm.addEventListener('dragleave', function () { composeForm.style.outline = ''; composeForm.style.outlineOffset = ''; });
+      composeForm.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); composeForm.style.outline = ''; composeForm.style.outlineOffset = ''; addAttachFiles(e.dataTransfer.files); scheduleDraftAutosave(); } });
+    }
     document.addEventListener('click', function (e) {
       var sr = e.target.closest('#mail-search-reset');
       if (sr) { mailQuery = ''; var msi = $('#mail-search-input'); if (msi) msi.value = ''; renderMailList(); return; }
