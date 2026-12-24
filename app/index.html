@@ -3621,7 +3621,7 @@ window.__orbitaWeb = !ORBITA_APP;
       if(i>=chunks.length){ _orbNatAudio=null; return; }
       var chunk=chunks[i++];
       var a;
-      var urls=['http://127.0.0.1:47811/tts?voice=en-US-AvaMultilingualNeural&rate=%2B0%25&pitch=%2B4Hz&text='+encodeURIComponent(chunk),'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ru&q='+encodeURIComponent(chunk)], ui=0;
+      var urls=['http://127.0.0.1:47811/tts?voice=en-US-AvaMultilingualNeural&rate=%2B0%25&pitch=%2B4Hz&text='+encodeURIComponent(chunk),'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+((function(x){var cy=(x.match(/[А-Яа-яЁё]/g)||[]).length,la=(x.match(/[A-Za-z]/g)||[]).length;return(la>0&&la>cy*0.6)?'en':'ru';})(chunk))+'&q='+encodeURIComponent(chunk)], ui=0;
       function tryUrl(){
         if(seq!==_orbNatSeq) return;
         if(ui>=urls.length){ fail(); return; }
