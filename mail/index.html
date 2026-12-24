@@ -1195,6 +1195,16 @@ body.modal-open{overflow:hidden}
       } else b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
+  function mailHighlight(text, q) {
+    var s = String(text || ''), out = '', low = s.toLowerCase(), ql = String(q || '').toLowerCase();
+    if (!ql) return esc(s);
+    var i = 0, j;
+    while ((j = low.indexOf(ql, i)) >= 0) {
+      out += esc(s.slice(i, j)) + '<mark style="background:#ed9760;color:#14181f;border-radius:3px;padding:0 2px">' + esc(s.slice(j, j + ql.length)) + '</mark>';
+      i = j + ql.length;
+    }
+    return out + esc(s.slice(i));
+  }
   function renderMailList() {
     renderFolderCounts();
     var box = $('#mail-list'); if (!box) return;
@@ -1223,7 +1233,7 @@ body.modal-open{overflow:hidden}
       var who = (mailFolder === 'sent' || mailFolder === 'drafts') ? ('Кому: ' + (m.toText || '—')) : (m.fromName || m.fromEmail || 'Без отправителя');
       var active = m.id === mailOpenId && mailMode === 'reader';
       var snip = m.real ? (m.body || (realMail.bodies[m.id] && realMail.bodies[m.id].text) || m.fromEmail || 'Письмо с почтового сервера') : (m.body || '');
-      return '<button type="button" class="mail-item' + (m.read ? '' : ' unread') + (active ? ' active' : '') + '" data-mail-open="' + esc(m.id) + '"' + (active ? ' aria-current="true"' : '') + '><span class="mail-item-top"><b>' + esc(who) + '</b><small>' + esc(mailDate(m.date)) + '</small></span><span class="mail-item-subj">' + (m.starred ? '★ ' : '') + esc(m.subject || '(без темы)') + '</span><span class="mail-item-snip">' + esc(String(snip).replace(/\s+/g, ' ').trim().slice(0, 92)) + '</span></button>';
+      return '<button type="button" class="mail-item' + (m.read ? '' : ' unread') + (active ? ' active' : '') + '" data-mail-open="' + esc(m.id) + '"' + (active ? ' aria-current="true"' : '') + '><span class="mail-item-top"><b>' + mailHighlight(who, qNow) + '</b><small>' + esc(mailDate(m.date)) + '</small></span><span class="mail-item-subj">' + (m.starred ? '★ ' : '') + mailHighlight(m.subject || '(без темы)', qNow) + '</span><span class="mail-item-snip">' + mailHighlight(String(snip).replace(/\s+/g, ' ').trim().slice(0, 92), qNow) + '</span></button>';
     }).join('');
   }
   function renderMailReader() {
