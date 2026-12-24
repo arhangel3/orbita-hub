@@ -185,6 +185,7 @@ textarea::placeholder { color:#8b94a3; }
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
 </style>
+<style>.ai-mode-btn{font-size:12px;padding:6px 11px}.ai-mode-btn.active{background:linear-gradient(135deg,#ed9760,#c96a35)!important;color:#14181f!important;border-color:transparent!important;font-weight:700}</style>
 </head>
 <body>
 
@@ -220,6 +221,13 @@ textarea::placeholder { color:#8b94a3; }
     
     <div class="input-container">
       <div class="chat-status" id="chat-status" role="status" hidden><span id="status-text"></span><button id="continue-btn" onclick="continueAnswer()" hidden>Продолжить ответ</button><button onclick="clearStatus()" aria-label="Скрыть уведомление">×</button></div>
+      <div class="ai-modes" id="ai-modes" role="group" aria-label="Режим ответа" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:0 0 6px">
+        <button type="button" class="toggle-btn ai-mode-btn" data-ai-mode="auto" aria-pressed="true">✨ Авто</button>
+        <button type="button" class="toggle-btn ai-mode-btn" data-ai-mode="short" aria-pressed="false">⚡ Кратко</button>
+        <button type="button" class="toggle-btn ai-mode-btn" data-ai-mode="deep" aria-pressed="false">🔬 Подробно</button>
+        <button type="button" class="toggle-btn ai-mode-btn" data-ai-mode="code" aria-pressed="false">💻 Код</button>
+        <button type="button" class="toggle-btn ai-mode-btn" data-ai-mode="plan" aria-pressed="false">📋 План</button>
+      </div>
       <div class="input-box">
         <div id="attachments-preview" class="attachment-preview" style="display:none;"></div>
         
@@ -879,6 +887,16 @@ function webNowLabel() {
   var now = new Date();
   return now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 }
+var AI_MODE_HINTS = {
+  auto: '',
+  short: '[Режим «Кратко»: отвечай максимально сжато — только суть, 3–5 предложений или короткий список, без длинных вступлений.]\n',
+  deep: '[Режим «Подробно»: дай развёрнутый ответ — объясни причины, шаги, примеры и итог; используй заголовки и списки.]\n',
+  code: '[Режим «Код»: дай готовый рабочий код целиком, с комментариями, примером использования и объяснением ключевых мест.]\n',
+  plan: '[Режим «План»: оформи ответ как пошаговый план — этапы, порядок действий, ожидаемый результат каждого шага.]\n'
+};
+var aiMode = 'auto';
+try { var __aiModeSaved = localStorage.getItem('orbita_ai_mode'); if (__aiModeSaved && AI_MODE_HINTS[__aiModeSaved] !== undefined) aiMode = __aiModeSaved; } catch (e) {}
+function aiModeHint() { return AI_MODE_HINTS[aiMode] || ''; }
 function webPrompt(messages, thinking, kind) {
   var conv = '';
   for (var i = 0; i < (messages || []).length; i++) {
@@ -892,11 +910,11 @@ function webPrompt(messages, thinking, kind) {
   if (thinking) hints += '[Режим углублённого анализа: продумай решение по шагам, проверь ключевые факты и вычисления, затем дай чёткий структурированный ответ.]\n';
   if (kind === 'code') hints += '[Задача по программированию: дай готовый рабочий результат целиком, без сокращений и заглушек; код — в блоках с указанием языка.]\n';
   if (kind === 'creative') hints += '[Творческая задача: пиши живо, образно и без канцелярита, соблюдай форму и объём, которые просит пользователь.]\n';
-  return '[Сейчас ' + webNowLabel() + '.]\n' + WEB_PERSONA + '\n' + WEB_SMART_RULES + '\n' + conv + hints + 'Орбита AI:';
+  return '[Сейчас ' + webNowLabel() + '.]\n' + WEB_PERSONA + '\n' + WEB_SMART_RULES + '\n' + conv + hints + aiModeHint() + 'Орбита AI:';
 }
 var WEB_SMART_RULES = '[Правила качества ответа: сначала продумай решение шаг за шагом про себя и не показывай черновик; отвечай по существу, без воды и повторов. Проверяй факты, даты, числа, формулы и единицы измерения; если не уверен — честно скажи об этом и предложи проверенный способ узнать. Если вопрос неоднозначный — коротко уточни или укажи допущение. Для сложных задач: разбей на шаги, покажи ход решения и итог. Для кода: дай полный рабочий код без заглушек и объясни ключевые места. Учитывай весь предыдущий диалог и не противоречь себе. Не выдумывай ссылки, цитаты и источники. Пиши понятно, структурированно и дружелюбно, как сильный личный помощник.]';
 function webOpenAiMessages(messages, thinking, kind) {
-  var sys = WEB_PERSONA + '\n[Сейчас ' + webNowLabel() + '.]' + '\n' + WEB_SMART_RULES;
+  var sys = WEB_PERSONA + '\n[Сейчас ' + webNowLabel() + '.]' + '\n' + WEB_SMART_RULES + (aiModeHint() ? '\n' + aiModeHint() : '');
   if (thinking) sys += '\n[Режим углублённого анализа: думай по шагам, проверяй вычисления и факты.]';
   if (kind === 'code') sys += '\n[Дай готовый рабочий код целиком, в блоках ``` с языком.]';
   if (kind === 'creative') sys += '\n[Пиши живо, образно, без канцелярита.]';
@@ -5304,5 +5322,26 @@ var nativeSaveData = window.saveData;
 })();
 </script>
 
+<script>
+(function () {
+  function setMode(mode) {
+    if (typeof AI_MODE_HINTS === 'undefined' || AI_MODE_HINTS[mode] === undefined) mode = 'auto';
+    window.aiMode = mode;
+    try { localStorage.setItem('orbita_ai_mode', mode); } catch (e) {}
+    document.querySelectorAll('.ai-mode-btn').forEach(function (b) {
+      var on = b.dataset.aiMode === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var hint = document.querySelector('.composer-hint');
+    var labels = { auto: '⚡ Умный режим Орбиты: глубокий анализ · проверка фактов · память 32 сообщения · AI может ошибаться', short: '⚡ Режим «Кратко»: только суть и главное', deep: '🔬 Режим «Подробно»: развёрнутый разбор с примерами', code: '💻 Режим «Код»: готовый рабочий код целиком', plan: '📋 Режим «План»: пошаговый план действий' };
+    if (hint) hint.textContent = labels[mode] || labels.auto;
+  }
+  document.querySelectorAll('.ai-mode-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { setMode(btn.dataset.aiMode); });
+  });
+  if (typeof aiMode !== 'undefined' && aiMode !== 'auto') setMode(aiMode);
+})();
+</script>
 </body>
 </html>

@@ -347,7 +347,8 @@ body.modal-open{overflow:hidden}
               <button class="tab-btn" type="button" data-folder="trash" aria-pressed="false">Корзина</button>
               <button class="tab-btn" type="button" data-folder="archive" aria-pressed="false">Архив</button>
             </div>
-            <div class="list-head"><h2 id="folder-title">Входящие</h2><span class="list-count" id="folder-count"></span><button class="btn btn-sm ghost" type="button" id="mail-refresh" hidden title="Обновить входящие с почтового сервера">↻ Обновить</button></div>
+            <div class="list-head"><h2 id="folder-title">Входящие</h2><span class="list-count" id="folder-count"></span><button class="btn btn-sm ghost" type="button" id="mail-sort-btn" title="Изменить порядок писем">↓ Сначала новые</button><button class="btn btn-sm ghost" type="button" id="mail-refresh" hidden title="Обновить входящие с почтового сервера">↻ Обновить</button></div>
+<div class="mail-quick-search" style="display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:0 2px"><input class="input" id="mail-search-input" type="search" placeholder="Поиск по письмам: тема, адрес, текст…" autocomplete="off" aria-label="Поиск по письмам" style="flex:1;min-width:0;font-size:13px;padding:7px 10px"><button class="btn btn-sm ghost" type="button" id="mail-search-clear" hidden title="Очистить поиск" aria-label="Очистить поиск">✕</button></div>
             <div class="mail-filters" role="group" aria-label="Фильтры списка">
               <button class="filter-chip active" type="button" data-filter="all" aria-pressed="true">Все</button>
               <button class="filter-chip" type="button" data-filter="unread" aria-pressed="false">Непрочитанные</button>
@@ -367,6 +368,8 @@ body.modal-open{overflow:hidden}
               <div class="mail-toolbar">
                 <button class="btn btn-sm ghost back-btn" type="button" id="mail-back">← К списку</button>
                 <button class="btn btn-sm" type="button" id="mail-reply">↩ Ответить</button>
+                <button class="btn btn-sm" type="button" id="mail-reply-all">↩ Ответить всем</button>
+                <button class="btn btn-sm" type="button" id="mail-forward">➡ Переслать</button>
                 <button class="btn btn-sm" type="button" id="mail-star">☆ В избранное</button>
                 <button class="btn btn-sm" type="button" id="mail-archive">📦 В архив</button>
                 <button class="btn btn-sm" type="button" id="mail-restore" hidden>Восстановить</button>
@@ -400,6 +403,7 @@ body.modal-open{overflow:hidden}
                 <button class="btn" type="button" id="mail-save-tpl">💾 В шаблоны</button>
               </div>
               <p class="hint" id="mail-compose-hint">Локальный режим: письмо появится в «Отправленных» на этом устройстве.</p>
+              <p class="hint" id="mail-autosave-status" role="status" hidden></p>
             </form>
           </section>
         </div>
@@ -625,7 +629,7 @@ body.modal-open{overflow:hidden}
 
   /* ===== Хранилище, профиль, стартовые письма ===== */
   var state = null, storageOk = true;
-  var mailFolder = 'inbox', mailOpenId = null, mailMode = 'empty', mailDraftId = null, mailFilter = 'all';
+  var mailFolder = 'inbox', mailOpenId = null, mailMode = 'empty', mailDraftId = null, mailFilter = 'all', mailQuery = '', mailSort = 'new', mailAutoTimer = null;
   var composeAttachments = [];
   var searchQuery = '';
   var vaultKey = null, vaultSalt = null, vaultEntries = [], vaultRevealed = {};
@@ -1140,12 +1144,20 @@ body.modal-open{overflow:hidden}
     if (m) return m;
     return realFind(id);
   }
+  function mailMatchesQuery(m, q) {
+    if (!q) return true;
+    var body = m.real ? (m.body || (realMail.bodies[m.id] && realMail.bodies[m.id].text) || '') : (m.body || '');
+    return [m.fromName, m.fromEmail, m.toText, m.subject, body].join(' ').toLowerCase().indexOf(q) >= 0;
+  }
   function emailFolderList(folder) {
     var list;
-    if (folder === 'inbox' && realInboxActive()) list = realMail.items.slice().sort(function (a, b) { return b.date - a.date; });
-    else list = state.emails.filter(function (m) { return m.folder === folder; }).sort(function (a, b) { return b.date - a.date; });
+    if (folder === 'inbox' && realInboxActive()) list = realMail.items.slice();
+    else list = state.emails.filter(function (m) { return m.folder === folder; }).slice();
     if (mailFilter === 'unread') list = list.filter(function (m) { return !m.read; });
     else if (mailFilter === 'starred') list = list.filter(function (m) { return m.starred; });
+    var q = mailQuery.trim().toLowerCase();
+    if (q) list = list.filter(function (m) { return mailMatchesQuery(m, q); });
+    list.sort(function (a, b) { return mailSort === 'old' ? a.date - b.date : b.date - a.date; });
     return list;
   }
   function applyMailFilter(f) {
@@ -1183,8 +1195,15 @@ body.modal-open{overflow:hidden}
     renderFolderCounts();
     var box = $('#mail-list'); if (!box) return;
     var list = emailFolderList(mailFolder);
+    var qNow = mailQuery.trim();
+    var sortBtn = $('#mail-sort-btn'); if (sortBtn) { sortBtn.textContent = mailSort === 'old' ? '↑ Сначала старые' : '↓ Сначала новые'; sortBtn.title = 'Изменить порядок писем'; }
+    var searchClear = $('#mail-search-clear'); if (searchClear) searchClear.hidden = !qNow;
     var titleEl = $('#folder-title'); if (titleEl) titleEl.textContent = FOLDER_NAMES[mailFolder] || 'Письма';
-    var countEl = $('#folder-count'); if (countEl) countEl.textContent = list.length ? list.length + ' ' + plural(list.length, ['письмо', 'письма', 'писем']) : '';
+    var countEl = $('#folder-count'); if (countEl) countEl.textContent = list.length ? (qNow ? 'найдено: ' : '') + list.length + ' ' + plural(list.length, ['письмо', 'письма', 'писем']) : '';
+    if (!list.length && qNow) {
+      box.innerHTML = '<div class="list-empty">По запросу «' + esc(qNow) + '» писем нет. <button type="button" class="link-btn" id="mail-search-reset">Сбросить поиск</button></div>';
+      return;
+    }
     if (!list.length) {
       var msg;
       if (mailFolder === 'inbox' && realInboxActive()) {
@@ -1243,6 +1262,9 @@ body.modal-open{overflow:hidden}
           } else attEl.hidden = true;
         }
         $('#mail-reply').hidden = false;
+        var replyAllBtn = $('#mail-reply-all'), fwdBtn = $('#mail-forward');
+        if (replyAllBtn) replyAllBtn.hidden = false;
+        if (fwdBtn) fwdBtn.hidden = false;
         renderFolderCounts(); renderMailList();
         return;
       }
@@ -1275,6 +1297,7 @@ body.modal-open{overflow:hidden}
     });
   }
   function openMail(id) {
+    clearAutosave();
     var m = findMail(id);
     if (!m) return;
     if (m.real) {
@@ -1296,13 +1319,14 @@ body.modal-open{overflow:hidden}
     renderMailReader(); renderMailList();
   }
   function mailBack() {
+    clearAutosave();
     mailMode = 'empty'; mailOpenId = null; mailDraftId = null;
     $('#mail-layout').classList.remove('editing');
     renderMailReader(); renderMailList();
   }
   function chooseFolder(folder) {
     if (FOLDERS.indexOf(folder) < 0) return;
-    mailFolder = folder; mailMode = 'empty'; mailOpenId = null; mailDraftId = null; mailFilter = 'all';
+    mailFolder = folder; mailMode = 'empty'; mailOpenId = null; mailDraftId = null; mailFilter = 'all'; mailQuery = ''; mailSort = 'new'; clearAutosave(); var msi = $('#mail-search-input'); if (msi) msi.value = '';
     $('#mail-layout').classList.remove('editing');
     renderMail(); renderMailFilters();
     if (folder === 'inbox' && realInboxActive() && !realMail.loading && (!realMail.loaded || Date.now() - realMail.updatedAt > 30000)) syncRealInbox(false);
@@ -1313,6 +1337,7 @@ body.modal-open{overflow:hidden}
     mailMode = 'compose'; mailDraftId = opts.draftId || null; mailOpenId = null;
     $('#mail-layout').classList.add('editing');
     $('#mail-empty').hidden = true; $('#mail-reader').hidden = true; $('#mail-compose').hidden = false;
+    clearAutosave();
     $('#mail-to').value = opts.to || '';
     $('#mail-subject-input').value = opts.subject || '';
     var body = opts.body || '';
@@ -1486,7 +1511,7 @@ body.modal-open{overflow:hidden}
     if (!MAIL_NATIVE) {
       var mailW = { id: uid(), folder: 'sent', fromName: fromName, fromEmail: fromEmail, to: pr.to, toText: toEmails.join(', '), subject: d.subject, body: d.body, date: Date.now(), read: true, starred: false, delivered: false, attachments: composeAttachments.slice() };
       if (mailDraftId) { var diW = state.emails.findIndex(function (m) { return m.id === mailDraftId; }); if (diW >= 0) state.emails.splice(diW, 1); }
-      state.emails.push(mailW); saveState();
+      state.emails.push(mailW); saveState(); clearAutosave();
       composeAttachments = []; renderAttachList();
       mailFolder = 'sent'; mailMode = 'empty'; mailOpenId = null; mailDraftId = null;
       $('#mail-layout').classList.remove('editing'); $('#mail-compose').reset();
@@ -1533,7 +1558,7 @@ body.modal-open{overflow:hidden}
     var mail = { id: uid(), folder: 'sent', fromName: fromName, fromEmail: (extTo.length > 0 ? cfg.email : fromEmail), to: pr.to, toText: toEmails.join(', '), subject: d.subject, body: d.body, date: Date.now(), read: true, starred: false, delivered: true, attachments: composeAttachments.slice() };
     if (mailDraftId) { var di = state.emails.findIndex(function (m) { return m.id === mailDraftId; }); if (di >= 0) state.emails.splice(di, 1); }
     state.emails.push(mail);
-    saveState();
+    saveState(); clearAutosave();
     composeAttachments = []; renderAttachList();
     mailFolder = 'sent'; mailMode = 'empty'; mailOpenId = null; mailDraftId = null;
     $('#mail-layout').classList.remove('editing');
@@ -1541,10 +1566,17 @@ body.modal-open{overflow:hidden}
     renderMail(); renderSearchResults();
     showToast('Письмо отправлено: ' + toEmails.join(', '));
   }
-  function saveMailDraft() {
+  function clearAutosave() {
+    if (mailAutoTimer) { clearTimeout(mailAutoTimer); mailAutoTimer = null; }
+    var st = $('#mail-autosave-status'); if (st) { st.hidden = true; st.textContent = ''; }
+  }
+  function persistDraft(silent) {
     var d = composeData();
-    if (!d.rawTo && !d.subject && !d.body && !composeAttachments.length) { setFieldError('#mail-error', null, 'Пустое письмо — нечего сохранять.'); return; }
-    setFieldError('#mail-error', '#mail-to', '');
+    if (!d.rawTo && !d.subject && !d.body && !composeAttachments.length) {
+      if (!silent) setFieldError('#mail-error', null, 'Пустое письмо — нечего сохранять.');
+      return false;
+    }
+    if (!silent) setFieldError('#mail-error', '#mail-to', '');
     if (mailDraftId) {
       var m = state.emails.find(function (x) { return x.id === mailDraftId; });
       if (m) { m.toText = d.rawTo; m.subject = d.subject; m.body = d.body; m.attachments = composeAttachments.slice(); m.date = Date.now(); } else mailDraftId = null;
@@ -1554,7 +1586,22 @@ body.modal-open{overflow:hidden}
       state.emails.push(draft); mailDraftId = draft.id;
     }
     saveState(); renderFolderCounts(); renderMailList(); renderSearchResults();
-    showToast('Черновик сохранён');
+    if (!silent) showToast('Черновик сохранён');
+    return true;
+  }
+  function saveMailDraft() { clearAutosave(); persistDraft(false); }
+  function scheduleDraftAutosave() {
+    if (mailMode !== 'compose') return;
+    if (mailAutoTimer) clearTimeout(mailAutoTimer);
+    mailAutoTimer = setTimeout(function () {
+      var st = $('#mail-autosave-status');
+      var d = composeData();
+      if (!d.rawTo && !d.subject && !d.body && !composeAttachments.length) return;
+      if (persistDraft(true) && st) {
+        st.hidden = false;
+        st.textContent = '💾 Черновик сохранён автоматически в ' + pad2(new Date().getHours()) + ':' + pad2(new Date().getMinutes());
+      }
+    }, 1000);
   }
   function replyToOpenMail() {
     var m = findMail(mailOpenId);
@@ -1563,6 +1610,27 @@ body.modal-open{overflow:hidden}
     var src = m.real ? ((realMail.bodies[m.id] && realMail.bodies[m.id].text) || '') : (m.body || '');
     var quoted = src.split('\n').map(function (l) { return '> ' + l; }).join('\n');
     openCompose({ to: m.fromEmail || '', subject: subj, body: '\n\n---\n' + quoted });
+  }
+  function replyAllToOpenMail() {
+    var m = findMail(mailOpenId); if (!m) return;
+    var subj = /^re:/i.test(m.subject || '') ? m.subject : 'Re: ' + (m.subject || 'без темы');
+    var src = m.real ? ((realMail.bodies[m.id] && realMail.bodies[m.id].text) || '') : (m.body || '');
+    var quoted = src.split('\n').map(function (l) { return '> ' + l; }).join('\n');
+    var toList = [];
+    if (m.fromEmail) toList.push(m.fromEmail);
+    if (m.to && m.to.length) m.to.forEach(function (x) { if (x && x.email) toList.push(x.email); });
+    else if (m.toText) m.toText.split(/[,;]+/).forEach(function (s) { if (s.trim()) toList.push(s.trim()); });
+    var own = (smtpLoad().email || mailAddress() || '').toLowerCase();
+    var seen = {};
+    var to = toList.filter(function (e) { e = String(e).trim(); var k = e.toLowerCase(); if (!e || k === own || seen[k]) return false; seen[k] = 1; return true; }).join(', ');
+    openCompose({ to: to, subject: subj, body: '\n\n---\n' + quoted });
+  }
+  function forwardOpenMail() {
+    var m = findMail(mailOpenId); if (!m) return;
+    var subj = /^fwd:/i.test(m.subject || '') ? m.subject : 'Fwd: ' + (m.subject || 'без темы');
+    var src = m.real ? ((realMail.bodies[m.id] && realMail.bodies[m.id].text) || '') : (m.body || '');
+    var quoted = src.split('\n').map(function (l) { return '> ' + l; }).join('\n');
+    openCompose({ to: '', subject: subj, body: '\n\n--- Пересылаемое письмо ---\n' + quoted });
   }
   function toggleOpenMailStar() {
     var m = state.emails.find(function (x) { return x.id === mailOpenId; }); if (!m) return;
@@ -1819,7 +1887,7 @@ body.modal-open{overflow:hidden}
   }
   function renderAll() { renderFolderCounts(); renderMailList(); renderProfileUI(); renderVaultState(); renderSearchResults(); }
   function resetTransientUI() {
-    mailFolder = 'inbox'; mailOpenId = null; mailMode = 'empty'; mailDraftId = null;
+    mailFolder = 'inbox'; mailOpenId = null; mailMode = 'empty'; mailDraftId = null; mailFilter = 'all'; mailQuery = ''; mailSort = 'new'; clearAutosave();
     $('#mail-layout').classList.remove('editing');
     var mc = $('#mail-compose'); if (mc && mc.reset) mc.reset();
     setFieldError('#mail-error', '#mail-to', '');
@@ -1908,6 +1976,10 @@ body.modal-open{overflow:hidden}
     $('#mail-compose-back').addEventListener('click', mailBack);
     $('#mail-back').addEventListener('click', mailBack);
     $('#mail-reply').addEventListener('click', replyToOpenMail);
+    $('#mail-reply-all').addEventListener('click', replyAllToOpenMail);
+    $('#mail-forward').addEventListener('click', forwardOpenMail);
+    $('#mail-search-input').addEventListener('input', function () { mailQuery = this.value || ''; renderMailList(); });
+    $('#mail-sort-btn').addEventListener('click', function () { mailSort = mailSort === 'old' ? 'new' : 'old'; renderMailList(); });
     $('#mail-star').addEventListener('click', toggleOpenMailStar);
     $('#mail-archive').addEventListener('click', archiveOpenMail);
     $('#mail-restore').addEventListener('click', restoreOpenMail);
@@ -1919,12 +1991,14 @@ body.modal-open{overflow:hidden}
     var attachInp = $('#mail-attach');
     if (attachInp) attachInp.addEventListener('change', function () { addAttachFiles(this.files); this.value = ''; });
     document.addEventListener('click', function (e) {
+      var sr = e.target.closest('#mail-search-reset');
+      if (sr) { mailQuery = ''; var msi = $('#mail-search-input'); if (msi) msi.value = ''; renderMailList(); return; }
       var rm = e.target.closest('[data-attach-rm]');
       if (rm) { var idx = Number(rm.dataset.attachRm); if (!isNaN(idx) && composeAttachments[idx]) { composeAttachments.splice(idx, 1); renderAttachList(); } }
     });
-    $('#mail-to').addEventListener('input', function () { setFieldError('#mail-error', '#mail-to', ''); });
-    $('#mail-subject-input').addEventListener('input', function () { setFieldError('#mail-error', null, ''); });
-    $('#mail-body-input').addEventListener('input', function () { setFieldError('#mail-error', null, ''); });
+    $('#mail-to').addEventListener('input', function () { setFieldError('#mail-error', '#mail-to', ''); scheduleDraftAutosave(); });
+    $('#mail-subject-input').addEventListener('input', function () { setFieldError('#mail-error', null, ''); scheduleDraftAutosave(); });
+    $('#mail-body-input').addEventListener('input', function () { setFieldError('#mail-error', null, ''); scheduleDraftAutosave(); });
 
     $('#vault-create').addEventListener('click', vaultCreate);
     $('#vault-unlock').addEventListener('click', vaultUnlock);
