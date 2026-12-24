@@ -5394,5 +5394,29 @@ var nativeSaveData = window.saveData;
   });
 })();
 </script>
+<script>
+(function () {
+  var box = document.getElementById('chat-box'); if (!box) return;
+  function addCopy() {
+    box.querySelectorAll('.message-row.ai').forEach(function (row) {
+      var content = row.querySelector('.message-content'); if (!content || content.querySelector('.ai-copy-btn')) return;
+      var msg = content.querySelector('.message'); if (!msg) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'ai-copy-btn toggle-btn'; b.textContent = '📋 Копировать'; b.title = 'Скопировать ответ';
+      b.style.cssText = 'margin-top:8px;padding:4px 10px;font-size:11.5px;align-self:flex-start';
+      b.addEventListener('click', function () {
+        var clone = msg.cloneNode(true); clone.querySelectorAll('button').forEach(function (x) { x.remove(); });
+        var text = (clone.innerText || clone.textContent || '').trim();
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () {
+          b.textContent = '✅ Скопировано'; setTimeout(function () { b.textContent = '📋 Копировать'; }, 1500);
+        }, function () { b.textContent = 'Не удалось'; setTimeout(function () { b.textContent = '📋 Копировать'; }, 1500); });
+      });
+      content.appendChild(b);
+    });
+  }
+  new MutationObserver(addCopy).observe(box, { childList: true, subtree: true });
+  addCopy();
+})();
+</script>
 </body>
 </html>
