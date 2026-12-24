@@ -200,6 +200,7 @@ textarea::placeholder { color:#8b94a3; }
       <button class="new-chat-btn" onclick="createNewChat()">＋ Новый чат</button>
     </div>
     <div class="history-label">Ваши диалоги</div>
+    <input id="chat-search" type="search" placeholder="Поиск по чатам…" autocomplete="off" style="margin:0 12px 8px;width:calc(100% - 24px);box-sizing:border-box;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:8px;color:var(--text-main);padding:8px 10px;font:inherit;font-size:12.5px;outline:none">
     <div class="chat-list" id="chat-list"></div>
     <div class="sidebar-footer"><span class="eyebrow">Оставайтесь на связи</span><p>Сообщения, друзья и звонки — в мессенджере Orbita.</p><a href="https://orbitachat.ru/#download" target="_blank" rel="noopener noreferrer">Открыть сайт Orbita <span aria-hidden="true">↗</span></a></div>
     <button class="user-profile" onclick="changeProfile()" aria-label="Изменить имя профиля">
@@ -5416,6 +5417,26 @@ var nativeSaveData = window.saveData;
   }
   new MutationObserver(addCopy).observe(box, { childList: true, subtree: true });
   addCopy();
+})();
+</script>
+<script>
+(function () {
+  var input = document.getElementById('chat-search');
+  var list = document.getElementById('chat-list');
+  if (!input || !list) return;
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var rows = Array.prototype.slice.call(list.querySelectorAll('.chat-item'));
+    rows.forEach(function (row, i) {
+      var chat = (typeof chats !== 'undefined') ? chats[i] : null;
+      var hay = String(row.textContent || '');
+      if (chat && Array.isArray(chat.messages)) hay += ' ' + chat.messages.map(function (m) { return typeof m.content === 'string' ? m.content : ''; }).join(' ');
+      row.style.display = (!q || hay.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+    });
+  }
+  input.addEventListener('input', apply);
+  new MutationObserver(apply).observe(list, { childList: true });
+  apply();
 })();
 </script>
 </body>
