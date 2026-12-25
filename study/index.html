@@ -226,7 +226,18 @@ select.winput option{background:#0e1520;color:var(--text)}
 .mtext{overflow-wrap:anywhere}
 .composer{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
 }</style></style>
-</head>
+<style>
+@media (max-width:700px){
+.file-panel{width:100vw}
+.wizard,.quiz-modal,.voice-modal{padding:10px}
+.wizard-card,.quiz-card,.voice-card{width:100%;max-height:92dvh;padding:16px 14px;border-radius:18px}
+.quiz-q{font-size:15px}
+.quiz-foot{flex-wrap:wrap}
+.composer textarea,.composer input{font-size:16px}
+.suggestions{padding-bottom:10px}
+.msg{padding:9px 12px;font-size:14px}
+.side{width:min(86vw,320px)}
+}</style></head>
 <body>
 <header class="top">
   <div class="brand"><button id="sideToggle" class="icon-btn only-mobile" title="Меню">☰</button> 🪐 Orbita <span>Учебник</span></div>
