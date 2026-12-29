@@ -5439,5 +5439,45 @@ var nativeSaveData = window.saveData;
   apply();
 })();
 </script>
+
+<script>
+(function () {
+  var input = document.getElementById('chat-search');
+  var list = document.getElementById('chat-list');
+  if (!input || !list) return;
+  if (document.getElementById('chat-search-info')) return;
+  var info = document.createElement('div');
+  info.id = 'chat-search-info';
+  info.setAttribute('aria-live', 'polite');
+  info.style.cssText = 'margin:-4px 12px 8px;font-size:11px;color:var(--muted,#8b93a3);min-height:14px';
+  if (input.parentNode) input.parentNode.insertBefore(info, input.nextSibling);
+  function count() {
+    var q = (input.value || '').trim();
+    var rows = list.querySelectorAll('.chat-item');
+    var shown = 0;
+    for (var i = 0; i < rows.length; i++) if (rows[i].style.display !== 'none') shown++;
+    info.textContent = q ? (shown ? 'Найдено чатов: ' + shown : 'Ничего не найдено') : '';
+    input.setAttribute('aria-label', q ? 'Поиск по чатам: ' + q : 'Поиск по чатам');
+  }
+  input.addEventListener('input', count);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      info.textContent = '';
+      input.blur();
+    }
+  });
+  new MutationObserver(count).observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K' || e.key === 'л' || e.key === 'Л')) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+  });
+  count();
+})();
+</script>
 </body>
 </html>
